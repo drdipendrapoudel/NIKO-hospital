@@ -91,7 +91,7 @@ const D = (n, enName, neName, dept, enTitle, neTitle, degrees, nmc, schedule, ex
   monthlyWeek: schedule === 'first-sat' ? 1 : 0,
   monthlyDay: schedule === 'first-sat' ? 'Sat' : '',
   scheduleNote: schedule === 'daily' ? t('Every day', 'प्रत्येक दिन')
-    : schedule === 'first-sat' ? t('First Saturday of every month', 'प्रत्येक महिनाको पहिलो शनिवार')
+    : schedule === 'first-sat' ? t('First Saturday of every Nepali month', 'प्रत्येक नेपाली महिनाको पहिलो शनिबार')
     : t('Please call to confirm schedule', 'समयको लागि सम्पर्क गर्नुहोस्'),
   hours: '',
   photo: dph(n),
@@ -106,13 +106,13 @@ const D = (n, enName, neName, dept, enTitle, neTitle, degrees, nmc, schedule, ex
 const doctors = [
   D(1, 'Dr. Binay Kumar Rauniyar', 'डा. विनय कुमार रौनियार', 'cardiology', 'Senior Cardiologist', 'वरिष्ठ मुटुरोग विशेषज्ञ', '', '6365', 'first-sat',
     { affiliation: 'Shahid Gangalal National Heart Centre', featured: true, focus: ['Heart disease', 'Chest pain', 'Heart failure', 'High blood pressure'],
-      bio: 'Visiting senior cardiologist from Shahid Gangalal National Heart Centre, available at NIKO Hospital on the first Saturday of every month.' }),
+      bio: 'Visiting senior cardiologist from Shahid Gangalal National Heart Centre, available at NIKO Hospital on the first Saturday of every Nepali month.' }),
   D(2, 'Dr. Suman Baral', 'डा. सुमन बराल', 'endocrinology', 'Consultant Physician – Endocrinology & Diabetes', 'इन्डोक्राइनोलोजी तथा मधुमेह विशेषज्ञ',
     'MBBS, MD (Internal Medicine) – TUTH; MRCP (UK); SCE Endocrinology and Diabetes', '5641', 'tbd',
     { featured: true, focus: ['Diabetes', 'Thyroid disorders', 'Hormone problems', 'Internal medicine'] }),
   D(3, 'Dr. Pankaj Dev', 'डा. पंकज देव', 'pulmonology', 'Senior Chest & Lung Specialist (Pulmonologist)', 'वरिष्ठ छाती तथा फोक्सो रोग विशेषज्ञ', '', '14814', 'first-sat',
     { featured: true, focus: ['Asthma', 'COPD', 'Pneumonia', 'Tuberculosis', 'Breathing problems'],
-      bio: 'Visiting senior pulmonologist, available on the first Saturday of every month.' }),
+      bio: 'Visiting senior pulmonologist, available on the first Saturday of every Nepali month.' }),
   D(4, 'Dr. Dipendra Poudel', 'डा. दिपेन्द्र पौडेल', 'internal-medicine', 'Consultant Physician – Internal Medicine', 'कन्सल्टेन्ट फिजिसियन – इन्टर्नल मेडिसिन', 'AIIMS, New Delhi', '24229', 'daily',
     { affiliation: 'AIIMS, New Delhi', focus: ['Fever & infections', 'Diabetes', 'High blood pressure', 'Stomach & liver problems'] }),
   D(5, 'Dr. Bikesh Shrestha', 'डा. बिकेश श्रेष्ठ', 'cardiology', 'Cardiologist', 'मुटुरोग विशेषज्ञ',
@@ -675,7 +675,7 @@ module.exports = {
       text: t('24-hour emergency and pharmacy. Specialist doctors every day.', '२४ घण्टा आकस्मिक तथा फार्मेसी सेवा । प्रत्येक दिन विशेषज्ञ डाक्टर ।'),
       buttonText: t('Book an appointment', 'अपोइन्टमेन्ट बुक गर्नुहोस्'), buttonLink: '#/book', eyebrow: t('24-hour emergency'), tab: t('Care, day and night'), seconds: 7, startDate: '', endDate: '', visible: true },
     { image: ph(15), photoNo: 'P15', title: t('Visiting super-specialists every month', 'प्रत्येक महिना सुपरस्पेसलिष्ट डाक्टर'),
-      text: t('Senior cardiologist and chest & lung specialist — first Saturday of every month.', 'वरिष्ठ मुटुरोग तथा छाती-फोक्सो रोग विशेषज्ञ — प्रत्येक महिनाको पहिलो शनिवार ।'),
+      text: t('Senior cardiologist and chest & lung specialist — first Saturday of every Nepali month.', 'वरिष्ठ मुटुरोग तथा छाती-फोक्सो रोग विशेषज्ञ — प्रत्येक नेपाली महिनाको पहिलो शनिबार ।'),
       buttonText: t('See schedule', 'तालिका हेर्नुहोस्'), buttonLink: '#/doctors', eyebrow: t('Super-specialists'), tab: t('Visiting specialists'), seconds: 6, startDate: '', endDate: '', visible: true },
     { image: ph(16), photoNo: 'P16', title: t('22 specialists under one roof', 'एउटै छानामुनि २२ विशेषज्ञ'),
       text: t('Cardiology, orthopaedics, neurosurgery, gynaecology, ENT, skin, psychiatry, paediatrics, surgery, urology and more.', ''),
@@ -728,8 +728,8 @@ module.exports = {
 
   notices: [
     { id: 'n1', type: 'notice', important: true, pinned: true, date: '2026-11-18',
-      title: t('Visiting specialists: first Saturday of every month', 'प्रत्येक महिनाको पहिलो शनिवार भ्रमणमा आउने विशेषज्ञ'),
-      body: t('Senior Cardiologist Dr. Binay Kumar Rauniyar and Senior Chest & Lung Specialist Dr. Pankaj Dev see patients at NIKO Hospital on the first Saturday of every month. Book in advance online or call 057-520223.', ''),
+      title: t('Visiting specialists: first Saturday of every Nepali month', 'प्रत्येक नेपाली महिनाको पहिलो शनिबार भ्रमणमा आउने विशेषज्ञ'),
+      body: t('Senior Cardiologist Dr. Binay Kumar Rauniyar and Senior Chest & Lung Specialist Dr. Pankaj Dev see patients at NIKO Hospital on the first Saturday of every Nepali month. Book in advance online or call 057-520223.', ''),
       link: '#/doctors', attachment: '', expires: '', visible: true },
     { id: 'n2', type: 'vacancy', important: false, pinned: false, date: '2026-11-18',
       title: t('Sample vacancy notice (edit or delete in Admin)', 'नमुना रिक्त पद सूचना'),
@@ -761,7 +761,7 @@ module.exports = {
     ['How do I book an appointment?', 'अपोइन्टमेन्ट कसरी बुक गर्ने?', 'Use the “Book appointment” button: choose the doctor, pick a date and time, and enter your details. You will get a booking code. You can also call 057-520223.'],
     ['Is emergency service available at night?', 'के राति पनि आकस्मिक सेवा उपलब्ध छ?', 'Yes. Emergency, pharmacy and laboratory services are available 24 hours a day, every day.'],
     ['How can I change or cancel my appointment?', 'अपोइन्टमेन्ट कसरी परिवर्तन वा रद्द गर्ने?', 'Go to “My booking”, enter your booking code and phone number, then choose a new time or cancel.'],
-    ['When do the visiting specialists come?', 'भ्रमणमा आउने विशेषज्ञ कहिले आउनुहुन्छ?', 'Our visiting cardiologist and chest & lung specialist come on the first Saturday of every month. Booking early is recommended.'],
+    ['When do the visiting specialists come?', 'भ्रमणमा आउने विशेषज्ञ कहिले आउनुहुन्छ?', 'Our visiting cardiologist and chest & lung specialist come on the first Saturday of every Nepali month. Booking early is recommended.'],
     ['Do you accept health insurance?', 'के स्वास्थ्य बीमा लागू हुन्छ?', 'Not at present. Please contact reception for current payment options.'],
     ['What should I bring for my visit?', 'जाँचका लागि के ल्याउने?', 'Bring previous reports, prescriptions, your current medicines and an ID. Arrive 15 minutes before your appointment time.'],
   ].map(([qen, qne, a]) => ({ q: t(qen, qne), a: t(a), visible: true })),

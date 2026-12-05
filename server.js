@@ -12,6 +12,7 @@ const multer = require('multer');
 const compression = require('compression');
 
 const store = require('./lib/store');
+const BS = require('./public/assets/bs.js');
 const sheet = require('./lib/sheet');
 const notify = require('./lib/notify');
 const schedule = require('./public/assets/schedule');
@@ -116,7 +117,7 @@ if (!content) { content = JSON.parse(JSON.stringify(DEFAULT_CONTENT)); content.m
     (content.doctors || []).forEach((d, i) => {
       if (!d.no) d.no = i + 1;
       const en = (d.name && d.name.en) || '';
-      if (d.dept === 'endocrinology' && !(d.days || []).length && !(Number(d.monthlyWeek) > 0)) { d.monthlyWeek = 3; d.monthlyDay = 'Sat'; d.scheduleNote = { en: 'Third Saturday of every month', ne: 'प्रत्येक महिनाको तेस्रो शनिवार' }; }
+      if (d.dept === 'endocrinology' && !(d.days || []).length && !(Number(d.monthlyWeek) > 0)) { d.monthlyWeek = 3; d.monthlyDay = 'Sat'; d.scheduleNote = { en: 'Third Saturday of every Nepali month', ne: 'प्रत्येक नेपाली महिनाको तेस्रो शनिबार' }; }
       if (!d.employment) d.employment = Number(d.monthlyWeek) > 0 && !(d.days || []).length ? 'visiting' : fullTime.test(en) ? 'full' : 'part';
       if (d.employment === 'visiting' && !Array.isArray(d.visitDates)) {
         d.visitDates = schedule.nextDates(Object.assign({}, d, { employment: '', visitDates: null }), { daysAhead: 190 }, 6);
@@ -390,7 +391,7 @@ app.post('/api/bookings', publicLimiter, async (req, res) => {
   store.write('bookings', bookings);
   if (booking.token) {
     const count = bookings.filter((x) => x.doctorId === doc.id && x.date === b.date && x.status !== 'cancelled').length;
-    if (count === 150 && ctx.notify) ctx.notify({ roles: ['director'], doctors: [doc.id] }, { title: `150 online bookings for ${doc.name.en} on ${b.date}`, body: `Online bookings for ${doc.name.en} on ${b.date} have reached 150. Booking stays open – there is no limit.`, link: '#/dashboard/doctors' });
+    if (count === 150 && ctx.notify) ctx.notify({ roles: ['director'], doctors: [doc.id] }, { title: `150 online bookings for ${doc.name.en} on ${BS.date(b.date, 'en')}`, body: `Online bookings for ${doc.name.en} on ${BS.date(b.date, 'en')} have reached 150. Booking stays open – there is no limit.`, link: '#/dashboard/doctors' });
   }
   const results = await notify.booking(booking, content, 'confirmed');
   res.json({ ok: true, booking: publicBooking(booking), notifications: results });
@@ -543,6 +544,42 @@ accounts.mount(app, ctx);
 ctx.opd = opdLib.create(ctx);
 portal.mount(app, ctx);
 require('./lib/doctors').mount(app, ctx);
+
+// Nepali calendar (5 Dec 2026): visiting specialists come on the 1st / 3rd Saturday of the NEPALI (BS) month, not the
+// English one. Once: say "Nepali month" in the website texts, and replace future visit dates that came from the old
+// English-month rule with the Nepali-month ones (patients booked on a removed date are emailed; the Director is told).
+(function bsCalendarFix() {
+  if (Number((content.meta || {}).bsCalendarVersion) >= 1) return;
+  const by = 'Website update: visit dates follow the Nepali calendar';
+  try {
+    const before = JSON.stringify(content);
+    const after = before
+      .replace(/\b(first|third|First|Third) Saturday of every month/g, '$1 Saturday of every Nepali month')
+      .replace(/प्रत्येक महिनाको (पहिलो|तेस्रो) शनि[वब]ार/g, 'प्रत्येक नेपाली महिनाको $1 शनिबार');
+    if (after !== before) saveContent(JSON.parse(after), by);
+    const today = schedule.todayInNepal();
+    const oldRule = (d, s) => { const x = schedule.parse(s); return schedule.DAYS[x.getDay()] === d.monthlyDay && Math.ceil(x.getDate() / 7) === Number(d.monthlyWeek); };
+    (content.doctors || []).filter((d) => d.employment === 'visiting' && Number(d.monthlyWeek) > 0 && d.monthlyDay).forEach((d) => {
+      const cur = Array.isArray(d.visitDates) ? d.visitDates : [];
+      const bsDates = schedule.nextDates(Object.assign({}, d, { employment: '', visitDates: null }), { daysAhead: 200 }, 6, today);
+      // keep past dates as they were, and any date someone added by hand; drop old English-month dates from today on
+      const keep = cur.filter((s) => s < today || !oldRule(d, s) || bsDates.includes(s));
+      const next = [...new Set(keep.concat(bsDates))].sort();
+      const week = Number(d.monthlyWeek) === 3 ? ['Third', 'तेस्रो'] : Number(d.monthlyWeek) === 1 ? ['First', 'पहिलो'] : null;
+      const fields = {};
+      if (JSON.stringify(next) !== JSON.stringify(cur)) fields.visitDates = next;
+      const note = d.scheduleNote && d.scheduleNote.en ? d.scheduleNote.en : '';
+      if (week && (!note || /saturday|visit dates/i.test(note))) fields.scheduleNote = { en: `${week[0]} Saturday of every Nepali month`, ne: `प्रत्येक नेपाली महिनाको ${week[1]} शनिबार` };
+      if (Object.keys(fields).length) {
+        const r = ctx.applyDoctorLive(d, fields, by);
+        console.log(`[bs] ${d.name && d.name.en}: visit dates ${cur.join(',')} → ${next.join(',')}; patients to reschedule: ${r.affected}`);
+      }
+    });
+    const fin = JSON.parse(JSON.stringify(content));
+    fin.meta = { ...(fin.meta || {}), bsCalendarVersion: 1 };
+    saveContent(fin, by);
+  } catch (e) { console.error('[bs] calendar fix failed', e); }
+}());
 app.use('/api/opd', ctx.opd.router);
 app.get('/api/admin/mail-status', auth, (req, res) => res.json(mailer.status()));
 // Notices and messages that waited because of the daily email limit go out once a day after 7 am (Nepal time).

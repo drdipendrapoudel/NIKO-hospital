@@ -24,10 +24,15 @@
   function waNum(n) { var d = String(n || '').replace(/\D/g, ''); return d.length === 10 ? '977' + d : d; }
   function img(src, alt, cls, eager) { return src ? '<img src="' + esc(src) + '" alt="' + esc(alt || '') + '"' + (cls ? ' class="' + cls + '"' : '') + (eager ? ' fetchpriority="high"' : ' loading="lazy" decoding="async"') + '>' : ''; }
   function today() { return S.ymd(new Date()); }
+  // Every date on the website is shown in the Nepali (BS) calendar; stored values stay AD (YYYY-MM-DD).
+  var BS = window.NikoBS;
   function fmtDate(s, opts) {
     if (!s) return '';
-    try { return S.parse(s).toLocaleDateString(lang === 'ne' ? 'ne-NP' : 'en-GB', opts || { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return s; }
+    var o = opts ? { weekday: opts.weekday || '', day: !!opts.day, month: opts.month ? (opts.month === 'long' ? 'long' : 'short') : '', year: !!opts.year } : null;
+    try { return BS.format(String(s).slice(0, 10), lang, o || { weekday: 'short', day: true, month: 'long', year: true }); } catch (e) { return s; }
   }
+  function bsDay(s) { var b = BS.toBS(s); return b ? BS.num(b.d, lang) : ''; }
+  function bsMon(s) { var b = BS.toBS(s); return b ? BS.monthName(b.m, lang) : ''; }
   function dayName(d) { return (I.days[lang] || I.days.en)[d] || d; }
   var NOPHOTO = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 720"><rect width="600" height="720" fill="#dfe8f3"/><circle cx="300" cy="270" r="120" fill="#1f487c" fill-opacity=".2"/><path d="M80 720c0-140 100-230 220-230s220 90 220 230z" fill="#1f487c" fill-opacity=".2"/></svg>');
   // Until a real portrait is uploaded, doctors get a coloured avatar by gender (blue = male, pink = female, green = not set).
@@ -523,7 +528,7 @@
       html += '<div class="card" style="margin-bottom:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><b style="font-size:2rem;color:var(--primary)">' + esc((+st.reviews.rating || 0).toFixed(1)) + '</b><div>' + stars(st.reviews.rating) + '<div class="muted small">' + esc(st.reviews.count) + ' ' + esc(T('reviewsOnGoogle')) + '</div></div></div>';
       t = st.reviews.reviews.map(function (r) { return { name: r.author, text: r.text, rating: r.rating, date: r.when, source: 'Google' }; }).concat(t);
     }
-    html += t.length ? '<div class="grid">' + t.slice(0, 6).map(function (r) { return '<figure class="card review" style="margin:0">' + (r.sample ? '<span class="tag amber" style="align-self:flex-start">' + esc(lang === 'ne' ? 'नमुना' : 'Sample') + '</span>' : '') + stars(r.rating || 5) + '<blockquote class="quote" style="margin:0">' + esc(truncate(L(r.text), 300)) + '</blockquote><figcaption class="muted small">— ' + esc(r.name || '') + (r.source ? ' · ' + esc(r.source) : '') + (r.date ? ' · ' + esc(r.date) : '') + '</figcaption></figure>'; }).join('') + '</div>' : '';
+    html += t.length ? '<div class="grid">' + t.slice(0, 6).map(function (r) { return '<figure class="card review" style="margin:0">' + (r.sample ? '<span class="tag amber" style="align-self:flex-start">' + esc(lang === 'ne' ? 'नमुना' : 'Sample') + '</span>' : '') + stars(r.rating || 5) + '<blockquote class="quote" style="margin:0">' + esc(truncate(L(r.text), 300)) + '</blockquote><figcaption class="muted small">— ' + esc(r.name || '') + (r.source ? ' · ' + esc(r.source) : '') + (r.date ? ' · ' + esc(/^\d{4}-\d{2}-\d{2}/.test(r.date) ? fmtDate(r.date, { day: true, month: 'long', year: true }) : r.date) : '') + '</figcaption></figure>'; }).join('') + '</div>' : '';
     if (g.googleReviewUrl) html += '<p style="margin-top:16px"><a class="btn ghost" href="' + esc(g.googleReviewUrl) + '" target="_blank" rel="noopener">' + icon('star') + esc(T('reviewGoogle')) + '</a></p>';
     return html;
   }
@@ -745,7 +750,7 @@
     if (!list.length) return '<p style="margin:0">' + esc(T('noticesEmpty')) + '</p>';
     return list.map(function (n) {
       var d = n.date ? S.parse(n.date) : null;
-      return '<article class="notice"><div class="d">' + (d ? '<b>' + d.getDate() + '</b><span>' + esc(d.toLocaleDateString(lang === 'ne' ? 'ne-NP' : 'en-GB', { month: 'short' })) + '</span>' : '') + '</div><div><span class="tag' + (n.type === 'vacancy' ? ' green' : n.important ? ' red' : '') + '">' + esc(T(n.type || 'notice')) + '</span>' + (n.important ? ' <span class="tag red">' + esc(T('important')) + '</span>' : '') +
+      return '<article class="notice"><div class="d">' + (d ? '<b>' + esc(bsDay(n.date)) + '</b><span>' + esc(bsMon(n.date)) + '</span>' : '') + '</div><div><span class="tag' + (n.type === 'vacancy' ? ' green' : n.important ? ' red' : '') + '">' + esc(T(n.type || 'notice')) + '</span>' + (n.important ? ' <span class="tag red">' + esc(T('important')) + '</span>' : '') +
         '<h3 style="margin:6px 0 4px">' + esc(L(n.title)) + '</h3><p style="margin:0;white-space:pre-line">' + esc(L(n.body)) + '</p>' +
         (n.link ? '<p style="margin:8px 0 0"><a href="' + esc(n.link) + '">' + esc(T('learnMore')) + ' →</a></p>' : '') + (n.attachment ? '<p style="margin:8px 0 0"><a href="' + esc(n.attachment) + '" target="_blank" rel="noopener">' + icon('file', ' width="16" height="16" style="vertical-align:-3px"') + ' PDF</a></p>' : '') + '</div></article>';
     }).join('');
@@ -790,7 +795,7 @@
       var fixed = S.hasFixedSchedule(d) && !S.isToken(d);
       var html = steps + summary + '<h2 style="margin-top:16px">' + esc(T('chooseDate')) + '</h2><div class="dates" role="group" aria-label="' + esc(T('chooseDate')) + '">' + dates.map(function (s) {
         var dt = S.parse(s);
-        return '<button type="button" data-act="wdate" data-d="' + s + '" aria-pressed="' + (w.date === s) + '" aria-label="' + esc(fmtDate(s, { weekday: 'long', day: 'numeric', month: 'long' })) + '"><small>' + esc(dayName(S.DAYS[dt.getDay()])) + '</small><b>' + dt.getDate() + '</b><small>' + esc(dt.toLocaleDateString(lang === 'ne' ? 'ne-NP' : 'en-GB', { month: 'short' })) + '</small></button>';
+        return '<button type="button" data-act="wdate" data-d="' + s + '" aria-pressed="' + (w.date === s) + '" aria-label="' + esc(fmtDate(s, { weekday: 'long', day: 'numeric', month: 'long' })) + '"><small>' + esc(dayName(S.DAYS[dt.getDay()])) + '</small><b>' + esc(bsDay(s)) + '</b><small>' + esc(bsMon(s)) + '</small></button>';
       }).join('') + '</div>';
       if (w.date) {
         if (fixed) {
@@ -820,7 +825,7 @@
   }
   function confirmationHTML(b) {
     var h = C.hospital;
-    var text = 'Appointment booked at ' + L(h.shortName) + '\nCode: ' + b.code + '\nPatient: ' + b.name + '\nDoctor: ' + b.doctorName + '\nDate: ' + b.date + ' ' + (b.time || '') + '\nPhone: ' + (b.rawPhone || b.phone);
+    var text = 'Appointment booked at ' + L(h.shortName) + '\nCode: ' + b.code + '\nPatient: ' + b.name + '\nDoctor: ' + b.doctorName + '\nDate: ' + BS.date(b.date, 'en') + ' ' + (b.time || '') + '\nPhone: ' + (b.rawPhone || b.phone);
     var wa = C.booking.notifyWhatsApp || h.whatsapp;
     return '<div style="text-align:center"><div class="dept" style="justify-content:center"><span class="ic" style="background:#e3f4ea;color:#17603a">' + icon('check') + '</span></div><h2 tabindex="-1" id="doneHead" style="margin-top:10px">' + esc(T('booked')) + '</h2>' +
       '<p>' + esc(T('bookingCode')) + '</p><div class="code">' + esc(b.code) + '</div><p class="muted" style="margin-top:8px">' + esc(T('keepCode')) + '</p>' +
@@ -881,7 +886,7 @@
   function reschedHTML() {
     var m = st.manage, d = m.d, fixed = S.hasFixedSchedule(d) && !S.isToken(d);
     var dates = S.nextDates(d, C.booking, 14);
-    var h = '<h3 style="margin-top:12px">' + esc(T('reschedule')) + '</h3><div class="dates">' + dates.map(function (s) { var dt = S.parse(s); return '<button type="button" data-act="mdate" data-d="' + s + '" aria-pressed="' + (m.date === s) + '"><small>' + esc(dayName(S.DAYS[dt.getDay()])) + '</small><b>' + dt.getDate() + '</b><small>' + esc(dt.toLocaleDateString(lang === 'ne' ? 'ne-NP' : 'en-GB', { month: 'short' })) + '</small></button>'; }).join('') + '</div>';
+    var h = '<h3 style="margin-top:12px">' + esc(T('reschedule')) + '</h3><div class="dates">' + dates.map(function (s) { var dt = S.parse(s); return '<button type="button" data-act="mdate" data-d="' + s + '" aria-pressed="' + (m.date === s) + '"><small>' + esc(dayName(S.DAYS[dt.getDay()])) + '</small><b>' + esc(bsDay(s)) + '</b><small>' + esc(bsMon(s)) + '</small></button>'; }).join('') + '</div>';
     if (m.date && fixed && !S.isToken(d)) h += '<div class="slots">' + S.slots(d, C.booking, m.date).map(function (t) { var full = (m.taken[t] || 0) >= (+C.booking.maxPerSlot || 1); return '<button type="button" data-act="mtime" data-t="' + t + '" aria-pressed="' + (m.time === t) + '"' + (full ? ' disabled' : '') + '>' + t + '</button>'; }).join('') + '</div>';
     return h + '<p style="margin-top:12px"><button class="btn" data-act="msave"' + (m.date && (m.time || !fixed) ? '' : ' disabled') + '>' + esc(T('saveChanges')) + '</button></p><div class="msg" role="status"></div>';
   }
@@ -1088,7 +1093,7 @@
   window.NIKO_SITE = {
     PAGES: PAGES, HOME: HOME, IC: IC, afterRender: window.NIKO_SITE ? window.NIKO_SITE.afterRender : [],
     get C() { return C; }, get lang() { return lang; }, st: st, S: S,
-    T: T, L: L, esc: esc, icon: icon, img: img, head: head, secHead: secHead, gradTitle: gradTitle, fmtDate: fmtDate, today: today, vis: vis, tel: tel, waNum: waNum,
+    T: T, L: L, esc: esc, icon: icon, img: img, head: head, secHead: secHead, gradTitle: gradTitle, fmtDate: fmtDate, bsDay: bsDay, bsMon: bsMon, today: today, vis: vis, tel: tel, waNum: waNum,
     doctors: doctors, docById: docById, deptOf: deptOf, photoOf: photoOf, scheduleOf: scheduleOf, truncate: truncate, sel: sel, notFound: notFound,
     renderAll: renderAll, renderPage: renderPage, shell: shell, fitLayout: fitLayout, parseHash: parseHash, acctButton: acctButton, $: $, $$: $$,
   };

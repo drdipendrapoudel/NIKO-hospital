@@ -1,8 +1,8 @@
 /* Shared by the website and the server: works out which days and times a doctor can be booked. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.NikoSchedule = factory();
-}(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./bs.js'));
+  else root.NikoSchedule = factory(root.NikoBS);
+}(typeof self !== 'undefined' ? self : this, function (BS) {
   var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -37,7 +37,8 @@
     if (inList(doc.off, dateStr)) return false;
     if (isVisiting(doc) && doc.visitDates) return inList(doc.visitDates, dateStr);
     if (+doc.monthlyWeek > 0 && doc.monthlyDay) {
-      var nth = Math.ceil(d.getDate() / 7);
+      // Visiting specialists come on the Nth weekday of the Nepali (BS) month, e.g. 1st Saturday of Mangsir.
+      var nth = BS ? BS.nthInMonth(dateStr) : Math.ceil(d.getDate() / 7);
       if (DAYS[d.getDay()] === doc.monthlyDay && nth === +doc.monthlyWeek) return true;
       if (!doc.days || !doc.days.length) return false;
     }

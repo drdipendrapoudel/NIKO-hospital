@@ -63,14 +63,15 @@
   }
   // calendar of tappable dates. sel = chosen dates; counts = bookings per date
   function calendar(kind, sel, counts, months, canPick) {
-    var today = N.today(), base = S.parse(today), html = '';
+    // Nepali (BS) months: visiting specialists come on the 1st / 3rd Saturday of the Nepali month.
+    var B = window.NikoBS, today = N.today(), b0 = B.toBS(today), html = '';
     for (var m = 0; m < months; m++) {
-      var first = new Date(base.getFullYear(), base.getMonth() + m, 1), n = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
-      html += '<div class="calm"><h4>' + esc(first.toLocaleDateString(N.lang === 'ne' ? 'ne-NP' : 'en-GB', { month: 'long', year: 'numeric' })) + '</h4><div class="calg">' + DAYS.map(function (d) { return '<small>' + esc(dn(d).slice(0, N.lang === 'ne' ? 3 : 2)) + '</small>'; }).join('');
-      for (var i = 0; i < first.getDay(); i++) html += '<span></span>';
+      var by = b0.y + Math.floor((b0.m - 1 + m) / 12), bm = (b0.m - 1 + m) % 12 + 1, n = B.daysInMonth(by, bm), first = B.toAD(by, bm, 1);
+      html += '<div class="calm"><h4>' + esc(B.monthName(bm, N.lang) + ' ' + B.num(by, N.lang)) + '</h4><div class="calg">' + DAYS.map(function (d) { return '<small>' + esc(dn(d).slice(0, N.lang === 'ne' ? 3 : 2)) + '</small>'; }).join('');
+      for (var i = 0; i < S.parse(first).getDay(); i++) html += '<span></span>';
       for (var day = 1; day <= n; day++) {
-        var s = S.ymd(new Date(first.getFullYear(), first.getMonth(), day)), past = s < today, on = sel.indexOf(s) >= 0, ok = !past && (!canPick || canPick(s) || on);
-        html += '<button type="button" data-p2="cal" data-k="' + kind + '" data-d="' + s + '" aria-pressed="' + on + '"' + (ok ? '' : ' disabled') + '>' + day + (counts && counts[s] ? '<i>' + counts[s] + '</i>' : '') + '</button>';
+        var s = B.toAD(by, bm, day), past = s < today, on = sel.indexOf(s) >= 0, ok = !past && (!canPick || canPick(s) || on);
+        html += '<button type="button" data-p2="cal" data-k="' + kind + '" data-d="' + s + '" aria-pressed="' + on + '" aria-label="' + esc(B.format(s, N.lang)) + '"' + (ok ? '' : ' disabled') + '>' + B.num(day, N.lang) + (counts && counts[s] ? '<i>' + counts[s] + '</i>' : '') + '</button>';
       }
       html += '</div></div>';
     }
