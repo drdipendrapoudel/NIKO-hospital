@@ -86,7 +86,7 @@
       if (!S.me) return showLogin('');
       return api('GET', '/api/c/meta').then(function (m) {
         S.meta = m; S.date = m.today;
-        $('#nav').hidden = false; $('#navSummary').hidden = !m.me.summary;
+        $('#nav').hidden = false; $('#navSummary').hidden = !m.me.summary; $('#navBilling').hidden = !m.billing;
         $('#who').innerHTML = '<span>' + esc(m.me.name) + '</span><button type="button" data-a="logout">Sign out</button>';
         go(location.hash.slice(1) || 'today');
       }, function (e) {
@@ -102,7 +102,8 @@
   // --------------------------------------------------------------- views
   function go(v) {
     var parts = String(v || 'today').split('/'), name = parts[0];
-    if (['today', 'register', 'patient', 'summary'].indexOf(name) < 0) name = 'today';
+    if (['today', 'register', 'patient', 'summary', 'billing'].indexOf(name) < 0) name = 'today';
+    if (name === 'billing' && !(S.meta && S.meta.billing)) name = 'today';
     if (name === 'summary' && !(S.meta && S.meta.me.summary)) name = 'today';
     S.view = name; S.hash = v;
     if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
@@ -111,6 +112,7 @@
     else if (name === 'register') drawRegister();
     else if (name === 'patient') loadPatient(parts[1]);
     else if (name === 'summary') loadSummary();
+    else if (name === 'billing') drawBilling(parts[1]);
     window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', function () { var h = location.hash.slice(1); if (S.meta && h !== S.hash) go(h); });
@@ -146,7 +148,7 @@
   function qrow(v) {
     var p = v.patient || {};
     return '<div class="qrow ' + esc(v.status) + '"><div class="tok">' + esc(v.token) + '</div><div><b>' + esc(p.name) + '</b> <span class="hn small">' + esc(v.hn) + '</span> <span class="muted small">' + esc(age(p)) + (p.sex ? ' / ' + esc(p.sex) : '') + '</span> <span class="chip ' + esc(v.status) + '">' + esc(v.status) + '</span>' +
-      '<div class="small muted">' + esc(clock(v.at)) + ' · ' + esc(TYPE[v.type] || v.type) + (v.doctorId && v.service && v.service !== 'OPD' ? ' · ' + esc(v.service) : '') + ' · ' + esc(v.fee != null ? money(v.fee) : 'no fee') + ' ' + esc(PAY[v.payMode] || '') + (v.bookingCode ? ' · booked online ' + esc(v.bookingCode) : '') + (v.reason ? ' · ' + esc(v.reason) : '') + '</div></div>' +
+      '<div class="small muted">' + esc(clock(v.at)) + ' · ' + esc(TYPE[v.type] || v.type) + (v.doctorId && v.service && v.service !== 'OPD' ? ' · ' + esc(v.service) : '') + ' · ' + esc(v.fee != null ? money(v.fee) : 'no fee') + ' ' + esc(PAY[v.payMode] || '') + (v.billNo ? ' · bill ' + esc(v.billNo) : '') + (v.bookingCode ? ' · booked online ' + esc(v.bookingCode) : '') + (v.reason ? ' · ' + esc(v.reason) : '') + '</div></div>' +
       '<div class="qacts">' + (v.status === 'waiting' ? '<button class="btn sm green" type="button" data-a="vstatus" data-s="seen" data-id="' + esc(v.id) + '">Seen</button><button class="btn sm red" type="button" data-a="vstatus" data-s="cancelled" data-id="' + esc(v.id) + '">Cancel</button>' : v.status !== 'waiting' ? '<button class="btn sm ghost" type="button" data-a="vstatus" data-s="waiting" data-id="' + esc(v.id) + '">Back to waiting</button>' : '') +
       '<button class="btn sm ghost" type="button" data-a="print-slip" data-id="' + esc(v.id) + '">Slip</button><button class="btn sm ghost" type="button" data-go="patient/' + esc(v.patientId) + '">Patient</button></div></div>';
   }
@@ -238,8 +240,8 @@
   }
   function drawSaved() {
     var l = S.last, p = l.patient, v = l.visit;
-    $('#app').innerHTML = '<div class="card"><div class="alert ok">Saved. ' + esc(p.name) + ' — <span class="hn">' + esc(p.hn) + '</span> · token <b>' + esc(v.token) + '</b> for ' + esc(where(v)) + '</div>' +
-      '<div class="row" style="margin:10px 0"><button class="btn blue" type="button" data-a="print-sticker" data-pid="' + esc(p.id) + '">Print sticker</button><button class="btn blue" type="button" data-a="print-slip" data-id="' + esc(v.id) + '">Print visit slip</button><button class="btn ghost" type="button" data-a="print-front" data-pid="' + esc(p.id) + '">Print file front sheet</button></div>' +
+    $('#app').innerHTML = '<div class="card"><div class="alert ok">Saved. ' + esc(p.name) + ' — <span class="hn">' + esc(p.hn) + '</span> · token <b>' + esc(v.token) + '</b> for ' + esc(where(v)) + (v.billNo ? ' · bill <b>' + esc(v.billNo) + '</b>' : '') + '</div>' +
+      '<div class="row" style="margin:10px 0"><button class="btn blue" type="button" data-a="print-sticker" data-pid="' + esc(p.id) + '">Print sticker</button><button class="btn blue" type="button" data-a="print-slip" data-id="' + esc(v.id) + '">Print visit slip</button><button class="btn ghost" type="button" data-a="print-front" data-pid="' + esc(p.id) + '">Print file front sheet</button>' + (v.billId ? '<a class="btn ghost" href="/api/b/bills/' + encodeURIComponent(v.billId) + '/pdf" target="_blank" rel="noopener">Bill ' + esc(v.billNo || '') + ' (PDF)</a>' : '') + (S.meta.billing && S.meta.me.cashier ? '<button class="btn ghost" type="button" data-a="b-same" data-id="' + esc(p.id) + '">Bill tests / services</button>' : '') + '</div>' +
       stickerOpts() + '<div class="row" style="margin-top:14px"><button class="btn" type="button" data-a="new-reg">Next patient</button><button class="btn ghost" type="button" data-go="patient/' + esc(p.id) + '">Open record</button><button class="btn ghost" type="button" data-go="today">Today’s queue</button></div></div>';
   }
 
@@ -251,11 +253,12 @@
   }
   function drawPatient() {
     var j = S.patient, p = j.patient;
-    $('#app').innerHTML = '<div class="row" style="justify-content:space-between"><h1><span class="hn">' + esc(p.hn) + '</span> ' + esc(p.name) + '</h1><div class="row"><button class="btn" type="button" data-a="pick" data-id="' + esc(p.id) + '">New visit</button><button class="btn ghost" type="button" data-a="edit">' + (S.edit ? 'Close edit' : 'Edit details') + '</button></div></div>' +
+    $('#app').innerHTML = '<div class="row" style="justify-content:space-between"><h1><span class="hn">' + esc(p.hn) + '</span> ' + esc(p.name) + '</h1><div class="row"><button class="btn" type="button" data-a="pick" data-id="' + esc(p.id) + '">New visit</button>' + (S.meta.billing && S.meta.me.cashier ? '<button class="btn blue" type="button" data-a="b-same" data-id="' + esc(p.id) + '">New bill</button>' : '') + '<button class="btn ghost" type="button" data-a="edit">' + (S.edit ? 'Close edit' : 'Edit details') + '</button></div></div>' +
       (S.edit ? editForm(p) : '<div class="card"><table class="t"><tbody>' + [['Age / sex', age(p) + ' / ' + p.sex + (p.dobBs ? ' (DOB ' + p.dobBs + ' BS)' : '')], ['Phone', p.phone || '—'], ['Address', p.address || '—'], ['Guardian', p.guardian || '—'], ['Registered', bs(p.createdAt) + ' (' + adShort(p.createdAt) + ')'], ['Note', p.note || '—']].map(function (x) { return '<tr><th style="width:140px">' + esc(x[0]) + '</th><td>' + esc(x[1]) + '</td></tr>'; }).join('') + '</tbody></table></div>') +
       '<div class="card"><h2>Print</h2><div class="row"><button class="btn blue" type="button" data-a="print-sticker" data-pid="' + esc(p.id) + '">File sticker</button><button class="btn blue" type="button" data-a="print-front" data-pid="' + esc(p.id) + '">A4 front sheet</button>' + (j.visits[0] ? '<button class="btn blue" type="button" data-a="print-slip" data-id="' + esc(j.visits[0].id) + '">Last visit slip</button>' : '') + '</div>' + stickerOpts() + '</div>' +
+      (j.bills ? '<div class="card"><h2>Bills (' + j.bills.length + ')' + billDueNote(j.bills) + '</h2>' + billTable(j.bills, false) + '</div>' : '') +
       '<div class="card"><h2>Visits (' + j.visits.length + ')</h2>' + (j.visits.length ? '<div class="tw"><table class="t"><thead><tr><th>Date</th><th>Token</th><th>Doctor / service</th><th>Type</th><th>Fee</th><th>Status</th><th></th></tr></thead><tbody>' + j.visits.map(function (v) {
-        return '<tr><td>' + esc(bsShort(v.date)) + ' <span class="muted small">' + esc(clock(v.at)) + '</span></td><td><b>' + esc(v.token) + '</b></td><td>' + esc(where(v)) + (v.reason ? '<div class="small muted">' + esc(v.reason) + '</div>' : '') + '</td><td>' + esc(TYPE[v.type] || v.type) + '</td><td>' + esc(v.fee != null ? money(v.fee) : '—') + ' <span class="small muted">' + esc(PAY[v.payMode] || '') + '</span></td><td><span class="chip ' + esc(v.status) + '">' + esc(v.status) + '</span></td><td><button class="btn sm ghost" type="button" data-a="print-slip" data-id="' + esc(v.id) + '">Slip</button></td></tr>';
+        return '<tr><td>' + esc(bsShort(v.date)) + ' <span class="muted small">' + esc(clock(v.at)) + '</span></td><td><b>' + esc(v.token) + '</b></td><td>' + esc(where(v)) + (v.reason ? '<div class="small muted">' + esc(v.reason) + '</div>' : '') + '</td><td>' + esc(TYPE[v.type] || v.type) + '</td><td>' + esc(v.fee != null ? money(v.fee) : '—') + ' <span class="small muted">' + esc(PAY[v.payMode] || '') + (v.billNo ? ' · ' + esc(v.billNo) : '') + '</span></td><td><span class="chip ' + esc(v.status) + '">' + esc(v.status) + '</span></td><td><button class="btn sm ghost" type="button" data-a="print-slip" data-id="' + esc(v.id) + '">Slip</button></td></tr>';
       }).join('') + '</tbody></table></div>' : '<p class="muted">No visits yet.</p>') + '</div>' +
       '<div class="card"><h2>USG / Echo reports</h2>' + (j.imaging.length ? '<div class="results">' + j.imaging.map(function (r) { return '<div class="res"><div><b>' + esc(r.title) + '</b> <span class="muted small">' + esc(bsShort(r.date)) + (r.amended ? ' · amended' : '') + ' · ' + esc(r.reportedBy || '') + '</span></div><a class="btn sm blue" href="/api/p/imaging/' + encodeURIComponent(r.id) + '/pdf" target="_blank" rel="noopener">PDF / print</a></div>'; }).join('') + '</div>' : '<p class="muted">No final reports.</p>') + '</div>';
   }
@@ -275,10 +278,217 @@
   function drawSummary() {
     var s = S.sum;
     $('#app').innerHTML = '<div class="row" style="justify-content:space-between;margin-bottom:10px"><h1 style="margin:0">Day summary · ' + esc(bs(s.date)) + '</h1><div class="row"><input type="date" class="inp" data-c="date" value="' + esc(s.date) + '" style="max-width:200px" aria-label="Date"><a class="btn ghost sm" href="/api/c/register.csv?date=' + esc(s.date) + '">Download visit register (CSV)</a></div></div>' +
-      '<div class="kpis">' + [[s.visits, 'Visits'], [s.registered, 'New registrations'], [s.waiting, 'Still waiting'], [s.cancelled, 'Cancelled'], [money(s.total), 'Collected (all modes)']].map(function (x) { return '<div class="kpi"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div>' +
-      '<div class="grid g2"><div class="card"><h2>Money by payment mode</h2><table class="t"><tbody>' + Object.keys(s.money).map(function (k) { return '<tr><th>' + esc(PAY[k] || k) + '</th><td>' + s.money[k].count + ' visits</td><td><b>' + esc(money(s.money[k].amount)) + '</b></td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<div class="kpis">' + [[s.visits, 'Visits'], [s.registered, 'New registrations'], [s.waiting, 'Still waiting'], [s.cancelled, 'Cancelled'], [money(s.total), s.billing ? 'Collected, less refunds' : 'Collected (all modes)']].map(function (x) { return '<div class="kpi"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div>' +
+      '<div class="grid g2"><div class="card"><h2>Money by payment mode</h2>' + (s.billing ? '<p class="small muted" style="margin-top:0">From bills (payments less refunds' + (s.billing.refunds ? ', ' + esc(money(s.billing.refunds)) + ' refunded' : '') + '), plus fees of visits saved before billing started.' + (s.billing.duesCreated ? ' Left as due today: ' + esc(money(s.billing.duesCreated)) + '.' : '') + '</p>' : '') + '<table class="t"><tbody>' + Object.keys(s.money).map(function (k) { return '<tr><th>' + esc(PAY[k] || k) + '</th><td>' + s.money[k].count + (s.billing ? ' payments' : ' visits') + '</td><td><b>' + esc(money(s.money[k].amount)) + '</b></td></tr>'; }).join('') + '</tbody></table></div>' +
       '<div class="card"><h2>By type and service</h2><table class="t"><tbody>' + Object.keys(s.byType).map(function (k) { return '<tr><th>' + esc(TYPE[k] || k) + '</th><td>' + s.byType[k] + '</td></tr>'; }).join('') + Object.keys(s.byService).map(function (k) { return '<tr><th>' + esc(k) + '</th><td>' + s.byService[k] + '</td></tr>'; }).join('') + '</tbody></table></div></div>' +
       '<div class="card"><h2>By doctor</h2>' + (s.byDoctor.length ? '<table class="t"><thead><tr><th>Doctor</th><th>Visits</th><th>New</th><th>Follow-up</th><th>Waiting</th></tr></thead><tbody>' + s.byDoctor.map(function (d) { return '<tr><td>' + esc(d.name) + '</td><td><b>' + d.count + '</b></td><td>' + d['new'] + '</td><td>' + d.followup + '</td><td>' + d.waiting + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="muted">No OPD visits.</p>') + '</div>';
+  }
+
+  // --------------------------------------------------------- billing (Phase 4)
+  // One bill: patient, items from the price list (type and press Enter), discount, one or more payments.
+  // The server does the sums again in paisa and keeps the bill; this screen only helps type it fast.
+  var R = window.NikoReceipt;
+  function rs(n) { return R ? R.rs(n) : money(n); }
+  function freshBill() { return { patient: null, items: [], disc: '', discPct: '', reason: '', pays: [{ mode: 'cash', amount: '', ref: '', auto: true }], sug: 0, saved: null, busy: false }; }
+  function P(n) { return Math.round((Number(n) || 0) * 100); }
+  function billSums() {
+    var B = S.bill, sub = 0;
+    B.items.forEach(function (it) { sub += Math.round((Number(it.qty) || 0) * P(it.rate)); });
+    var disc = B.discPct !== '' ? Math.round(sub * (Number(B.discPct) || 0) / 100) : P(B.disc);
+    var total = Math.max(0, sub - disc), paid = 0;
+    B.pays.forEach(function (p) { paid += P(p.amount); });
+    return { sub: sub / 100, disc: disc / 100, total: total / 100, paid: paid / 100, due: (total - paid) / 100, pct: sub ? disc * 100 / sub : 0 };
+  }
+  function loadPrices() {
+    if (S.prices) return Promise.resolve(S.prices);
+    return api('GET', '/api/b/prices').then(function (j) { S.prices = j; return j; });
+  }
+  function billMode() { return S.meta.payModes2 || ['cash', 'fonepay', 'esewa', 'card', 'bank']; }
+  function chip(b) { return '<span class="chip ' + esc(b.status) + '">' + esc(b.status === 'due' ? 'due' : b.status) + '</span>'; }
+  function drawBilling(pid) {
+    S.bill = S.bill || freshBill();
+    var app = $('#app');
+    app.innerHTML = '<p class="muted">Loading…</p>';
+    var steps = [S.meta.me.cashier ? loadPrices() : Promise.resolve(null)];
+    if (pid && (!S.bill.patient || S.bill.patient.id !== pid)) steps.push(api('GET', '/api/c/patients/' + encodeURIComponent(pid)).then(function (j) { S.bill.patient = j.patient; }));
+    Promise.all(steps).then(function () { billPage(); loadBillsToday(); }).catch(function (e) { if (!e.login) app.innerHTML = '<div class="alert err">' + esc(e.message) + '</div>'; });
+  }
+  function billPage() {
+    var B = S.bill, m = S.meta;
+    if (!m.me.cashier) {
+      $('#app').innerHTML = '<h1>Bills · ' + esc(bs(S.date)) + '</h1><div class="alert">Nursing staff can look at bills. The counter cashier makes them and takes payments.</div><div class="card"><h2>Bills today</h2><div id="billsToday"><p class="muted">Loading…</p></div></div>';
+      return;
+    }
+    if (B.saved) return billSaved();
+    var pt = B.patient;
+    $('#app').innerHTML = '<div class="row" style="justify-content:space-between;margin-bottom:6px"><h1 style="margin:0">New bill</h1><span class="muted">' + esc(bs(m.today)) + ' BS</span></div>' +
+      '<div class="card">' + (pt ? '<div class="row" style="justify-content:space-between"><div><span class="hn">' + esc(pt.hn) + '</span> <b style="font-size:1.1rem">' + esc(pt.name) + '</b> <span class="muted">' + esc(age(pt)) + ' / ' + esc(pt.sex) + ' · ' + esc(pt.phone || 'no phone') + ' · ' + esc(pt.address || '') + '</span></div><div class="row"><button class="btn sm ghost" type="button" data-go="patient/' + esc(pt.id) + '">Open record</button><button class="btn sm ghost" type="button" data-a="b-unpick">Change patient</button></div></div>' :
+        '<label class="f">Patient — search name, phone or hospital number<input class="search" type="search" data-c="bq" autocomplete="off" placeholder="e.g. 98…, Ram Thapa, NH-000123"></label><div class="results" id="bres"></div><p class="small muted" style="margin:6px 0 0">A new patient is registered first (Register / find) so the bill carries the hospital number.</p>') + '</div>' +
+      '<div class="card"><h2>Items</h2><label class="f">Add a test or service — type the name or code, ↑ ↓ to choose, Enter to add<input class="search" type="search" id="iq" data-c="iq" autocomplete="off" placeholder="e.g. CBC, USG, consultation, LAB-…"></label><div id="sugs"></div>' +
+      '<div class="tw" style="margin-top:10px"><table class="t bi"><thead><tr><th>Item</th><th style="width:90px">Qty</th><th style="width:130px">Rate (Rs)</th><th style="width:120px" class="n">Amount</th><th style="width:40px"></th></tr></thead><tbody id="bitems"></tbody></table></div>' +
+      '<div class="grid g3" style="margin-top:10px"><label class="f">Discount (Rs)<input data-c="bdisc" inputmode="decimal" maxlength="9" value="' + esc(B.disc) + '"></label><label class="f">or discount %<input data-c="bpct" inputmode="decimal" maxlength="5" value="' + esc(B.discPct) + '"></label><label class="f">Reason for discount<input data-c="breason" maxlength="200" value="' + esc(B.reason) + '" placeholder="needed above 5%"></label></div>' +
+      '<div class="tots" id="btots"></div></div>' +
+      '<div class="card"><h2>Payment</h2><div id="bpays"></div><div class="row"><button class="btn sm ghost" type="button" data-a="b-split">+ Split payment (another mode)</button><span class="small muted">Leave the amount lower than the total to keep the rest as due (credit).</span></div>' +
+      '<div class="row" style="margin-top:12px"><button class="btn" type="button" data-a="b-save" id="bsave" style="min-height:50px;font-size:1.05rem">Save bill and print receipt</button><button class="btn ghost" type="button" data-a="b-clear">Clear</button></div><div class="msg" id="bmsg"></div></div>' +
+      '<div class="card"><h2>Bills today</h2><div id="billsToday"><p class="muted">Loading…</p></div></div>';
+    drawItems(); drawPays(); drawTots();
+    var f = pt ? $('#iq') : $('[data-c=bq]'); if (f) f.focus();
+  }
+  function rateLocked(it) { return it.priceId && it.listed != null && !S.meta.me.manager; }
+  function drawItems() {
+    var box = $('#bitems'); if (!box) return;
+    var cats = (S.prices && S.prices.categories || []).filter(function (c) { return c !== 'Pharmacy'; });
+    box.innerHTML = S.bill.items.length ? S.bill.items.map(function (it, i) {
+      return '<tr><td><b>' + esc(it.name) + '</b>' + (it.code ? ' <span class="small muted">' + esc(it.code) + '</span>' : '') +
+        (it.priceId ? '<div class="small muted">' + esc(it.category) + '</div>' : '<div><select data-c="bcat" data-i="' + i + '" aria-label="Category">' + cats.map(function (c) { return opt(c, c, it.category); }).join('') + '</select></div>') + '</td>' +
+        '<td><input data-c="bqty" data-i="' + i + '" inputmode="decimal" maxlength="6" value="' + esc(it.qty) + '" aria-label="Quantity"></td>' +
+        '<td><input data-c="brate" data-i="' + i + '" inputmode="decimal" maxlength="9" value="' + esc(it.rate) + '" aria-label="Rate"' + (rateLocked(it) ? ' readonly title="Fixed price — give a discount instead"' : '') + '></td>' +
+        '<td class="n" id="bamt' + i + '">' + esc(rs(Math.round((Number(it.qty) || 0) * P(it.rate)) / 100)) + '</td><td><button class="btn sm ghost" type="button" data-a="b-rm" data-i="' + i + '" aria-label="Remove ' + esc(it.name) + '">✕</button></td></tr>';
+    }).join('') : '<tr><td colspan="5" class="muted">No items yet.</td></tr>';
+  }
+  function drawPays() {
+    var box = $('#bpays'); if (!box) return;
+    box.innerHTML = S.bill.pays.map(function (p, i) {
+      return '<div class="payrow"><select data-c="pmode" data-i="' + i + '" aria-label="Payment mode">' + billMode().map(function (x) { return opt(x, PAY[x] || x, p.mode); }).join('') + '</select>' +
+        '<input data-c="pamt" data-i="' + i + '" inputmode="decimal" maxlength="9" value="' + esc(p.amount) + '" placeholder="Amount (Rs)" aria-label="Amount paid">' +
+        '<input data-c="pref" data-i="' + i + '" maxlength="60" value="' + esc(p.ref) + '" placeholder="' + (p.mode === 'cash' ? 'Reference (optional)' : 'Transaction / reference no.') + '" aria-label="Reference">' +
+        (S.bill.pays.length > 1 ? '<button class="btn sm ghost" type="button" data-a="b-prm" data-i="' + i + '" aria-label="Remove payment">✕</button>' : '<span></span>') + '</div>';
+    }).join('');
+  }
+  function drawTots() {
+    var box = $('#btots'); if (!box) return;
+    var s = billSums(), B = S.bill;
+    // the first payment follows the total until someone types their own amount
+    if (B.pays.length === 1 && B.pays[0].auto) { B.pays[0].amount = s.total ? String(s.total) : ''; var a0 = $('[data-c=pamt][data-i="0"]'); if (a0) a0.value = B.pays[0].amount; s = billSums(); }
+    box.innerHTML = '<span>Subtotal</span><b>' + esc(rs(s.sub)) + '</b>' + (s.disc ? '<span>Discount' + (s.pct ? ' (' + s.pct.toFixed(1) + '%)' : '') + '</span><b>− ' + esc(rs(s.disc)) + '</b>' : '') +
+      '<span class="big">Total</span><b class="big">' + esc(rs(s.total)) + '</b><span>Paid now</span><b>' + esc(rs(s.paid)) + '</b>' +
+      '<span>' + (s.due < 0 ? 'Too much paid' : 'Due (credit)') + '</span><b class="' + (s.due ? 'duetxt' : '') + '">' + esc(rs(Math.abs(s.due))) + '</b>' +
+      (s.total ? '<span style="grid-column:1/-1;text-align:right" class="small muted">' + esc(R ? R.words(s.total) : '') + '</span>' : '');
+    S.bill.items.forEach(function (it, i) { var c = $('#bamt' + i); if (c) c.textContent = rs(Math.round((Number(it.qty) || 0) * P(it.rate)) / 100); });
+  }
+  function priceMatches(q) {
+    q = String(q || '').toLowerCase().trim(); if (!q || !S.prices) return [];
+    var words = q.split(/\s+/);
+    return S.prices.list.filter(function (x) {
+      if (x.category === 'Pharmacy') return false;
+      var hay = (x.code + ' ' + x.name + ' ' + x.category).toLowerCase();
+      return words.every(function (w) { return hay.indexOf(w) >= 0; });
+    }).sort(function (a, b) { var ac = a.code.toLowerCase() === q ? 0 : a.name.toLowerCase().indexOf(q) === 0 ? 1 : 2, bc = b.code.toLowerCase() === q ? 0 : b.name.toLowerCase().indexOf(q) === 0 ? 1 : 2; return ac - bc || a.name.localeCompare(b.name); }).slice(0, 8);
+  }
+  function drawSugs() {
+    var box = $('#sugs'), inp = $('#iq'); if (!box || !inp) return;
+    var q = inp.value.trim(), list = priceMatches(q);
+    S.bill.sugList = list;
+    if (S.bill.sug >= list.length + (q.length >= 2 ? 1 : 0)) S.bill.sug = 0;
+    if (!q) { box.innerHTML = ''; return; }
+    box.innerHTML = '<div class="sugs" role="listbox">' + list.map(function (x, i) {
+      return '<div class="sug' + (i === S.bill.sug ? ' on' : '') + '" role="option" data-a="b-add" data-i="' + i + '"><span><b>' + esc(x.name) + '</b> <span class="c">' + esc(x.code) + ' · ' + esc(x.category) + '</span></span><b>' + (x.price != null ? esc(rs(x.price)) : '<span class="c">rate at billing</span>') + '</b></div>';
+    }).join('') + (q.length >= 2 ? '<div class="sug' + (S.bill.sug === list.length ? ' on' : '') + '" role="option" data-a="b-add" data-i="' + list.length + '"><span>Add “' + esc(q) + '” — not in the price list</span><span class="c">type the rate</span></div>' : '') + '</div>';
+  }
+  function addSug(i) {
+    var B = S.bill, list = B.sugList || [], inp = $('#iq'), q = inp ? inp.value.trim() : '';
+    var x = list[i], idx;
+    if (x) {
+      idx = B.items.map(function (it) { return it.priceId; }).indexOf(x.id);
+      if (idx >= 0) B.items[idx].qty = String((Number(B.items[idx].qty) || 0) + 1);
+      else { B.items.push({ priceId: x.id, code: x.code, name: x.name, category: x.category, qty: '1', rate: x.price != null ? String(x.price) : '', listed: x.price }); idx = B.items.length - 1; }
+    } else if (q.length >= 2) { B.items.push({ name: q, category: 'Other', qty: '1', rate: '' }); idx = B.items.length - 1; }
+    else return;
+    if (inp) inp.value = '';
+    B.sug = 0; drawSugs(); drawItems(); drawTots();
+    var it = B.items[idx];
+    var nx = it.rate === '' ? $('[data-c=brate][data-i="' + idx + '"]') : inp;
+    if (nx) nx.focus();
+  }
+  function bsearch(q) {
+    clearTimeout(sT);
+    sT = setTimeout(function () {
+      var n = ++sN, box = $('#bres'); if (!box) return;
+      if (!String(q).trim()) { box.innerHTML = ''; return; }
+      api('GET', '/api/c/patients?q=' + encodeURIComponent(q)).then(function (list) {
+        if (n !== sN || !$('#bres')) return;
+        S.results = list;
+        $('#bres').innerHTML = list.length ? list.map(function (p) {
+          return '<div class="res"><div><span class="hn">' + esc(p.hn) + '</span> <b>' + esc(p.name) + '</b> <span class="muted small">' + esc(age(p)) + ' / ' + esc(p.sex) + ' · ' + esc(p.phone || 'no phone') + ' · ' + esc(p.address || '') + '</span></div><button class="btn sm blue" type="button" data-a="b-pick" data-id="' + esc(p.id) + '">Bill this patient</button></div>';
+        }).join('') : '<p class="small muted" style="margin:4px 0">No registered patient matches. Register the patient first.</p>';
+      }).catch(function () {});
+    }, 220);
+  }
+  function saveBill() {
+    var B = S.bill, msg = $('#bmsg'), s = billSums();
+    if (B.busy) return;
+    if (!B.patient) return flash(msg, 'Choose the patient first.');
+    if (!B.items.length) return flash(msg, 'Add at least one item.');
+    for (var i = 0; i < B.items.length; i++) {
+      var it = B.items[i];
+      if (!(Number(it.qty) > 0)) return flash(msg, 'Check the quantity of “' + it.name + '”.');
+      if (it.rate === '' || !(Number(it.rate) >= 0)) return flash(msg, 'Type the rate of “' + it.name + '”.');
+    }
+    if (s.due < 0) return flash(msg, 'The payment is more than the bill total.');
+    if (s.disc && s.pct > 5 && B.reason.trim().length < 3) return flash(msg, 'Give the reason for the discount.');
+    var body = {
+      hpatientId: B.patient.id,
+      items: B.items.map(function (it) { return { priceId: it.priceId, name: it.name, category: it.category, qty: it.qty, rate: it.rate }; }),
+      discountReason: B.reason,
+      payments: B.pays.filter(function (p) { return P(p.amount) > 0; }).map(function (p) { return { amount: p.amount, mode: p.mode, ref: p.ref }; }),
+    };
+    if (B.discPct !== '') body.discountPct = B.discPct; else body.discount = B.disc || 0;
+    B.busy = true; $('#bsave').disabled = true; flash(msg, '');
+    api('POST', '/api/b/bills', body).then(function (j) {
+      B.busy = false; B.saved = j.bill; S.patient = null;
+      billSaved(); printReceipt(j.bill);
+    }).catch(function (e) { B.busy = false; var b = $('#bsave'); if (b) b.disabled = false; if (!e.login) flash($('#bmsg'), e.message); });
+  }
+  function billSaved() {
+    var b = S.bill.saved;
+    $('#app').innerHTML = '<div class="card"><div class="alert ok">Bill <b>' + esc(b.no) + '</b> saved — ' + esc(b.name) + (b.hn ? ' <span class="hn">' + esc(b.hn) + '</span>' : '') + ' · total <b>' + esc(rs(b.total)) + '</b>' + (b.due > 0 ? ' · <span class="duetxt">due ' + esc(rs(b.due)) + '</span>' : ' · paid') + '</div>' +
+      '<div class="row" style="margin:10px 0"><button class="btn blue" type="button" data-a="b-receipt" data-id="' + esc(b.id) + '">Print receipt (80 mm)</button><a class="btn blue" href="/api/b/bills/' + encodeURIComponent(b.id) + '/pdf" target="_blank" rel="noopener">A4 bill (PDF)</a></div>' +
+      '<div class="row"><button class="btn" type="button" data-a="b-new">Next bill</button>' + (b.hpatientId ? '<button class="btn ghost" type="button" data-a="b-same" data-id="' + esc(b.hpatientId) + '">Another bill for this patient</button><button class="btn ghost" type="button" data-go="patient/' + esc(b.hpatientId) + '">Open record</button>' : '') + '</div></div>' +
+      '<div class="card"><h2>Bills today</h2><div id="billsToday"><p class="muted">Loading…</p></div></div>';
+    loadBillsToday();
+  }
+  function loadBillsToday() {
+    if (!$('#billsToday')) return;
+    api('GET', '/api/b/bills?kind=general&date=' + encodeURIComponent(S.meta.today)).then(function (list) {
+      S.billsToday = list;
+      var box = $('#billsToday'); if (!box) return;
+      box.innerHTML = billTable(list, true);
+    }).catch(function (e) { var box = $('#billsToday'); if (box && !e.login) box.innerHTML = '<div class="alert err">' + esc(e.message) + '</div>'; });
+  }
+  // Bills of one patient or one day; rows with money still due are marked, and the cashier takes payment in place.
+  function billTable(list, withName) {
+    if (!list.length) return '<p class="muted">No bills.</p>';
+    return '<div class="tw"><table class="t"><thead><tr><th>Bill no.</th><th>Date</th>' + (withName ? '<th>Patient</th>' : '') + '<th>Items</th><th>Total</th><th>Paid</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>' + list.map(function (b) {
+      var open = b.status !== 'cancelled' && b.due > 0;
+      return '<tr' + (open ? ' class="due"' : '') + '><td><b>' + esc(b.no) + '</b>' + (b.kind === 'pharmacy' ? ' <span class="small muted">pharmacy</span>' : '') + '</td><td>' + esc(bsShort(b.date)) + ' <span class="muted small">' + esc(clock(b.at)) + '</span></td>' +
+        (withName ? '<td>' + esc(b.name) + (b.hn ? ' <span class="hn small">' + esc(b.hn) + '</span>' : '') + '</td>' : '') +
+        '<td class="small">' + esc(b.items.map(function (x) { return x.name; }).join(', ').slice(0, 90)) + '</td><td>' + esc(rs(b.total)) + '</td><td>' + esc(rs(b.paid - (b.refunded || 0))) + '</td><td>' + (open ? '<span class="duetxt">' + esc(rs(b.due)) + '</span>' : '—') + '</td><td>' + chip(b) + '</td>' +
+        '<td><div class="row" style="flex-wrap:nowrap">' + (open && S.meta.me.cashier ? '<button class="btn sm" type="button" data-a="b-payopen" data-id="' + esc(b.id) + '">Take payment</button>' : '') +
+        '<button class="btn sm ghost" type="button" data-a="b-receipt" data-id="' + esc(b.id) + '">Receipt</button><a class="btn sm ghost" href="/api/b/bills/' + encodeURIComponent(b.id) + '/pdf" target="_blank" rel="noopener">PDF</a></div><div id="pay-' + esc(b.id) + '"></div></td></tr>';
+    }).join('') + '</tbody></table></div>';
+  }
+  function billDueNote(list) {
+    var due = 0; list.forEach(function (b) { if (b.status !== 'cancelled') due += P(b.due); });
+    return due ? ' <span class="duetxt small">· ' + esc(rs(due / 100)) + ' due</span>' : '';
+  }
+  function findBill(id) {
+    var all = [].concat(S.billsToday || [], (S.patient && S.patient.bills) || [], S.bill && S.bill.saved ? [S.bill.saved] : []);
+    return all.filter(function (b) { return b.id === id; })[0] || null;
+  }
+  function payOpen(id) {
+    var b = findBill(id), box = $('#pay-' + id); if (!b || !box) return;
+    if (box.innerHTML) { box.innerHTML = ''; return; }
+    box.innerHTML = '<form data-form="bpay" data-id="' + esc(id) + '" class="payrow" style="margin-top:6px;min-width:420px"><select name="mode" aria-label="Payment mode">' + billMode().map(function (x) { return opt(x, PAY[x] || x, 'cash'); }).join('') + '</select>' +
+      '<input name="amount" inputmode="decimal" maxlength="9" value="' + esc(b.due) + '" aria-label="Amount"><input name="ref" maxlength="60" placeholder="Reference" aria-label="Reference"><button class="btn sm green" type="submit">Save</button><div class="msg" style="grid-column:1/-1"></div></form>';
+    $('[name=amount]', box).focus();
+  }
+  function printReceipt(b) {
+    if (!R) return window.open('/api/b/bills/' + encodeURIComponent(b.id) + '/pdf', '_blank');
+    var h = S.meta.hospital, html = '<style>' + R.css + '</style>' + R.html(b, { name: h.name, address: h.address, phones: h.phones, pan: h.pan }, BS);
+    // lay it out off screen once to know how long the paper must be
+    var m = document.createElement('div'); m.style.cssText = 'position:absolute;left:-10000px;top:0;visibility:hidden'; m.innerHTML = html; document.body.appendChild(m);
+    var mm = R.heightMm(b, m.querySelector('.rcpt')); document.body.removeChild(m);
+    printJob(html, 'size:80mm ' + mm + 'mm;margin:0');
   }
 
   // ------------------------------------------------------------- printing
@@ -348,8 +558,8 @@
     var html = '<div class="pp slip"><b style="font-size:11pt">' + esc(h.name) + '</b><div style="font-size:8pt">' + esc(h.phones.join(', ')) + '</div><hr><div class="lbl">Token</div><div class="tk">' + esc(v.token) + '</div>' +
       '<div style="font-size:12pt;font-weight:700">' + esc(where(v)) + '</div>' + (dept ? '<div style="font-size:9pt">' + esc(dept) + '</div>' : '') + '<hr>' +
       '<table><tbody><tr><td>Date</td><td>' + esc(bs(v.date)) + ' BS</td></tr><tr><td>Time</td><td>' + esc(clock(v.at)) + '</td></tr><tr><td>Patient</td><td>' + esc(p.name) + '</td></tr><tr><td>Age / sex</td><td>' + esc(age(p)) + ' / ' + esc(p.sex) + '</td></tr><tr><td>Hospital no.</td><td>' + esc(p.hn) + '</td></tr><tr><td>Visit</td><td>' + esc(TYPE[v.type] || v.type) + '</td></tr>' +
-      '<tr><td>Fee</td><td>' + esc(v.fee != null ? money(v.fee) : '—') + '</td></tr><tr><td>Paid by</td><td>' + esc(PAY[v.payMode] || v.payMode) + '</td></tr></tbody></table><hr>' + code39Svg(p.hn) + '<div style="font-size:7.5pt;margin-top:2mm">Please keep this slip and wait for your token to be called.</div></div>';
-    printJob(html, 'size:80mm 130mm;margin:0');
+      '<tr><td>Fee</td><td>' + esc(v.fee != null ? money(v.fee) : '—') + '</td></tr><tr><td>Paid by</td><td>' + esc(PAY[v.payMode] || v.payMode) + '</td></tr>' + (v.billNo ? '<tr><td>Bill no.</td><td>' + esc(v.billNo) + '</td></tr>' : '') + '</tbody></table><hr>' + code39Svg(p.hn) + '<div style="font-size:7.5pt;margin-top:2mm">Please keep this slip and wait for your token to be called.</div></div>';
+    printJob(html, 'size:80mm ' + (v.billNo ? 138 : 130) + 'mm;margin:0'); // one more line when the slip carries the bill number
   }
   // Find the patient / visit for a print button wherever it is on the page.
   function findVisit(id) {
@@ -367,7 +577,7 @@
   // --------------------------------------------------------------- events
   document.addEventListener('click', function (e) {
     var g = e.target.closest('[data-go]');
-    if (g) { e.preventDefault(); if (g.getAttribute('data-go') === 'register') { S.pick = null; S.prefill = null; } go(g.getAttribute('data-go')); return; }
+    if (g) { e.preventDefault(); if (g.getAttribute('data-go') === 'register') { S.pick = null; S.prefill = null; } if (g.getAttribute('data-go') === 'billing' && S.bill && S.bill.saved) S.bill = freshBill(); go(g.getAttribute('data-go')); return; }
     var el = e.target.closest('[data-a]'); if (!el) return;
     var a = el.getAttribute('data-a'), id = el.getAttribute('data-id');
     if (a === 'logout') { api('POST', '/api/acct/logout', {}).then(function () { S = fresh(); showLogin('You are signed out.'); }).catch(function () {}); }
@@ -392,6 +602,20 @@
     else if (a === 'new-reg') { S.pick = null; S.prefill = null; go('register'); }
     else if (a === 'edit') { S.edit = !S.edit; drawPatient(); }
     else if (a === 'print-slip') { var x = findVisit(id); if (x) printSlip(x.p, x.v); }
+    else if (a === 'b-pick') { var bp = S.results.filter(function (r) { return r.id === id; })[0]; if (bp) { S.bill.patient = bp; billPage(); loadBillsToday(); } }
+    else if (a === 'b-unpick') { S.bill.patient = null; billPage(); loadBillsToday(); }
+    else if (a === 'b-same') { S.bill = freshBill(); go('billing/' + id); }
+    else if (a === 'b-new' || a === 'b-clear') { S.bill = freshBill(); go('billing'); }
+    else if (a === 'b-add') addSug(+el.getAttribute('data-i'));
+    else if (a === 'b-rm') { S.bill.items.splice(+el.getAttribute('data-i'), 1); drawItems(); drawTots(); }
+    else if (a === 'b-split') { S.bill.pays.forEach(function (p) { p.auto = false; }); S.bill.pays.push({ mode: 'fonepay', amount: '', ref: '' }); drawPays(); drawTots(); }
+    else if (a === 'b-prm') { S.bill.pays.splice(+el.getAttribute('data-i'), 1); drawPays(); drawTots(); }
+    else if (a === 'b-save') saveBill();
+    else if (a === 'b-payopen') payOpen(id);
+    else if (a === 'b-receipt') {
+      var rb = findBill(id);
+      (rb ? Promise.resolve({ bill: rb }) : api('GET', '/api/b/bills/' + encodeURIComponent(id))).then(function (j) { printReceipt(j.bill); }).catch(function (er) { if (!er.login) alert(er.message); });
+    }
     else if (a === 'print-sticker' || a === 'print-front') {
       findPatient(el.getAttribute('data-pid')).then(function (j) { if (a === 'print-sticker') printSticker(j.patient, j.visits[0]); else printFront(j.patient, j.visits); }).catch(function (er) { if (!er.login) alert(er.message); });
     }
@@ -399,10 +623,36 @@
   document.addEventListener('input', function (e) {
     var c = e.target.getAttribute && e.target.getAttribute('data-c');
     if (c === 'q') search(e.target.value);
+    else if (c === 'bq') bsearch(e.target.value);
+    else if (c === 'iq') { S.bill.sug = 0; drawSugs(); }
+    else if (c && S.bill && e.target.hasAttribute('data-i') && /^(bqty|brate|pamt|pref)$/.test(c)) {
+      var i = +e.target.getAttribute('data-i'), val = e.target.value;
+      if (c === 'bqty') S.bill.items[i].qty = val; else if (c === 'brate') S.bill.items[i].rate = val;
+      else if (c === 'pamt') { S.bill.pays[i].amount = val; S.bill.pays[i].auto = false; } else S.bill.pays[i].ref = val;
+      drawTots();
+    } else if (c === 'bdisc' || c === 'bpct' || c === 'breason') {
+      if (c === 'bdisc') { S.bill.disc = e.target.value; if (e.target.value) { S.bill.discPct = ''; var pc = $('[data-c=bpct]'); if (pc) pc.value = ''; } }
+      else if (c === 'bpct') { S.bill.discPct = e.target.value; if (e.target.value) { S.bill.disc = ''; var dc = $('[data-c=bdisc]'); if (dc) dc.value = ''; } }
+      else S.bill.reason = e.target.value;
+      drawTots();
+    }
+  });
+  // the item box: arrow keys move through the suggestions, Enter adds; Enter in qty / rate goes back to the item box
+  document.addEventListener('keydown', function (e) {
+    var c = e.target.getAttribute && e.target.getAttribute('data-c');
+    if (c === 'iq') {
+      var n = (S.bill.sugList || []).length + (e.target.value.trim().length >= 2 ? 1 : 0);
+      if (e.key === 'ArrowDown' && n) { e.preventDefault(); S.bill.sug = (S.bill.sug + 1) % n; drawSugs(); }
+      else if (e.key === 'ArrowUp' && n) { e.preventDefault(); S.bill.sug = (S.bill.sug - 1 + n) % n; drawSugs(); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (n) addSug(S.bill.sug); }
+      else if (e.key === 'Escape') { e.target.value = ''; drawSugs(); }
+    } else if ((c === 'bqty' || c === 'brate') && e.key === 'Enter') { e.preventDefault(); var q = $('#iq'); if (q) q.focus(); }
   });
   document.addEventListener('change', function (e) {
     var c = e.target.getAttribute && e.target.getAttribute('data-c');
     if (c === 'date' && e.target.value) { S.date = e.target.value; if (S.view === 'summary') loadSummary(); else { S.today = null; loadToday(); } }
+    else if (c === 'bcat') S.bill.items[+e.target.getAttribute('data-i')].category = e.target.value;
+    else if (c === 'pmode') { S.bill.pays[+e.target.getAttribute('data-i')].mode = e.target.value; drawPays(); }
     else if (c === 'size') { setPref('size', e.target.value); var o = $('#a4opts'); if (o) o.hidden = e.target.value !== 'a4'; }
     else if (c === 'type') {
       // the fee follows the visit type unless someone typed their own amount
@@ -420,6 +670,15 @@
         .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Could not sign in'); return j; }); }, function () { throw new Error('No connection — check the internet.'); })
         .then(function () { start(); }).catch(function (er) { flash(m, er.message); });
     } else if (k === 'register') saveRegister(f, false);
+    else if (k === 'bpay') {
+      var bid = f.getAttribute('data-id'), bm = $('.msg', f), sb = $('button[type=submit]', f);
+      sb.disabled = true; flash(bm, '');
+      api('POST', '/api/b/bills/' + encodeURIComponent(bid) + '/pay', { amount: f.amount.value.trim(), mode: f.mode.value, ref: f.ref.value })
+        .then(function (j) {
+          printReceipt(j.bill);
+          if (S.view === 'patient' && S.patient) loadPatient(S.patient.patient.id); else loadBillsToday();
+        }).catch(function (er) { sb.disabled = false; if (!er.login) flash(bm, er.message); });
+    }
     else if (k === 'edit') {
       var p = S.patient.patient;
       api('PATCH', '/api/c/patients/' + encodeURIComponent(p.id), { name: f.name.value, age: f.age.value, ageUnit: f.ageUnit.value, dobBs: f.dobBs.value.trim(), sex: f.sex.value, phone: f.phone.value, address: f.address.value, guardian: f.guardian.value, note: f.note.value })
