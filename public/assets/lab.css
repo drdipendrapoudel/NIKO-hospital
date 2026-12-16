@@ -56,3 +56,8 @@ body.vpage{margin:0;min-height:100vh;display:flex;align-items:flex-start;justify
 .vcard dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0}.vcard dt{color:#5b6b82}.vcard dd{margin:0;font-weight:600}
 .vnote{font-size:.85rem;color:#5b6b82}
 .split>div{min-width:0}.item{overflow-x:auto}details table.t{display:block;overflow-x:auto}
+/* Phase 7: lab home billing chart */
+.xchart{display:flex;align-items:flex-end;gap:3px;height:160px;padding-top:6px;overflow-x:auto}
+.xchart div{flex:1 0 14px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:14px}
+.xchart i{display:block;width:100%;background:var(--p);border-radius:3px 3px 0 0;min-height:1px}
+.xchart span{font-size:.65rem;color:var(--muted);margin-top:2px}
