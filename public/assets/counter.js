@@ -152,7 +152,7 @@
       '<label class="f" style="grid-column:1/-1">Reason for visit / complaint<input name="reason" maxlength="300" value="' + esc(pf.reason || '') + '"></label></div>' +
       '<details style="margin-top:10px"><summary>Vitals (optional — they go into the doctor’s OPD card)</summary><div class="grid g6" style="margin-top:8px">' +
       [['bp', 'BP (mmHg)', '120/80'], ['pulse', 'Pulse', '/min'], ['temp', 'Temp (°F)', '98.4'], ['spo2', 'SpO₂ (%)', ''], ['weight', 'Weight (kg)', ''], ['height', 'Height (cm)', '']].map(function (x) { return '<label class="f">' + x[1] + '<input name="v_' + x[0] + '" maxlength="12" placeholder="' + x[2] + '"></label>'; }).join('') + '</div></details>' +
-      '<div class="row" style="margin-top:12px"><button class="btn" type="submit" style="min-height:50px;font-size:1.05rem">' + (pick ? 'Save visit and print slip' : 'Save and print sticker') + '</button><span class="small muted">' + (pick ? 'The visit slip with the token number prints.' : 'Registers the patient (new hospital number), saves the visit and prints the file sticker.') + '</span></div><div class="msg" id="regMsg"></div></div></form>' +
+      '<div class="row" style="margin-top:12px"><button class="btn" type="submit" style="min-height:50px;font-size:1.05rem">' + (window.NikoFeatures && !window.NikoFeatures.on('stickers') ? (pick ? 'Save visit' : 'Save') : pick ? 'Save visit and print slip' : 'Save and print sticker') + '</button><span class="small muted">' + (pick ? 'The visit slip with the token number prints.' : 'Registers the patient (new hospital number), saves the visit and prints the file sticker.') + '</span></div><div class="msg" id="regMsg"></div></div></form>' +
       '<div id="saved"></div>';
     if (q && !pick) search(q);
     var f = pick ? null : $('[name=name]'); if (f && !f.value) $('[data-c=q]').focus();
@@ -197,7 +197,7 @@
         S.last = { patient: j.patient, visit: j.visit, isNew: r.isNew };
         S.pick = null; S.prefill = null; S.today = null;
         drawSaved();
-        if (r.isNew) printSticker(j.patient, j.visit); else printSlip(j.patient, j.visit);
+        if (!window.NikoFeatures || window.NikoFeatures.on('stickers')) { if (r.isNew) printSticker(j.patient, j.visit); else printSlip(j.patient, j.visit); } // Phase 7: printing can be switched off
       }, function (e) {
         // the patient is registered but the visit failed: keep them picked so the visit can be saved again
         if (r.isNew) { S.pick = r.patient; drawRegister(); flash($('#regMsg'), 'Patient registered as ' + r.patient.hn + ', but the visit was not saved: ' + e.message); }

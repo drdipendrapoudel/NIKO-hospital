@@ -141,7 +141,8 @@
     if (a.roles.indexOf('director') >= 0) tabs.push(['approvals', 'shield', t('Approvals', 'स्वीकृति')], ['people', 'users', t('People & access', 'व्यक्ति तथा पहुँच')]);
     tabs.push(['account', 'user', t('Settings', 'सेटिङ')]);
     if (N.portalTabs) tabs = N.portalTabs(a, tabs) || tabs;
-    var seen = {}; return tabs.filter(function (x) { if (seen[x[0]]) return false; seen[x[0]] = 1; return true; });
+    var NF = window.NikoFeatures; // Phase 7: tabs of switched-off features are not shown (the server refuses them too)
+    var seen = {}; return tabs.filter(function (x) { if (seen[x[0]]) return false; seen[x[0]] = 1; return !NF || NF.tabOn(x[0], a); });
   }
   N.PAGES.dashboard = function (tab) {
     if (!P.loaded) return head(T('dashboard')) + section('<p>' + esc(T('loading')) + '</p>');
