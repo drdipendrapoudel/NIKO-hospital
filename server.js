@@ -208,6 +208,8 @@ app.use(helmet({
       'connect-src': ["'self'", 'https://*.tiktok.com', 'https://*.tiktokv.com'],
       'media-src': ["'self'", 'blob:', 'data:'],
       'frame-ancestors': ["'self'"],
+      'worker-src': ["'self'"],
+      'manifest-src': ["'self'"],
       'upgrade-insecure-requests': PROD ? [] : null,
     },
   },
@@ -553,6 +555,8 @@ const ctx = {
   },
 };
 accounts.mount(app, ctx);
+ctx.versionTag = versionTag;
+require('./lib/pwa').mount(app, ctx); // Phase 7: manifest, app icons, /sw.js (feature "pwa")
 featuresLib.mount(app, ctx); // Phase 7: ctx.feature(id), /api/features, the switches screens
 ctx.opd = opdLib.create(ctx);
 portal.mount(app, ctx);
