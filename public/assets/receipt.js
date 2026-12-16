@@ -47,8 +47,8 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function clock(iso) { if (!iso) return ''; var d = new Date(Date.parse(iso) + 345 * 60e3); return ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2); }
   function adShort(d) { if (!d) return ''; var p = String(d).slice(0, 10).split('-'); return +p[2] + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+p[1] - 1] + ' ' + p[0]; }
-  var css = '.rcpt{width:80mm;padding:3mm 4mm 6mm;font-family:Arial,Helvetica,sans-serif;color:#000;font-size:9pt;line-height:1.3}' +
-    '.rcpt .c{text-align:center}.rcpt .hn{font-size:11pt;font-weight:800}.rcpt hr{border:0;border-top:.8pt dashed #000;margin:2mm 0}' +
+  var css = '.rcpt{box-sizing:border-box;width:80mm;padding:3mm 4mm 6mm;font-family:Arial,Helvetica,sans-serif;color:#000;font-size:9pt;line-height:1.3}' +
+    '.rcpt .c{text-align:center}.rcpt .rh{font-size:11pt;font-weight:800}.rcpt hr{border:0;border-top:.8pt dashed #000;margin:2mm 0}' +
     '.rcpt table{width:100%;border-collapse:collapse}.rcpt td{padding:.4mm 0;vertical-align:top}.rcpt td.r{text-align:right;white-space:nowrap}' +
     '.rcpt .it td{border-bottom:.3pt dotted #999}.rcpt .tot td{font-weight:700}.rcpt .big td{font-size:11pt;font-weight:800}' +
     '.rcpt .mark{display:inline-block;border:1.5pt solid #000;padding:.5mm 3mm;font-weight:800;letter-spacing:1px;margin-top:1mm}' +
@@ -59,7 +59,7 @@
     var date = BS ? BS.date(b.date, 'en') + ' BS' : b.date;
     var refunded = refunds.reduce(function (s, x) { return s + (Number(x.amount) || 0); }, 0);
     var mark = b.status === 'cancelled' ? 'CANCELLED' : b.due > 0 ? 'DUE ' + rs(b.due) : 'PAID';
-    return '<div class="pp rcpt"><div class="c"><div class="hn">' + esc(h.name) + '</div>' + (h.address ? '<div class="x">' + esc(h.address) + '</div>' : '') + '<div class="x">' + esc((h.phones || []).join(', ')) + (h.pan ? ' · PAN ' + esc(h.pan) : '') + '</div>' +
+    return '<div class="pp rcpt"><div class="c"><div class="rh">' + esc(h.name) + '</div>' + (h.address ? '<div class="x">' + esc(h.address) + '</div>' : '') + '<div class="x">' + esc((h.phones || []).join(', ')) + (h.pan ? ' · PAN ' + esc(h.pan) : '') + '</div>' +
       '<div style="font-weight:800;margin-top:1.5mm">' + (b.status === 'cancelled' ? 'CANCELLED BILL' : 'BILL / RECEIPT') + '</div></div><hr>' +
       '<table><tbody><tr><td>Bill no.</td><td class="r"><b>' + esc(b.no) + '</b></td></tr><tr><td>Date</td><td class="r">' + esc(date) + ' ' + esc(clock(b.at)) + '</td></tr><tr><td></td><td class="r x">(' + esc(adShort(b.date)) + ')</td></tr>' +
       '<tr><td>Patient</td><td class="r"><b>' + esc(b.name) + '</b></td></tr>' + (b.hn ? '<tr><td>Hospital no.</td><td class="r">' + esc(b.hn) + '</td></tr>' : '') +
@@ -76,7 +76,12 @@
       '<div class="w">' + esc(words(b.total)) + '</div><div class="c"><span class="mark">' + esc(mark) + '</span></div><hr>' +
       '<div class="x">Cashier: ' + esc(b.by || '') + '</div><div class="x c" style="margin-top:1.5mm">Thank you. Please keep this receipt.</div></div>';
   }
-  function heightMm(bill) { return Math.max(120, 95 + 7 * ((bill.items || []).length + (bill.payments || []).length)); }
+  // Paper length for the roll printer: measured from the laid-out receipt when the page can give it (el = the .rcpt
+  // element), otherwise a generous estimate from the number of lines.
+  function heightMm(bill, el) {
+    if (el && el.getBoundingClientRect) { var h = el.getBoundingClientRect().height; if (h > 0) return Math.max(60, Math.ceil(h * 25.4 / 96) + 4); }
+    return 115 + 10 * (bill.items || []).length + 6 * ((bill.payments || []).length + (bill.refunds || []).length) + (bill.discount ? 6 : 0);
+  }
 
   return { num: num, rs: rs, words: words, intWords: intWords, html: html, css: css, heightMm: heightMm, MODES: MODES };
 }));
