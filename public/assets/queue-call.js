@@ -24,7 +24,13 @@
   }, true);
   // the OPD page: one button for my own queue
   if (/\/opd(\.html)?$/.test(location.pathname)) {
-    fetch('/api/q/today', { credentials: 'same-origin', headers: { 'X-Requested-With': 'niko-app' } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    // ask only when signed in with a website account and the queue is switched on (no 401 / 403 noise otherwise)
+    var get = function (u) { return fetch(u, { credentials: 'same-origin', headers: { 'X-Requested-With': 'niko-app' } }).then(function (r) { return r.ok ? r.json() : null; }); };
+    Promise.all([get('/api/acct/me'), get('/api/features')]).then(function (x) {
+      var a = x[0] && x[0].account, f = (x[1] && x[1].features) || {};
+      if (!a || f.queue === false || !(a.seesAll || (a.type === 'staff' && a.status === 'active' && ['doctor', 'counter', 'nursing', 'management'].indexOf(a.staffRole) >= 0))) return null;
+      return get('/api/q/today');
+    }).then(function (j) {
       if (!j || !j.mine || !on()) return;
       var box = document.createElement('div');
       box.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:9000;background:#fff;border:1px solid #c9d5e6;border-radius:12px;padding:8px 10px;box-shadow:0 4px 16px rgba(0,0,0,.15);font:14px Arial,sans-serif;display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:calc(100% - 28px)';
