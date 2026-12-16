@@ -122,3 +122,4 @@ table.bi td.n{text-align:right;white-space:nowrap}
 @media(max-width:600px){.payrow{grid-template-columns:1fr 1fr}}
 tr.due td{background:#fff6f6}.duetxt{color:var(--bad);font-weight:700}
 .chip.paid{background:var(--okb);color:var(--ok)}.chip.partial,.chip.due{background:var(--badb);color:var(--bad)}
+.helpLink{color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:5px 10px;font-size:.85rem;text-decoration:none;white-space:nowrap;margin-left:auto}
