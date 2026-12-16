@@ -176,6 +176,7 @@
 
   TABS.overview = function () {
     Promise.all([api('GET', 'api/p/overview'), api('GET', 'api/p/notes')]).then(function (r) {
+      if (P.tab) return; // another tab was opened meanwhile (e.g. drawn again once the last dashboard script loaded)
       var o = r[0], a = P.me, k = [];
       k.push(['notes', o.unread, t('New messages', 'नयाँ सन्देश'), o.unread]);
       if (o.paymentsToCheck !== undefined) k.push(['payments', o.paymentsToCheck, t('Payments to check', 'भुक्तानी जाँच'), o.paymentsToCheck]);
@@ -187,6 +188,9 @@
       if (o.imagingDrafts !== undefined) k.push(['imaging', o.imagingDrafts, t('USG / Echo drafts to finalise', 'अन्तिम गर्न बाँकी USG / इको'), o.imagingDrafts]);
       if (o.billDues !== undefined) k.push(['billing', o.billDues, t('Patients with bills due', 'बिल बाँकी भएका बिरामी'), 0]);
       if (o.phLow !== undefined) k.push(['pharmacy', o.phLow, t('Medicines at re-order level', 'पुनः अर्डर गर्नुपर्ने औषधि'), o.phLow], ['pharmacy', o.phExpiring + o.phExpired, t('Batches expiring or expired', 'म्याद सकिँदै / नाघेका ब्याच'), o.phExpired]);
+      if (o.ipBeds !== undefined) k.push(['ward', o.ipOccupied + ' / ' + o.ipBeds, t('Beds occupied', 'भरिएका बेड'), 0]);
+      if (o.ipOverdue !== undefined) k.push(['ward', o.ipOverdue, t('Medicine doses overdue', 'ढिला भएका औषधि खुराक'), o.ipOverdue], ['ward', o.ipNews5, t('Patients with NEWS 5 or more', 'NEWS ५ वा बढी भएका बिरामी'), o.ipNews5], ['ward', o.ipDrafts, t('Discharge summaries in draft', 'ड्राफ्टमा डिस्चार्ज सारांश'), 0]);
+      if (o.erOpen !== undefined) k.push(['er', o.erOpen, t('In Emergency now', 'अहिले आकस्मिकमा'), 0], ['er', o.erRed, t('Red (immediate) in Emergency', 'आकस्मिकमा रातो'), o.erRed]);
       var quick = a.type === 'patient' ? '<div class="grid" style="margin-bottom:18px">' + [['#/consult', 'video', T('videoConsult')], ['#/lab', 'flask', T('labTests')], ['#/book', 'cal', T('book')], ['#/packages', 'box', T('packages')]].map(function (x) { return '<a class="card svc" style="min-height:0" href="' + x[0] + '"><span class="ic">' + icon(x[1]) + '</span><h3>' + esc(x[2]) + '</h3></a>'; }).join('') + '</div>' : '';
       var mail = o.mail ? '<p class="small muted">' + esc(t('Emails sent today', 'आज पठाइएका इमेल')) + ': ' + o.mail.sentToday + ' / ' + o.mail.limit + (o.mail.via === 'none' ? ' · <b style="color:#9b1c1c">' + esc(t('Email sending is not set up yet (BREVO_API_KEY).', 'इमेल सेटअप गरिएको छैन ।')) + '</b>' : '') + (o.mail.waiting ? ' · ' + o.mail.waiting + ' ' + esc(t('people have notices waiting for tomorrow’s summary email', 'जनाको सूचना भोलिको इमेलमा जानेछ')) : '') + '</p>' : '';
       D('<div class="kpis">' + k.map(function (x) { return '<a class="kpi' + (x[3] ? ' hot' : '') + '" href="#/dashboard/' + x[0] + '"><b>' + (x[1] || 0) + '</b><span>' + esc(x[2]) + '</span></a>'; }).join('') + '</div>' + quick + mail +

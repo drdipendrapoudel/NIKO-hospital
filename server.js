@@ -27,6 +27,10 @@ const counterLib = require('./lib/counter');
 const imagingLib = require('./lib/imaging');
 const billingLib = require('./lib/billing');
 const pharmacyLib = require('./lib/pharmacy');
+const ipdLib = require('./lib/ipd');
+const erLib = require('./lib/er');
+const recordsLib = require('./lib/records');
+const backupLib = require('./lib/backup');
 
 const PORT = Number(process.env.PORT || 3000);
 const PROD = process.env.NODE_ENV === 'production';
@@ -555,6 +559,12 @@ ctx.imaging = imagingLib.mount(app, ctx);
 // The counter desk bills visit fees through ctx.billing; the pharmacy bills medicines through it.
 ctx.billing = billingLib.mount(app, ctx);
 ctx.pharmacy = pharmacyLib.mount(app, ctx);
+// Phase 5 (Dec 2026): in-patients (beds, admissions, ward record, discharge), the Emergency register, the patient's
+// whole record (staff timeline, "My hospital record", account linking) and the Director's backup and activity log.
+ctx.ipd = ipdLib.mount(app, ctx);
+ctx.er = erLib.mount(app, ctx);
+recordsLib.mount(app, ctx);
+ctx.backup = backupLib.mount(app, ctx);
 require('./lib/doctors').mount(app, ctx);
 
 // Nepali calendar (5 Dec 2026): visiting specialists come on the 1st / 3rd Saturday of the NEPALI (BS) month, not the

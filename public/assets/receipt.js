@@ -43,7 +43,7 @@
   }
 
   // ------------------------------------------------------- 80 mm receipt
-  var MODES = { cash: 'Cash', fonepay: 'Fonepay', esewa: 'eSewa', card: 'Card', bank: 'Bank', credit: 'Credit' };
+  var MODES = { cash: 'Cash', fonepay: 'Fonepay', esewa: 'eSewa', card: 'Card', bank: 'Bank', credit: 'Credit', advance: 'Advance deposit' };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function clock(iso) { if (!iso) return ''; var d = new Date(Date.parse(iso) + 345 * 60e3); return ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2); }
   function adShort(d) { if (!d) return ''; var p = String(d).slice(0, 10).split('-'); return +p[2] + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+p[1] - 1] + ' ' + p[0]; }
