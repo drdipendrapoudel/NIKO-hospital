@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Lab portal — NIKO Hospital</title>
+<meta name="theme-color" content="#0e3a73">
+<link rel="icon" href="img/logo.png">
+<link rel="stylesheet" href="assets/counter.css">
+<link rel="stylesheet" href="assets/lab.css">
+</head>
+<body>
+<header class="top" id="top">
+  <a class="brand" href="/" title="Website"><img src="img/logo.png" alt="" width="34" height="34"><span><b>NIKO Hospital</b><small>Lab portal</small></span></a>
+  <form class="scan" data-form="scan" id="scanForm" hidden><input name="code" id="scan" class="inp" placeholder="Scan / type lab no. or sample ID  ( / )" autocomplete="off" aria-label="Scan a barcode or type a lab number"></form>
+  <nav class="nav" id="nav" hidden></nav>
+  <div class="who" id="who"></div>
+</header>
+<div class="net" id="net" role="alert" hidden></div>
+<main id="app" class="wrap"><p class="muted">Loading…</p></main>
+<div id="printArea" aria-hidden="true"></div>
+<noscript><p class="wrap">Please enable JavaScript to use the lab portal.</p></noscript>
+<script src="assets/bs.js" defer></script>
+<script src="assets/code39.js" defer></script>
+<script src="assets/lis-core.js" defer></script>
+<script src="assets/lab.js" defer></script>
+<script src="assets/lab2.js" defer></script>
+</body>
+</html>

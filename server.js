@@ -216,7 +216,7 @@ app.use(compression());
 // The OPD card page (taken from the doctor's own system) uses inline scripts; it is only usable when signed in.
 app.use((req, res, next) => {
   if (req.path === '/opd.html') res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self' data:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
-  if (req.path === '/opd.html' || req.path === '/counter.html') res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  if (req.path === '/opd.html' || req.path === '/counter.html' || req.path === '/lab.html') res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   next();
 });
 app.use((req, res, next) => { if (!SITE_URL && req.get('host') && !/localhost|127\.0\.0\.1/.test(req.get('host'))) SITE_URL = `https://${req.get('host')}`; next(); });
@@ -564,6 +564,9 @@ ctx.pharmacy = pharmacyLib.mount(app, ctx);
 ctx.ipd = ipdLib.mount(app, ctx);
 ctx.er = erLib.mount(app, ctx);
 recordsLib.mount(app, ctx);
+// Phase 6 (Dec 2026): the lab portal (/lab.html, /api/l/*): masters, orders, samples, results, verification, reports,
+// client centres, riders, QC and MIS. Public: /v/<token> (report verification) and /r/<token> (signed report links).
+ctx.lis = require('./lib/lis').mount(app, ctx);
 ctx.backup = backupLib.mount(app, ctx);
 require('./lib/doctors').mount(app, ctx);
 
@@ -625,6 +628,7 @@ app.use(express.static(path.join(__dirname, 'public'), {
 app.get('/admin', (req, res) => res.redirect('/admin.html'));
 app.get('/opd', (req, res) => res.redirect('/opd.html'));
 app.get('/counter', (req, res) => res.redirect('/counter.html'));
+app.get('/lab', (req, res) => res.redirect('/lab.html'));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
 app.listen(PORT, () => console.log(`NIKO Hospital website running on http://localhost:${PORT}  (admin: /admin.html)`));
