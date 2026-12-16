@@ -580,6 +580,9 @@ ctx.backup = backupLib.mount(app, ctx);
 // Phase 7 (Dec 2026): doctor share (from the bills), staff HR, OT schedule, certificates, queue screen, passkeys.
 ctx.share = require('./lib/share').mount(app, ctx);
 ctx.hr = require('./lib/hr').mount(app, ctx);
+ctx.queue = require('./lib/queue').mount(app, ctx);
+ctx.ot = require('./lib/ot').mount(app, ctx);
+ctx.certs = require('./lib/certs').mount(app, ctx);
 require('./lib/doctors').mount(app, ctx);
 
 // Nepali calendar (5 Dec 2026): visiting specialists come on the 1st / 3rd Saturday of the NEPALI (BS) month, not the
@@ -641,6 +644,7 @@ app.get('/admin', (req, res) => res.redirect('/admin.html'));
 app.get('/opd', (req, res) => res.redirect('/opd.html'));
 app.get('/counter', (req, res) => res.redirect('/counter.html'));
 app.get('/lab', (req, res) => res.redirect('/lab.html'));
+app.get('/queue', (req, res) => res.redirect('/queue.html'));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
 // Phase 7 robustness: an error thrown in a route answers JSON for /api (never an HTML stack trace) and is logged.

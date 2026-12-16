@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Queue — NIKO Hospital</title>
+<meta name="theme-color" content="#0e3a73">
+<link rel="icon" href="img/logo.png">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:Inter,Arial,"Noto Sans Devanagari",sans-serif;background:#0b2a55;color:#fff;overflow:hidden}
+header{display:flex;align-items:center;gap:1.2vw;padding:1.2vh 2vw;background:#0e3a73;border-bottom:.4vh solid #f5a524}
+header img{width:5vh;height:5vh;border-radius:50%;background:#fff}
+header h1{margin:0;font-size:3.2vh;font-weight:800;flex:1}
+header h1 small{display:block;font-size:2vh;font-weight:600;color:#cfe0ff}
+#clock{font-size:3.6vh;font-weight:800;text-align:right}#clock small{display:block;font-size:1.8vh;font-weight:600;color:#cfe0ff}
+main{display:grid;gap:1.4vh 1.2vw;padding:1.6vh 1.6vw;grid-template-columns:repeat(auto-fit,minmax(28vw,1fr));align-content:start;height:calc(100% - 14vh);overflow:hidden}
+.q{background:#fff;color:#0e2a4f;border-radius:1.6vh;padding:1.4vh 1.4vw;display:grid;grid-template-columns:1fr auto;gap:.4vh 1vw;align-items:center;min-height:17vh}
+.q h2{margin:0;font-size:2.8vh;line-height:1.15;grid-column:1/-1}.q h2 small{font-size:2vh;color:#4b5f80;font-weight:600}
+.now{font-size:9vh;font-weight:900;color:#c62828;line-height:1}.now.flash{animation:fl 1s 4}
+@keyframes fl{50%{color:#fff;background:#c62828;border-radius:1vh}}
+.lbl{font-size:1.8vh;font-weight:700;color:#4b5f80;text-transform:uppercase;letter-spacing:.05em}
+.next{display:flex;gap:.8vw;flex-wrap:wrap;justify-content:flex-end}.next b{font-size:4vh;background:#e8f0fb;border-radius:1vh;padding:.3vh .8vw;min-width:7vh;text-align:center}
+.ini{font-size:2vh;color:#4b5f80;display:block}
+.empty{grid-column:1/-1;text-align:center;font-size:4vh;padding:10vh 0;color:#cfe0ff}
+footer{position:fixed;left:0;right:0;bottom:0;height:6vh;display:flex;align-items:center;justify-content:space-between;padding:0 2vw;background:#0e3a73;font-size:2.2vh}
+#sound{font:inherit;font-size:2vh;background:#f5a524;color:#0b2a55;border:0;border-radius:1vh;padding:.6vh 1.2vw;font-weight:800;cursor:pointer}
+#msg{position:fixed;inset:20vh 10vw auto;background:#fff;color:#0e2a4f;border-radius:2vh;padding:4vh;font-size:3vh;text-align:center}
+@media (max-width:700px){main{grid-template-columns:1fr;height:auto;overflow:auto}body{overflow:auto}.now{font-size:7vh}}
+</style>
+</head>
+<body>
+<header><img src="img/logo.png" alt=""><h1 id="hname">NIKO Hospital<small>निको अस्पताल · Now serving · अहिलेको पालो</small></h1><div id="clock"></div></header>
+<main id="board" aria-live="polite"><p class="empty">Loading… · लोड हुँदैछ…</p></main>
+<footer><span>Please wait for your token number · कृपया आफ्नो टोकन नम्बर पर्खनुहोस्</span><button id="sound" type="button" hidden>Tap to switch on sound · आवाज खोल्नुहोस्</button></footer>
+<div id="msg" hidden></div>
+<script src="assets/feature-gates.js"></script>
+<script src="assets/features.js"></script>
+<script src="assets/bs.js"></script>
+<script src="assets/queue.js"></script>
+</body>
+</html>

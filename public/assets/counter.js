@@ -118,7 +118,7 @@
       }).join('') + '</div></div>' : '') +
       (order.length ? order.map(function (k) {
         var g = groups[k]; g.list.sort(function (a, b) { return a.token - b.token; });
-        return '<div class="card"><h2>' + esc(g.title) + ' <span class="muted small">' + esc(g.sub) + ' · ' + g.list.filter(function (v) { return v.status === 'waiting'; }).length + ' waiting</span></h2><div class="q">' + g.list.map(qrow).join('') + '</div></div>';
+        return '<div class="card"><h2>' + esc(g.title) + ' <span class="muted small">' + esc(g.sub) + ' · ' + g.list.filter(function (v) { return v.status === 'waiting'; }).length + ' waiting</span>' + (isToday ? ' <button class="btn sm ghost" type="button" data-a="call-next" data-k="' + esc(k) + '" title="Show the next token on the waiting-hall screen">Call next</button>' : '') + '</h2><div class="q">' + g.list.map(qrow).join('') + '</div></div>';
       }).join('') : '<div class="card muted">No visits yet for this day.</div>');
   }
   function qrow(v) {
