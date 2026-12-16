@@ -41,7 +41,7 @@ This folder holds the hospital's public website, online appointment booking and 
 | Feature | Where it is |
 |---|---|
 | New look (blue with orange buttons, inspired by modern hospital sites) | Whole site. Fonts are stored in `public/fonts` (Poppins and Mukta, SIL Open Font License). |
-| Accounts for patients and staff | **Sign in** (top right, or the side tab). Email → 6-digit code → password → “Patient” or “Staff” (Lab, Pharmacy, Management, Nursing, Doctor). Doctors pick their name from the doctor list. Staff accounts wait for the Director’s approval. |
+| Accounts for patients and staff | **Sign in** (top right, or the side tab). Email → 6-digit code → password → “Patient” or “Staff” (Lab, Pharmacy, Management, Nursing, Doctor; from Phase 3 also Counter / reception and USG / Echo). Doctors pick their name from the doctor list. Staff accounts wait for the Director’s approval. |
 | Director | Create your account in **Admin → Website accounts & Director** (or sign up on the website and press *Make Director* there). The Director’s dashboard has Approvals, People & access (roles: Owner, Payment checker, Director; OPD access to other doctors), Send message / notice, and sees everything. |
 | Notifications, private messages, targeted notices | Dashboard → Messages. The Director/owner send to groups (all staff, nurses, lab…) or chosen people. Shown on the dashboard and emailed. |
 | Doctor profiles | Doctor → Dashboard → My public profile (photo, degrees, bio…). Changes go live after the Director approves them. |
@@ -67,6 +67,22 @@ OWNER_EMAIL=owner@example.com         # optional; this email becomes Owner when 
 TURN_URL / TURN_USER / TURN_PASS      # optional; a TURN server if some video calls cannot connect
 ```
 Railway’s Hobby plan blocks SMTP, so emails go through Brevo’s HTTPS API. Private files (receipts, prescriptions, reports) are kept in `/data/private` and OPD cards in `/data/opd` next to `UPLOAD_DIR`, never served publicly.
+
+---
+
+## 1c. Phase 3 (Dec 2026)
+
+| Feature | Where it is |
+|---|---|
+| Two new staff types | **Counter / reception staff** and **USG / Echo staff**. They sign up like other staff (email → code → password → “Staff” → choose the type) and wait for the Director’s approval. To give an existing person the role: Dashboard → **People & access** → open the person → *Staff type* → Save. |
+| Hospital patient register | Every patient registered at the counter gets a hospital number `NH-000001`, `NH-000002` … (in order, never used again). The desk searches by name, phone or number first, so a returning patient keeps their number; a likely duplicate (same phone, or same name and age) is shown before a new number is given. |
+| Counter desk | `/counter.html` (or `/counter`, and Dashboard → **Counter desk**). For Counter, Nursing and Management staff, the Director and owner. **Today**: the queue by doctor and service with token numbers, *Seen* / *Cancel*, and today’s website bookings with **Arrived → register**. **Register / find**: search, new-patient form, visit (new / follow-up / emergency / service, doctor or USG, Echo, Lab, ECG, X-ray), fee, payment (cash, Fonepay, eSewa, free, credit), reason and vitals, then one button **Save and print sticker**. **Patient**: details, edit, all visits, USG / Echo reports, reprints. Tokens run from 1 for each doctor each day (for each service when there is no doctor). |
+| Printing | **File sticker** for the front of the file: hospital number large with a barcode (Code 39), name, age/sex, phone, address, registration date (Nepali, with the English date small), doctor. Sizes (the choice is remembered on that computer): **100 × 50 mm** (default), **75 × 50 mm**, **50 × 25 mm** compact, and **A4 sheet of labels 2 × 7 (99.1 × 38.1 mm**, e.g. L7163 / J8163) with the number of copies and the label to start at, so half-used sheets can be used. **A4 file front sheet** with the letterhead, the patient’s particulars, the barcode and a ruled visits table. **Visit slip** 80 mm wide (receipt printer) with the token number. In the print window choose the label or receipt printer and set margins to “None” if asked. |
+| Doctor’s OPD | A patient registered at the desk for a doctor shows in that doctor’s OPD bookings list (“Desk token 3”). Starting the card fills name, age, sex, phone, address, reason and vitals; saving it marks the desk visit *seen* and links the two, so next time the desk details (vitals, reason) flow straight into the card when the doctor opens the patient. |
+| Fees | Staff type the fee. Optional default fees can be added to the content as `counter: { feeNew, feeFollowup, feeEmergency }`; without them the fee box starts empty. |
+| USG & Echo reports | Dashboard → **USG & Echo reports** (USG / Echo staff, doctors, Director, owner; counter staff can only list and print final reports). Pick the patient from the register (or type a walk-in), pick a template — USG abdomen & pelvis (male / female), KUB, early pregnancy, 2nd/3rd trimester, pelvis, thyroid / neck, breast, scrotum, small parts, chest (pleural effusion), and 2D Echo & Doppler — edit the starting text, **Save draft**, **Finalise**. Echo works out FS, E/A and E/e′ from the numbers; the impression is never written by the computer. A final report is locked; **Amend** needs a reason, which is printed on the report. The PDF has the hospital letterhead and the reporting doctor’s name, degrees and NMC number. The patient gets it in Dashboard → **Reports** (and a notice) when the register entry is linked to their account or their name and age match one account. |
+| Hospital today (Director, owner) | Dashboard → **Hospital today**: visits and registrations by doctor and service, new vs follow-up, money by payment mode, open lab orders, USG / Echo reports, any day by the Nepali date picker, and **Visit register (CSV)**. Management staff see the same day summary in the counter desk. |
+| Records | New data files `hpatients.json`, `hvisits.json`, `hseq.json` and `imaging.json` in the data folder; every desk action is also written to `counter-audit.log`. Nothing already saved is changed. |
 
 ---
 
