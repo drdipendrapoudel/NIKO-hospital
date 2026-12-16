@@ -23,6 +23,8 @@ const mailer = require('./lib/mailer');
 const accounts = require('./lib/accounts');
 const portal = require('./lib/portal');
 const opdLib = require('./lib/opd');
+const counterLib = require('./lib/counter');
+const imagingLib = require('./lib/imaging');
 
 const PORT = Number(process.env.PORT || 3000);
 const PROD = process.env.NODE_ENV === 'production';
@@ -208,7 +210,7 @@ app.use(compression());
 // The OPD card page (taken from the doctor's own system) uses inline scripts; it is only usable when signed in.
 app.use((req, res, next) => {
   if (req.path === '/opd.html') res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self' data:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
-  if (req.path === '/opd.html') res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  if (req.path === '/opd.html' || req.path === '/counter.html') res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   next();
 });
 app.use((req, res, next) => { if (!SITE_URL && req.get('host') && !/localhost|127\.0\.0\.1/.test(req.get('host'))) SITE_URL = `https://${req.get('host')}`; next(); });
@@ -543,6 +545,10 @@ const ctx = {
 accounts.mount(app, ctx);
 ctx.opd = opdLib.create(ctx);
 portal.mount(app, ctx);
+// Phase 3 (Dec 2026): hospital patient register + counter desk, and USG / Echo reports. Both modules reach each
+// other and the OPD only through ctx at request time, so the order here does not matter.
+ctx.counter = counterLib.mount(app, ctx);
+ctx.imaging = imagingLib.mount(app, ctx);
 require('./lib/doctors').mount(app, ctx);
 
 // Nepali calendar (5 Dec 2026): visiting specialists come on the 1st / 3rd Saturday of the NEPALI (BS) month, not the
@@ -602,6 +608,7 @@ app.use(express.static(path.join(__dirname, 'public'), {
 }));
 app.get('/admin', (req, res) => res.redirect('/admin.html'));
 app.get('/opd', (req, res) => res.redirect('/opd.html'));
+app.get('/counter', (req, res) => res.redirect('/counter.html'));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
 app.listen(PORT, () => console.log(`NIKO Hospital website running on http://localhost:${PORT}  (admin: /admin.html)`));
