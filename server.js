@@ -573,6 +573,8 @@ recordsLib.mount(app, ctx);
 // client centres, riders, QC and MIS. Public: /v/<token> (report verification) and /r/<token> (signed report links).
 ctx.lis = require('./lib/lis').mount(app, ctx);
 ctx.backup = backupLib.mount(app, ctx);
+// Phase 7 (Dec 2026): doctor share (from the bills), staff HR, OT schedule, certificates, queue screen, passkeys.
+ctx.share = require('./lib/share').mount(app, ctx);
 require('./lib/doctors').mount(app, ctx);
 
 // Nepali calendar (5 Dec 2026): visiting specialists come on the 1st / 3rd Saturday of the NEPALI (BS) month, not the

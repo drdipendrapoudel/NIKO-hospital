@@ -319,7 +319,9 @@
     var cats = (S.prices && S.prices.categories || []).filter(function (c) { return c !== 'Pharmacy'; });
     box.innerHTML = S.bill.items.length ? S.bill.items.map(function (it, i) {
       return '<tr><td><b>' + esc(it.name) + '</b>' + (it.code ? ' <span class="small muted">' + esc(it.code) + '</span>' : '') +
-        (it.priceId ? '<div class="small muted">' + esc(it.category) + '</div>' : '<div><select data-c="bcat" data-i="' + i + '" aria-label="Category">' + cats.map(function (c) { return opt(c, c, it.category); }).join('') + '</select></div>') + '</td>' +
+        (it.priceId ? '<div class="small muted">' + esc(it.category) + '</div>' : '<div><select data-c="bcat" data-i="' + i + '" aria-label="Category">' + cats.map(function (c) { return opt(c, c, it.category); }).join('') + '</select></div>') +
+        // Phase 7: whose work this item is (for the doctor share) — optional
+        '<div><select data-c="bdoc" data-i="' + i + '" aria-label="Doctor for this item" class="small" style="max-width:220px">' + opt('', 'Doctor (optional)', it.doctorId || '') + (S.meta.doctors || []).map(function (d) { return opt(d.id, d.name, it.doctorId || ''); }).join('') + '</select></div></td>' +
         '<td><input data-c="bqty" data-i="' + i + '" inputmode="decimal" maxlength="6" value="' + esc(it.qty) + '" aria-label="Quantity"></td>' +
         '<td><input data-c="brate" data-i="' + i + '" inputmode="decimal" maxlength="9" value="' + esc(it.rate) + '" aria-label="Rate"' + (rateLocked(it) ? ' readonly title="Fixed price — give a discount instead"' : '') + '></td>' +
         '<td class="n" id="bamt' + i + '">' + esc(rs(Math.round((Number(it.qty) || 0) * P(it.rate)) / 100)) + '</td><td><button class="btn sm ghost" type="button" data-a="b-rm" data-i="' + i + '" aria-label="Remove ' + esc(it.name) + '">✕</button></td></tr>';
@@ -407,7 +409,7 @@
     if (s.disc && s.pct > 5 && B.reason.trim().length < 3) return flash(msg, 'Give the reason for the discount.');
     var body = {
       hpatientId: B.patient.id,
-      items: B.items.map(function (it) { return { priceId: it.priceId, name: it.name, category: it.category, qty: it.qty, rate: it.rate }; }),
+      items: B.items.map(function (it) { return { priceId: it.priceId, name: it.name, category: it.category, qty: it.qty, rate: it.rate, doctorId: it.doctorId || undefined }; }),
       discountReason: B.reason,
       payments: B.pays.filter(function (p) { return P(p.amount) > 0; }).map(function (p) { return { amount: p.amount, mode: p.mode, ref: p.ref }; }),
     };
@@ -631,6 +633,7 @@
     var c = e.target.getAttribute && e.target.getAttribute('data-c');
     if (c === 'date' && e.target.value) { S.date = e.target.value; if (S.view === 'summary') loadSummary(); else { S.today = null; loadToday(); } }
     else if (c === 'bcat') S.bill.items[+e.target.getAttribute('data-i')].category = e.target.value;
+    else if (c === 'bdoc') S.bill.items[+e.target.getAttribute('data-i')].doctorId = e.target.value;
     else if (c === 'pmode') { S.bill.pays[+e.target.getAttribute('data-i')].mode = e.target.value; drawPays(); }
     else if (c === 'size') { setPref('size', e.target.value); var o = $('#a4opts'); if (o) o.hidden = e.target.value !== 'a4'; }
     else if (c === 'type') {
