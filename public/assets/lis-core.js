@@ -20,7 +20,8 @@
     if (!(n >= 0) || String(age ?? '').trim() === '') return null;
     return Math.floor(n * (DAY[String(unit || 'Y').toUpperCase()] || DAY.Y));
   }
-  const bandDays = (v, unit) => (v === '' || v == null ? null : Number(v) * (DAY[String(unit || 'Y').toUpperCase()] || DAY.Y));
+  // Whole days, rounded down like ageDays, so bands written in different units meet: 30 D = 1 M, 144 M = 12 Y.
+  const bandDays = (v, unit) => (v === '' || v == null ? null : Math.floor(Number(v) * (DAY[String(unit || 'Y').toUpperCase()] || DAY.Y)));
 
   // A range applies when the sex matches (or is "any") and the age is in [from, to) — "to" not included, so bands that
   // meet (0–7 D, 7 D–1 M) never both apply. Pregnancy ranges apply only to pregnant patients (and are then preferred).

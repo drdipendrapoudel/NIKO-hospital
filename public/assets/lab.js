@@ -569,6 +569,7 @@
 
   // ------------------------------------------------------------ cumulative
   V.cum = function (parts) {
+    if (!parts || !parts[0]) { app('<h1>Cumulative report</h1><div class="card"><p class="muted">Open a patient’s order and choose “Cumulative” to see their results over time.</p><button class="btn ghost" type="button" data-go="orders">Orders</button></div>'); return; }
     loading();
     api('GET', '/api/l/patients/' + encodeURIComponent(parts[0]) + '/cumulative').then(function (j) {
       var num = j.params.filter(function (x) { return x.points.some(function (q) { return q.n != null; }); });
