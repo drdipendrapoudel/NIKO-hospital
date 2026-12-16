@@ -563,7 +563,7 @@
   // ------------------------------------------------------------------ pages
   var PAGES = {
     '': function () {
-      var html = (C.home.sections || []).filter(function (s) { return s.visible !== false; }).map(function (s) { return HOME[s.id] ? HOME[s.id](s) : ''; }).join('');
+      var html = (C.home.sections || []).filter(function (s) { return s.visible !== false && !(window.NikoFeatures && window.NikoFeatures.homeOff(s.id)); }).map(function (s) { return HOME[s.id] ? HOME[s.id](s) : ''; }).join('');
       return html + HOME.emBand();
     },
     about: function () {
@@ -923,6 +923,9 @@
     var r = parseHash();
     var fn = PAGES[r.page] || (r.page === 'facilities' ? PAGES.facilities : null);
     var main = $('#main');
+    // Phase 7: a switched-off service says so (the server refuses it too); the other page scripts see page "off"
+    var NF = window.NikoFeatures, offId = NF && C && NF.pageOff(r.page);
+    if (offId) { main.innerHTML = NF.offHTML(offId); r = { page: 'off', id: offId, q: {} }; } else
     main.innerHTML = fn ? fn(r.id, r.q) : notFound();
     $$('.nav a').forEach(function (a) { var href = a.getAttribute('href'); var cur = '#/' + r.page; if ((href === '#/' && !r.page) || (href !== '#/' && cur.indexOf(href) === 0)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     var h1 = $('h1', main);

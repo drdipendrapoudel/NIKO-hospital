@@ -18,15 +18,20 @@
     <button type="button" data-go="billing" id="navBilling" hidden>Billing</button>
     <button type="button" data-go="summary" id="navSummary" hidden>Day summary</button>
   </nav>
+  <a class="helpLink" href="/#/help/counter" target="_blank" rel="noopener" title="User manual">Help</a>
   <div class="who" id="who"></div>
 </header>
 <div class="net" id="net" role="alert" hidden></div>
 <main id="app" class="wrap"><p class="muted">Loading…</p></main>
 <div id="printArea" aria-hidden="true"></div>
 <noscript><p class="wrap">Please enable JavaScript to use the counter desk.</p></noscript>
+<script src="assets/feature-gates.js" defer></script>
+<script src="assets/features.js" defer></script>
 <script src="assets/bs.js" defer></script>
 <script src="assets/receipt.js" defer></script>
 <script src="assets/code39.js" defer></script>
 <script src="assets/counter.js" defer></script>
+<script src="assets/queue-call.js" defer></script>
+<script src="assets/passkey.js" defer></script>
 </body>
 </html>

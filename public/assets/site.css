@@ -786,3 +786,49 @@ tr.struck td:last-child{text-decoration:none}
 .p5tl li::before{content:"";position:absolute;left:-21px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--primary)}
 .p5log td{vertical-align:top}
 @media (max-width:520px){.p5beds{grid-template-columns:1fr 1fr}.p5bed{min-height:84px;padding:8px}.p5vgrid{grid-template-columns:1fr 1fr}}
+
+/* Phase 7: feature switches, doctor share, staff HR, OT, certificates, install hint */
+.p6group h3{margin:0 0 6px}
+.p6feat{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
+.p6feat:first-of-type{border-top:0}
+.p6feat.off .p6ft b{color:var(--muted)}
+.p6ft{min-width:0;flex:1}
+.p6why{margin-top:2px}
+.p6switch{display:flex;align-items:center;gap:8px;cursor:pointer;flex:none;min-height:44px}
+.p6switch input{position:absolute;opacity:0;width:1px;height:1px}
+.p6switch span{width:46px;height:26px;border-radius:13px;background:#c5ccd6;position:relative;transition:background .15s}
+.p6switch span::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s}
+.p6switch input:checked+span{background:#17803d}
+.p6switch input:checked+span::after{left:23px}
+.p6switch input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+.p6switch input:disabled+span{opacity:.55}
+.p6switch em{font-style:normal;font-size:.85rem;min-width:24px}
+.p6tbl td.n,.p6tbl th.n{text-align:right;white-space:nowrap}
+.p6tbl tr.tot td{font-weight:700;border-top:2px solid var(--line)}
+.p6tbl tr.adj td{color:#9b1c1c}
+.p6row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
+.p6row label.f{margin:0}
+.p7grid{overflow-x:auto}
+.p7grid table{border-collapse:collapse;min-width:720px;width:100%}
+.p7grid th,.p7grid td{border:1px solid var(--line);padding:4px 6px;font-size:.85rem;vertical-align:top}
+.p7grid select{min-height:32px;font-size:.8rem;width:100%}
+.p7cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.p7cal div{border:1px solid var(--line);border-radius:8px;padding:4px;min-height:56px;font-size:.75rem;background:#fff}
+.p7cal div.we{background:#fdf2f2}
+.p7cal b{display:block}
+.p7att{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.p7att .big{font-size:1.1rem;min-height:52px;padding:0 22px}
+.p7mark{font-weight:700;text-align:center}
+.p7mark.P{color:#17603a}.p7mark.L{color:#b45309}.p7mark.A{color:#b42318}.p7mark.V{color:#1f5fae}.p7mark.H{color:#6b7280}
+.p8check{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 14px}
+.p8check label{display:flex;gap:6px;align-items:flex-start;font-size:.88rem}
+.installHint{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+@media (max-width:600px){.p6feat{flex-direction:column}.p6switch{align-self:flex-end}}
+/* user manual (#/help) */
+.helpDoc{max-width:860px}
+.helpTools{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0 18px}
+.helpNav{display:flex;gap:6px;flex-wrap:wrap}
+.helpRole{margin:0 0 22px}.helpRole h2{font-size:1.25rem;border-bottom:2px solid #e3ebf6;padding-bottom:6px}
+.helpSec h3{font-size:1.02rem;margin:14px 0 6px}.helpSec ol{margin:0;padding-left:22px}.helpSec li{margin:3px 0;line-height:1.5}
+.helpLink{color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:5px 10px;font-size:.85rem;text-decoration:none;white-space:nowrap}
+@media print{.helpTools,.crumbs{display:none!important}.helpDoc{max-width:none}.helpRole{break-inside:auto}.helpSec{break-inside:avoid}}

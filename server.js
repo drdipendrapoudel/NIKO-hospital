@@ -31,6 +31,7 @@ const ipdLib = require('./lib/ipd');
 const erLib = require('./lib/er');
 const recordsLib = require('./lib/records');
 const backupLib = require('./lib/backup');
+const featuresLib = require('./lib/features');
 
 const PORT = Number(process.env.PORT || 3000);
 const PROD = process.env.NODE_ENV === 'production';
@@ -184,11 +185,12 @@ function publicContent() {
   c.answeredQuestions = questions.filter((q) => q.published && q.answer)
     .map((q) => ({ q: q.question, a: q.answer, date: q.answeredAt }));
   c.notifyChannels = notify.configured();
+  c.features = featuresLib.map(); // on / off of every feature (nothing else)
   delete c.private;
   return c;
 }
 function versionTag() {
-  return crypto.createHash('sha1').update(String(content.meta.updatedAt) + String(sheet.current().fetchedAt) + questions.length).digest('hex').slice(0, 12);
+  return crypto.createHash('sha1').update(String(content.meta.updatedAt) + String(sheet.current().fetchedAt) + questions.length + JSON.stringify(featuresLib.map())).digest('hex').slice(0, 12);
 }
 
 // ------------------------------------------------------------------- app setup
@@ -206,6 +208,8 @@ app.use(helmet({
       'connect-src': ["'self'", 'https://*.tiktok.com', 'https://*.tiktokv.com'],
       'media-src': ["'self'", 'blob:', 'data:'],
       'frame-ancestors': ["'self'"],
+      'worker-src': ["'self'"],
+      'manifest-src': ["'self'"],
       'upgrade-insecure-requests': PROD ? [] : null,
     },
   },
@@ -221,6 +225,8 @@ app.use((req, res, next) => {
 });
 app.use((req, res, next) => { if (!SITE_URL && req.get('host') && !/localhost|127\.0\.0\.1/.test(req.get('host'))) SITE_URL = `https://${req.get('host')}`; next(); });
 app.use((req, res, next) => (req.path === '/api/lab/inbound' ? next() : express.json({ limit: '4mb' })(req, res, next)));
+// Phase 7: feature switches — one guard in front of every route and staff page (lib/features.js)
+app.use(featuresLib.guard);
 
 // Redirect to HTTPS in production (when behind a proxy that sets x-forwarded-proto)
 if (PROD && process.env.FORCE_HTTPS !== 'false') {
@@ -549,8 +555,12 @@ const ctx = {
   },
 };
 accounts.mount(app, ctx);
+ctx.versionTag = versionTag;
+require('./lib/pwa').mount(app, ctx); // Phase 7: manifest, app icons, /sw.js (feature "pwa")
+featuresLib.mount(app, ctx); // Phase 7: ctx.feature(id), /api/features, the switches screens
 ctx.opd = opdLib.create(ctx);
 portal.mount(app, ctx);
+ctx.passkeys = require('./lib/passkey').mount(app, ctx); // Phase 7: fingerprint / face sign-in (feature "passkeys")
 // Phase 3 (Dec 2026): hospital patient register + counter desk, and USG / Echo reports. Both modules reach each
 // other and the OPD only through ctx at request time, so the order here does not matter.
 ctx.counter = counterLib.mount(app, ctx);
@@ -568,6 +578,12 @@ recordsLib.mount(app, ctx);
 // client centres, riders, QC and MIS. Public: /v/<token> (report verification) and /r/<token> (signed report links).
 ctx.lis = require('./lib/lis').mount(app, ctx);
 ctx.backup = backupLib.mount(app, ctx);
+// Phase 7 (Dec 2026): doctor share (from the bills), staff HR, OT schedule, certificates, queue screen, passkeys.
+ctx.share = require('./lib/share').mount(app, ctx);
+ctx.hr = require('./lib/hr').mount(app, ctx);
+ctx.queue = require('./lib/queue').mount(app, ctx);
+ctx.ot = require('./lib/ot').mount(app, ctx);
+ctx.certs = require('./lib/certs').mount(app, ctx);
 require('./lib/doctors').mount(app, ctx);
 
 // Nepali calendar (5 Dec 2026): visiting specialists come on the 1st / 3rd Saturday of the NEPALI (BS) month, not the
@@ -629,6 +645,29 @@ app.get('/admin', (req, res) => res.redirect('/admin.html'));
 app.get('/opd', (req, res) => res.redirect('/opd.html'));
 app.get('/counter', (req, res) => res.redirect('/counter.html'));
 app.get('/lab', (req, res) => res.redirect('/lab.html'));
+app.get('/queue', (req, res) => res.redirect('/queue.html'));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
+
+// Phase 7 robustness: an error thrown in a route answers JSON for /api (never an HTML stack trace) and is logged.
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  const status = Number(err && (err.status || err.statusCode)) || 500;
+  console.error(`[error] ${req.method} ${req.originalUrl} → ${status}`, status >= 500 ? (err && err.stack) || err : (err && err.message) || err);
+  if (res.headersSent) { try { res.end(); } catch (_) { /* closed */ } return undefined; }
+  const code = status >= 400 && status < 600 ? status : 500;
+  const msg = code >= 500 ? 'Something went wrong on the server. Please try again.' : err && err.type === 'entity.parse.failed' ? 'The request was not valid JSON' : err && err.type === 'entity.too.large' ? 'The request is too large' : 'Bad request';
+  if (req.path.startsWith('/api/') || req.path.startsWith('/api')) return res.status(code).json({ error: msg });
+  return res.status(code).type('text/plain').send(msg);
+});
+// A promise that nobody caught belongs to one request (a failed email, a slow PDF): log it and keep serving everyone else.
+process.on('unhandledRejection', (reason) => { console.error('[unhandledRejection]', (reason && reason.stack) || reason); });
+// An uncaught exception leaves Node in an unknown state (the Node docs say not to carry on), so: log it, let the
+// queued data writes finish (each is a temp file + rename, so a file is never half-written), then exit non-zero and
+// let Railway restart the server cleanly within seconds.
+process.on('uncaughtException', (err) => {
+  console.error('[uncaughtException]', (err && err.stack) || err);
+  const t = setTimeout(() => process.exit(1), 3000); t.unref();
+  store.flush().finally(() => process.exit(1));
+});
 
 app.listen(PORT, () => console.log(`NIKO Hospital website running on http://localhost:${PORT}  (admin: /admin.html)`));

@@ -118,7 +118,7 @@
       }).join('') + '</div></div>' : '') +
       (order.length ? order.map(function (k) {
         var g = groups[k]; g.list.sort(function (a, b) { return a.token - b.token; });
-        return '<div class="card"><h2>' + esc(g.title) + ' <span class="muted small">' + esc(g.sub) + ' · ' + g.list.filter(function (v) { return v.status === 'waiting'; }).length + ' waiting</span></h2><div class="q">' + g.list.map(qrow).join('') + '</div></div>';
+        return '<div class="card"><h2>' + esc(g.title) + ' <span class="muted small">' + esc(g.sub) + ' · ' + g.list.filter(function (v) { return v.status === 'waiting'; }).length + ' waiting</span>' + (isToday ? ' <button class="btn sm ghost" type="button" data-a="call-next" data-k="' + esc(k) + '" title="Show the next token on the waiting-hall screen">Call next</button>' : '') + '</h2><div class="q">' + g.list.map(qrow).join('') + '</div></div>';
       }).join('') : '<div class="card muted">No visits yet for this day.</div>');
   }
   function qrow(v) {
@@ -152,7 +152,7 @@
       '<label class="f" style="grid-column:1/-1">Reason for visit / complaint<input name="reason" maxlength="300" value="' + esc(pf.reason || '') + '"></label></div>' +
       '<details style="margin-top:10px"><summary>Vitals (optional — they go into the doctor’s OPD card)</summary><div class="grid g6" style="margin-top:8px">' +
       [['bp', 'BP (mmHg)', '120/80'], ['pulse', 'Pulse', '/min'], ['temp', 'Temp (°F)', '98.4'], ['spo2', 'SpO₂ (%)', ''], ['weight', 'Weight (kg)', ''], ['height', 'Height (cm)', '']].map(function (x) { return '<label class="f">' + x[1] + '<input name="v_' + x[0] + '" maxlength="12" placeholder="' + x[2] + '"></label>'; }).join('') + '</div></details>' +
-      '<div class="row" style="margin-top:12px"><button class="btn" type="submit" style="min-height:50px;font-size:1.05rem">' + (pick ? 'Save visit and print slip' : 'Save and print sticker') + '</button><span class="small muted">' + (pick ? 'The visit slip with the token number prints.' : 'Registers the patient (new hospital number), saves the visit and prints the file sticker.') + '</span></div><div class="msg" id="regMsg"></div></div></form>' +
+      '<div class="row" style="margin-top:12px"><button class="btn" type="submit" style="min-height:50px;font-size:1.05rem">' + (window.NikoFeatures && !window.NikoFeatures.on('stickers') ? (pick ? 'Save visit' : 'Save') : pick ? 'Save visit and print slip' : 'Save and print sticker') + '</button><span class="small muted">' + (pick ? 'The visit slip with the token number prints.' : 'Registers the patient (new hospital number), saves the visit and prints the file sticker.') + '</span></div><div class="msg" id="regMsg"></div></div></form>' +
       '<div id="saved"></div>';
     if (q && !pick) search(q);
     var f = pick ? null : $('[name=name]'); if (f && !f.value) $('[data-c=q]').focus();
@@ -197,7 +197,7 @@
         S.last = { patient: j.patient, visit: j.visit, isNew: r.isNew };
         S.pick = null; S.prefill = null; S.today = null;
         drawSaved();
-        if (r.isNew) printSticker(j.patient, j.visit); else printSlip(j.patient, j.visit);
+        if (!window.NikoFeatures || window.NikoFeatures.on('stickers')) { if (r.isNew) printSticker(j.patient, j.visit); else printSlip(j.patient, j.visit); } // Phase 7: printing can be switched off
       }, function (e) {
         // the patient is registered but the visit failed: keep them picked so the visit can be saved again
         if (r.isNew) { S.pick = r.patient; drawRegister(); flash($('#regMsg'), 'Patient registered as ' + r.patient.hn + ', but the visit was not saved: ' + e.message); }
@@ -319,7 +319,9 @@
     var cats = (S.prices && S.prices.categories || []).filter(function (c) { return c !== 'Pharmacy'; });
     box.innerHTML = S.bill.items.length ? S.bill.items.map(function (it, i) {
       return '<tr><td><b>' + esc(it.name) + '</b>' + (it.code ? ' <span class="small muted">' + esc(it.code) + '</span>' : '') +
-        (it.priceId ? '<div class="small muted">' + esc(it.category) + '</div>' : '<div><select data-c="bcat" data-i="' + i + '" aria-label="Category">' + cats.map(function (c) { return opt(c, c, it.category); }).join('') + '</select></div>') + '</td>' +
+        (it.priceId ? '<div class="small muted">' + esc(it.category) + '</div>' : '<div><select data-c="bcat" data-i="' + i + '" aria-label="Category">' + cats.map(function (c) { return opt(c, c, it.category); }).join('') + '</select></div>') +
+        // Phase 7: whose work this item is (for the doctor share) — optional
+        '<div><select data-c="bdoc" data-i="' + i + '" aria-label="Doctor for this item" class="small" style="max-width:220px">' + opt('', 'Doctor (optional)', it.doctorId || '') + (S.meta.doctors || []).map(function (d) { return opt(d.id, d.name, it.doctorId || ''); }).join('') + '</select></div></td>' +
         '<td><input data-c="bqty" data-i="' + i + '" inputmode="decimal" maxlength="6" value="' + esc(it.qty) + '" aria-label="Quantity"></td>' +
         '<td><input data-c="brate" data-i="' + i + '" inputmode="decimal" maxlength="9" value="' + esc(it.rate) + '" aria-label="Rate"' + (rateLocked(it) ? ' readonly title="Fixed price — give a discount instead"' : '') + '></td>' +
         '<td class="n" id="bamt' + i + '">' + esc(rs(Math.round((Number(it.qty) || 0) * P(it.rate)) / 100)) + '</td><td><button class="btn sm ghost" type="button" data-a="b-rm" data-i="' + i + '" aria-label="Remove ' + esc(it.name) + '">✕</button></td></tr>';
@@ -407,7 +409,7 @@
     if (s.disc && s.pct > 5 && B.reason.trim().length < 3) return flash(msg, 'Give the reason for the discount.');
     var body = {
       hpatientId: B.patient.id,
-      items: B.items.map(function (it) { return { priceId: it.priceId, name: it.name, category: it.category, qty: it.qty, rate: it.rate }; }),
+      items: B.items.map(function (it) { return { priceId: it.priceId, name: it.name, category: it.category, qty: it.qty, rate: it.rate, doctorId: it.doctorId || undefined }; }),
       discountReason: B.reason,
       payments: B.pays.filter(function (p) { return P(p.amount) > 0; }).map(function (p) { return { amount: p.amount, mode: p.mode, ref: p.ref }; }),
     };
@@ -631,6 +633,7 @@
     var c = e.target.getAttribute && e.target.getAttribute('data-c');
     if (c === 'date' && e.target.value) { S.date = e.target.value; if (S.view === 'summary') loadSummary(); else { S.today = null; loadToday(); } }
     else if (c === 'bcat') S.bill.items[+e.target.getAttribute('data-i')].category = e.target.value;
+    else if (c === 'bdoc') S.bill.items[+e.target.getAttribute('data-i')].doctorId = e.target.value;
     else if (c === 'pmode') { S.bill.pays[+e.target.getAttribute('data-i')].mode = e.target.value; drawPays(); }
     else if (c === 'size') { setPref('size', e.target.value); var o = $('#a4opts'); if (o) o.hidden = e.target.value !== 'a4'; }
     else if (c === 'type') {

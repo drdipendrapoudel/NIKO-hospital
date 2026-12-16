@@ -142,7 +142,7 @@
       ['ui', 'Menu & button text', '#/', 'Change any built-in menu or button text. Leave empty to use the default (shown in grey).'],
     ]],
     ['Inbox', [['bookings', 'Appointments', '#/book'], ['feedback', 'Feedback', '#/feedback'], ['questions', 'Questions', '#/qa'], ['webaccounts', 'Website accounts & Director', null]]],
-    ['Settings', [['integrations', 'Doctor form & Google', '#/doctors'], ['staffMail', 'Staff email', '#/staff-mail'], ['account', 'Account & users', null], ['history', 'Undo / history', null]]],
+    ['Settings', [['integrations', 'Doctor form & Google', '#/doctors'], ['staffMail', 'Staff email', '#/staff-mail'], ['account', 'Account & users', null], ['features', 'Features on / off', null, 'Turn any part of the website and the hospital system on or off. Nothing is deleted: switching a feature on again brings everything back. Backups, the activity log and this screen are always on.'], ['history', 'Undo / history', null]]],
   ];
   function tabInfo(k) { var r; TABS.forEach(function (g) { g[1].forEach(function (x) { if (x[0] === k) r = x; }); }); return r; }
 
@@ -416,6 +416,39 @@
       });
     },
   };
+  // Phase 7: feature switches (the same switches as the Director's dashboard → Features on / off)
+  INBOX.features = function () {
+    if (A.demo) { $('#inboxBody').innerHTML = '<p class="muted">Available when running on the server.</p>'; return; }
+    req('GET', 'api/admin/features').then(function (j) { A.features = j; drawFeatures(); }).catch(function (e) { $('#inboxBody').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; });
+  };
+  function drawFeatures() {
+    var j = A.features, byId = {}, qq = String(A.filter.ft || '').toLowerCase();
+    j.list.forEach(function (f) { byId[f.id] = f; });
+    var offN = j.list.filter(function (f) { return !f.own && !f.locked; }).length;
+    $('#inboxBody').innerHTML = '<div class="filters"><input type="search" placeholder="Search features…" data-ft="q" value="' + esc(A.filter.ft || '') + '"><button class="btn ghost" data-a="ft-reset"' + (offN ? '' : ' disabled') + '>Reset to defaults (all on)</button></div>' +
+      (offN ? '<div class="banner">' + offN + ' feature(s) switched off</div>' : '') +
+      Object.keys(j.groups).map(function (g) {
+        var list = j.list.filter(function (f) { return f.group === g && (!qq || (f.name + ' ' + f.desc + ' ' + f.id).toLowerCase().indexOf(qq) >= 0); });
+        if (!list.length) return '';
+        return '<div class="card"><b>' + esc(j.groups[g]) + '</b><div class="tw"><table><tbody>' + list.map(function (f) {
+          var par = f.parent && byId[f.parent];
+          return '<tr><td style="width:120px"><label class="chk"><input type="checkbox" data-ft-id="' + esc(f.id) + '"' + (f.own ? ' checked' : '') + (f.locked ? ' disabled' : '') + '> ' + (f.locked || f.on ? 'On' : 'Off') + '</label></td><td><b>' + esc(f.name) + '</b>' + (par ? ' <span class="small muted">(part of ' + esc(par.name) + (par.on ? '' : ' — which is off') + ')</span>' : '') + '<br><span class="small muted">' + esc(f.desc) + '</span>' + (f.locked ? '<br><span class="small">Always on.</span>' : '<br><span class="small">When off: ' + esc(f.whenOff) + '</span>') + '</td></tr>';
+        }).join('') + '</tbody></table></div></div>';
+      }).join('') +
+      '<div class="card"><b>Who changed what, when</b>' + (j.history.length ? '<div class="tw"><table><tbody>' + j.history.slice(0, 60).map(function (h) { var f = byId[h.id]; return '<tr><td class="small">' + esc(window.NikoBS ? window.NikoBS.when(h.at, 'en') : h.at) + '</td><td class="small">' + esc(h.by) + '</td><td>' + esc(f ? f.name : h.id) + '</td><td>' + (h.on ? 'on' : '<b>off</b>') + (h.reset ? ' (reset)' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="muted small">No changes yet.</p>') + '</div>';
+  }
+  document.addEventListener('change', function (e) {
+    var id = e.target.getAttribute && e.target.getAttribute('data-ft-id'); if (!id) return;
+    var f = A.features.list.filter(function (x) { return x.id === id; })[0], want = e.target.checked;
+    if (!want && !confirm('Switch off “' + f.name + '”?\n\nWhen off: ' + f.whenOff)) { e.target.checked = true; return; }
+    req('POST', 'api/admin/features/' + encodeURIComponent(id), { on: want }).then(function (j) { A.features.list = j.list; A.features.history = j.history; drawFeatures(); toast(f.name + (want ? ' is on' : ' is off')); }).catch(function (err) { e.target.checked = !want; toast(err.message); });
+  });
+  document.addEventListener('input', function (e) { if (e.target.getAttribute && e.target.getAttribute('data-ft') === 'q') { A.filter.ft = e.target.value; var pos = e.target.value.length; drawFeatures(); var i = $('[data-ft=q]'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } } });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-a=ft-reset]'); if (!b) return;
+    if (!confirm('Switch every feature on again?')) return;
+    req('POST', 'api/admin/features-reset', {}).then(function (j) { A.features.list = j.list; A.features.history = j.history; drawFeatures(); toast('All features are on'); }).catch(function (err) { toast(err.message); });
+  });
   INBOX.staffMail = null; delete INBOX.staffMail;
   function loadInbox() {
     if (A.demo) return;
