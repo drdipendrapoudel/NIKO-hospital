@@ -560,6 +560,7 @@ require('./lib/pwa').mount(app, ctx); // Phase 7: manifest, app icons, /sw.js (f
 featuresLib.mount(app, ctx); // Phase 7: ctx.feature(id), /api/features, the switches screens
 ctx.opd = opdLib.create(ctx);
 portal.mount(app, ctx);
+ctx.passkeys = require('./lib/passkey').mount(app, ctx); // Phase 7: fingerprint / face sign-in (feature "passkeys")
 // Phase 3 (Dec 2026): hospital patient register + counter desk, and USG / Echo reports. Both modules reach each
 // other and the OPD only through ctx at request time, so the order here does not matter.
 ctx.counter = counterLib.mount(app, ctx);
