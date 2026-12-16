@@ -2740,8 +2740,9 @@ async function startCardFromBooking(ref) {
   // A returning patient who booked online: offer their existing record instead of creating a duplicate.
   const digits = String(a.phone || "").replace(/\D/g, "");
   const match = digits.length >= 7 ? Object.values(patientsIndex).find(p => String(p.phone || "").replace(/\D/g, "").slice(-10) === digits.slice(-10)) : null;
+  let existing = false;
   if (match && confirm(`A saved patient has the same phone number:\n\n#${match.id} — ${match.name}\n\nOK = open their record as a follow-up visit\nCancel = start a new patient card`)) {
-    currentVisitType = "Follow-Up";
+    currentVisitType = "Follow-Up"; existing = true;
     await openPatientById(match.id, false);
     if (loadedPatientId !== match.id) return;
   } else {
@@ -2751,9 +2752,10 @@ async function startCardFromBooking(ref) {
     $("pat_phone").value = a.phone || "";
   }
   if (a.complaint && !$("pat_cc").value.trim()) $("pat_cc").value = a.complaint;
+  if (a.intake) applyIntake(a.intake, existing);   // registered at the counter desk: sex, address and vitals too
   linkedAppointmentId = a.id; formDirty = true;
   refreshAllAutoGrowTextareas();
-  toast(`Card started from website booking ${a.token || ""} — it is marked completed when you save.`, 5000);
+  toast(`Card started from ${a.desk ? "desk registration" : "website booking"} ${a.token || ""} — it is marked completed when you save.`, 5000);
 }
 async function markBookingDone(apptId, patientId) {
   const a = (websiteBookings || []).find(x => x.id === apptId);
