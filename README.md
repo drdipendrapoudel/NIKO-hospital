@@ -143,6 +143,18 @@ The hospital's own laboratory system at **`/lab.html`** (or `/lab`; Dashboard �
 
 **Compared with a commercial lab system (for example the one used today):** everything above runs on the website, so there is nothing to install except the small bridge for analyzers. Honest limits: (1) the website is in the cloud and **cannot be cabled to an analyzer** — each machine needs the bridge on a lab computer (and a serial-to-TCP converter for RS-232 machines); (2) **automatic WhatsApp** sending needs the hospital's Meta WhatsApp Business keys (section 5) — until then the desk sends with a one-tap link; (3) **IRD CBMS e-billing sync** and **insurance / SSF claims are not built**.
 
+## 1f-2. Old reports from MediMaster (Dec 2026)
+
+Until the lab works fully in our portal, staff keep typing reports into MediMaster. Those reports are copied here, **read only**, so doctors, the patient record and the clinic site can use them.
+
+| What | Where |
+|---|---|
+| Old reports | Lab portal → **Old reports**: search by name, phone, bill no. (`NA/01079/B`), MediMaster patient id or test; open a report to see every result with flag, unit and range; **Print / PDF** on our letterhead; other reports of the same patient. |
+| Copy (sync) | Lab admin: **Make the sync key** (shown once). On the lab computer, in Chrome with MediMaster signed in: F12 → Console, paste `/tools/medimaster-sync.js`, then `NikoMMSync({ key: '…' })`. It only *reads* MediMaster (the list and each report's results, as MediMaster's own edit page does) and sends new or changed reports. Run it again any time. |
+| Patient record | Matching old reports (same phone and first name) show for lab staff, doctors and nurses. |
+| Clinic site feed | `GET /api/l/mm/feed?phone=…&name=…` with header `X-Feed-Key` = Railway variable **`LAB_FEED_KEY`** (16+ characters, server to server only). |
+| Switch | Feature **Old reports from MediMaster** (`labArchive`). Data file `lisMM.json`. |
+
 ## 1g. Phase 7 (Dec 2026) — switches, doctor share, staff & HR, app, queue, OT, certificates, passkeys, manual
 
 | Feature | Where it is |
