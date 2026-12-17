@@ -107,12 +107,20 @@
     var p = X.print; if (!p.from) { p.from = today(); p.to = today(); }
     L.loading();
     api('GET', '/api/l/x/print?from=' + p.from + '&to=' + p.to + '&status=' + p.status + '&client=' + encodeURIComponent(p.client)).then(function (j) {
+      X.printRows = j.rows;
       L.app('<h1>Print reports</h1>' + sub([['print2', 'Print list'], ['pricelist', 'Price list'], ['patients2', 'Patients']], 'print2') + '<div class="card row">' + (L.H && L.H.designSelect ? L.H.designSelect() : '') + 'From ' + dateBox('x-pf', p.from) + ' to ' + dateBox('x-pt', p.to) +
         '<select class="inp" data-c="x-ps" style="width:auto">' + opt('', 'Every status', p.status) + Object.keys(COLORS).map(function (k) { return opt(k, COLORS[k][0], p.status); }).join('') + '</select>' +
-        '<select class="inp" data-c="x-pc" style="width:auto">' + opt('', 'Every client', p.client) + opt('none', 'Hospital patients', p.client) + j.clients.map(function (c) { return opt(c.id, c.name, p.client); }).join('') + '</select></div>' +
+        '<select class="inp" data-c="x-pc" style="width:auto">' + opt('', 'Every client', p.client) + opt('none', 'Hospital patients', p.client) + j.clients.map(function (c) { return opt(c.id, c.name, p.client); }).join('') + '</select>' +
+        '<button class="btn sm ghost" type="button" data-a="x-pwl" title="A sheet of these bills and tests to write results on (MediMaster’s Print WL)"' + (j.rows.length ? '' : ' disabled') + '>Print worklist</button></div>' +
         '<p class="row small">' + Object.keys(COLORS).map(function (k) { return '<span class="chip" style="background:' + COLORS[k][1] + ';color:' + COLORS[k][2] + '">' + esc(COLORS[k][0]) + '</span>'; }).join(' ') + '</p>' +
         table(['Lab no.', 'Date', 'Patient', 'Client', 'Tests', 'Status', ''], j.rows.map(function (r) { var c = COLORS[r.status] || ['', '#fff', '#000']; return '<tr style="background:' + c[1] + '"><td class="mono">' + esc(r.labNo) + '</td><td>' + esc(bs(r.date)) + '</td><td>' + esc(r.patient) + ' <span class="small muted">' + esc(r.hn) + '</span></td><td>' + esc(r.client) + '</td><td class="small">' + esc(r.tests) + '</td><td style="color:' + c[2] + ';font-weight:700">' + esc(c[0]) + '</td><td class="row">' + (r.status !== 'pending' ? '<a class="btn sm ghost" href="/api/l/orders/' + encodeURIComponent(r.id) + '/pdf" data-design-link="/api/l/orders/' + encodeURIComponent(r.id) + '/pdf" target="_blank" rel="noopener">PDF</a>' : '') + '<button type="button" class="btn sm ghost" data-go="ord/' + esc(r.id) + '">Open</button></td></tr>'; })));
     }).catch(fail($('#app')));
+  };
+  // Print WL: the listed bills as a worklist sheet (lab no., patient, tests, an empty column for the results)
+  A['x-pwl'] = function () {
+    var p = X.print, rows = (X.printRows || []).filter(function (r) { return r.status !== 'printed'; });
+    L.printHtml('<div class="a4est"><h2 style="margin:0 0 2mm">Lab worklist · ' + esc(bs(p.from)) + (p.to !== p.from ? ' – ' + esc(bs(p.to)) : '') + ' BS</h2><p style="margin:0 0 3mm">' + rows.length + ' bills' + (p.status ? ' · ' + esc((COLORS[p.status] || [p.status])[0]) : '') + '</p>' +
+      '<table><tr><th>S.N.</th><th>Lab no.</th><th>Patient</th><th>Tests</th><th style="width:45%">Results</th></tr>' + rows.map(function (r, n) { return '<tr><td>' + (n + 1) + '</td><td>' + esc(r.labNo) + '</td><td>' + esc(r.patient) + '<br><small>' + esc(r.hn) + (r.client ? ' · ' + esc(r.client) : '') + '</small></td><td>' + esc(r.tests) + '</td><td></td></tr>'; }).join('') + '</table></div>');
   };
   IN['ch:x-pf'] = function (t) { X.print.from = t.value; V.print2(); };
   IN['ch:x-pt'] = function (t) { X.print.to = t.value; V.print2(); };

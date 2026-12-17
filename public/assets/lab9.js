@@ -297,6 +297,7 @@
     });
     return '<svg class="l9-chart" viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="' + esc(label) + '">' + g + '</svg>';
   }
+  L.charts = { vbars: vbars, hbars: hbars }; // the Lab Dashboard (lab10.js) draws with these too
   function dayLabel(d) { var b = window.NikoBS && window.NikoBS.toBS ? window.NikoBS.toBS(d) : null; return b ? String(b.d) : d.slice(8); }
   function drawSummary(d) {
     var t = d.totals, k = function (n, l) { return '<div class="kpi"><b>' + esc(n) + '</b><span>' + esc(l) + '</span></div>'; };

@@ -202,8 +202,16 @@
       ' tabindex="-1" title="Print this row on the report" aria-label="Print ' + esc(pp.name) + ' on the report"></td>';
   }
   H.rowCell = function (i, pp) { return showBox(i, pp, S.order); };
-  H.quickRowHead = function () { return rcOn() ? '<th class="rc-col" title="Untick a row to leave it off the printed report">On report</th>' : ''; };
-  H.quickRowCell = function (i, pp) { return rcOn() ? showBox(i, pp, L.quickOrder()) : ''; };
+  // Quick Report reads like MediMaster's pen page: S (this row on the report) and Print (this test on the report)
+  H.quickRowHead = function () { return rcOn() ? '<th class="rc-col" title="S (show): untick a row to leave it off the printed report">S</th><th class="rc-col qr-pr" title="Untick to leave the whole test off the printed report">Print</th>' : ''; };
+  H.quickRowCell = function (i, pp) { return rcOn() ? showBox(i, pp, L.quickOrder()) + '<td class="rc-col"></td>' : ''; };
+  function shownCodes(i) { return (i.params || []).filter(function (pp) { return !pp.hidden; }).map(function (pp) { return pp.code; }); }
+  function testPrinted(i) { var off = i.hide || []; return shownCodes(i).some(function (c) { return off.indexOf(c) < 0; }); }
+  H.quickTestPrint = function (i) {
+    if (!rcOn() || i.status === 'cancelled' || i.layout !== 'table' || !shownCodes(i).length) return '<th class="rc-col qr-pr"></th>';
+    return '<th class="rc-col qr-pr"><input type="checkbox" data-c="rc-test" data-item="' + esc(i.id) + '"' + (testPrinted(i) ? ' checked' : '') + (canCtl(i, L.quickOrder()) ? '' : ' disabled') +
+      ' tabindex="-1" title="Print this test on the report" aria-label="Print ' + esc(i.name) + ' on the report"></th>';
+  };
   function toggles(i, o, cls) {
     if (!rcOn() || i.status === 'cancelled') return '';
     var dis = canCtl(i, o) ? '' : ' disabled', n = (i.hide || []).length;
@@ -219,10 +227,16 @@
       t.disabled = false;
       f.i.hide = r.item.hide; f.i.pageBreak = r.item.pageBreak; f.i.noInterp = r.item.noInterp;
       if (body.code) { var tr = t.closest('tr'); if (tr) tr.classList.toggle('rc-off', !body.show); }
+      if (body.hide) $$('input[data-c=rc-show][data-item="' + f.i.id + '"]').forEach(function (x) { var off = (f.i.hide || []).indexOf(x.getAttribute('data-code')) >= 0; x.checked = !off; var r = x.closest('tr'); if (r) r.classList.toggle('rc-off', off); });
+      $$('input[data-c=rc-test][data-item="' + f.i.id + '"]').forEach(function (x) { x.checked = testPrinted(f.i); });
       $$('[data-rcn="' + f.i.id + '"]').forEach(function (el) { var n = (f.i.hide || []).length; el.textContent = n ? n + ' row' + (n === 1 ? '' : 's') + ' left off' : ''; });
     }).catch(function (e) { t.disabled = false; undo(); if (!e.login) alert(e.message); });
   }
   IN['ch:rc-show'] = function (t) { rowCtl(t, { code: t.getAttribute('data-code'), show: t.checked }, function () { t.checked = !t.checked; }); };
+  IN['ch:rc-test'] = function (t) {
+    var f = findItem(t.getAttribute('data-item')); if (!f) return;
+    rowCtl(t, { hide: t.checked ? (f.i.hide || []).filter(function (c) { return shownCodes(f.i).indexOf(c) < 0; }) : shownCodes(f.i).concat((f.i.hide || []).filter(function (c) { return shownCodes(f.i).indexOf(c) < 0; })) }, function () { t.checked = !t.checked; });
+  };
   IN['ch:rc-pb'] = function (t) { rowCtl(t, { pageBreak: t.checked }, function () { t.checked = !t.checked; }); };
   IN['ch:rc-ni'] = function (t) { rowCtl(t, { noInterp: t.checked }, function () { t.checked = !t.checked; }); };
 

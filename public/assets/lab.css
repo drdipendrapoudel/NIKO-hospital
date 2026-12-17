@@ -69,9 +69,9 @@ body.vpage{margin:0;min-height:100vh;display:flex;align-items:flex-start;justify
 .qr-btns{gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .qr-btns .kbd{margin-left:4px;font-size:.68rem;opacity:.85;color:#18243a}
 .qr-lines{margin:4px 0 0;padding-left:18px}
-table.rg.qr td:nth-child(1){width:34%}
-table.rg.qr td:nth-child(2){width:24%}
-table.rg.qr td:nth-child(3){width:56px;text-align:center}
+table.rg.qr td:nth-child(2){width:32%}
+table.rg.qr td:nth-child(3){width:24%}
+table.rg.qr td:nth-child(4){width:56px;text-align:center}
 table.rg.qr input,table.rg.qr textarea{min-height:34px;width:100%;max-width:220px;border:1.5px solid var(--line);border-radius:8px;padding:3px 8px;font:inherit;font-size:1rem;background:#fff;box-sizing:border-box}
 table.rg.qr textarea{resize:vertical;display:block}
 table.rg.qr textarea.qn{max-width:none;min-height:48px}
@@ -82,7 +82,7 @@ table.rg.qr tr.qr-test th .muted{color:#dfe9f7}
 table.rg.qr tr.qr-test .qr-tname{font-weight:800}
 .qr-rev{font-size:.68rem;padding:1px 6px;white-space:nowrap}
 .qr-help{margin:8px 0 0}
-@media(max-width:600px){table.rg.qr td:nth-child(4),table.rg.qr th:nth-child(4){display:none}}
+@media(max-width:600px){table.rg.qr td:nth-child(6),table.rg.qr thead th:nth-child(6),table.rg.qr td.qsn,table.rg.qr thead th.qsn{display:none}}
 /* lab8.js: print designs, row controls, templates, PDF as the report, combined report */
 .pd-pick{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .pd-pick select{width:auto;min-height:34px;max-width:260px}
@@ -155,3 +155,74 @@ table.l9-ap td.mono,table.l9-reg td.mono,.l9-link td.mono{white-space:nowrap}
 .l9-otools{display:inline-flex;gap:6px;margin:6px 6px 0 0;vertical-align:middle}
 .l9-chart .ax{font-size:11px}
 .l9-chart .lbl{font-size:12px}
+/* part 10 (lab10.js): the MediMaster-style left menu, Lab Dashboard, Investigation list, Special Report */
+.lshell{display:block}
+.lnav{display:block;width:auto;order:0;background:#fff;border-right:1px solid var(--line);padding:6px 6px 24px}
+.lnav .navg[hidden]{display:none}
+.lnav .navh{font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;padding:12px 10px 4px}
+.lnav button{display:block;width:100%;text-align:left;background:transparent;border:0;color:#18243a;border-radius:8px;min-height:34px;padding:4px 10px;font-weight:600;font-size:.92rem;cursor:pointer;line-height:1.25}
+.lnav button:hover{background:var(--tint);color:var(--pd)}
+.lnav button:focus-visible{outline:3px solid #9cc3f5;outline-offset:-2px}
+.lnav button[aria-current=page]{background:var(--p);color:#fff;border-color:transparent}
+.menuBtn{background:transparent;border:1px solid rgba(255,255,255,.55);color:#fff;border-radius:8px;min-height:36px;padding:0 12px;font-weight:700;cursor:pointer}
+.menuBtn[hidden]{display:none}
+@media(min-width:1000px){
+  body.l10-side .lshell{display:grid;grid-template-columns:232px minmax(0,1fr);align-items:start}
+  body.l10-side .lnav{position:sticky;top:56px;max-height:calc(100vh - 56px);overflow-y:auto;min-height:calc(100vh - 56px)}
+  body.l10-side .lnav[hidden]{display:none}
+  body.l10-side .lshell:has(> .lnav[hidden]){display:block}
+  .menuBtn{display:none!important}
+}
+@media(max-width:999px){
+  .menuBtn{order:-1}
+  .lnav{position:fixed;top:0;left:0;bottom:0;width:min(300px,86vw);z-index:40;overflow-y:auto;transform:translateX(-105%);transition:transform .18s ease-out;box-shadow:0 0 24px rgba(14,58,115,.25)}
+  body.navopen .lnav{transform:none}
+  body.navopen::after{content:'';position:fixed;inset:0;background:rgba(14,30,60,.35);z-index:35}
+}
+@media(prefers-reduced-motion:reduce){.lnav{transition:none}}
+.l10-dbtn{gap:6px}
+.l10-filt .l10-q{flex:1 1 260px}
+.l10-filt .f select,.l10-filt .f input{min-width:150px}
+.l10-bulk{gap:6px;align-items:center}
+table.l10-inv td{vertical-align:top}
+table.l10-inv td.l10-act,table.l10-inv th.l10-act{white-space:nowrap}
+.l10-acts{gap:4px;flex-wrap:nowrap}
+.l10-acts .btn{min-height:30px;padding:0 9px}
+.l10-tests{max-width:220px}
+.l10-t{display:inline-block;border-radius:5px;padding:0 4px;margin:1px 0;background:#eef1f6;color:#44526a}
+.l10-t.done{background:#e3f4ea;color:#17603a}.l10-t.wait{background:#efe7fb;color:#5a2a9c}.l10-t.held{background:#fff1d6;color:#7a4500}
+.l10-t .flag.H,.l10-t .flag.HH{color:#b42318;background:none;padding:0}
+tr.l10-morerow td{background:#f4f7fb;border-top:0}
+.l10-menu{gap:6px;flex-wrap:wrap}
+@media(max-width:700px){table.l10-inv .hide-s{display:none}.l10-acts{flex-wrap:wrap}.l10-tests{max-width:150px}}
+/* Quick Report as MediMaster's pen page: Sn, Particular, Finding, Flag, Ref-Range, Unit, S, Print */
+table.rg.qr td.qsn,table.rg.qr th.qsn{width:34px;text-align:right;color:var(--muted);font-size:.8rem}
+table.rg.qr th.qr-pr{width:1%;text-align:center}
+table.rg.qr.qr-wide input,table.rg.qr.qr-wide textarea{max-width:none}
+.wrap.qr-full{max-width:none}
+table.l10-inv td.mono{white-space:nowrap}
+table.l10-inv td:nth-child(5){white-space:nowrap}
+.l10-dbtn .kbd{color:#18243a}
+.l10-fsum{cursor:pointer;font-weight:700;color:var(--pd);padding:4px 0}
+@media(min-width:701px){.l10-fsum{display:none}}
+@media(max-width:700px){
+  .l10-filt .f{flex:1 1 100%}
+  .l10-filt .f select,.l10-filt .f input{width:100%}
+  table.l10-inv thead{display:none}
+  table.l10-inv,table.l10-inv tbody{display:block}
+  table.l10-inv tr[data-l10row]{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:3px 8px;padding:10px 2px;border-bottom:1px solid var(--line)}
+  table.l10-inv tr[data-l10row] td{display:block;border:0;padding:0;max-width:none}
+  table.l10-inv tr[data-l10row] td:nth-child(1){grid-column:1;grid-row:1}
+  table.l10-inv tr[data-l10row] td:nth-child(2),table.l10-inv tr[data-l10row] td:nth-child(4),table.l10-inv tr[data-l10row] td:nth-child(8){display:none}
+  table.l10-inv tr[data-l10row] td:nth-child(3){grid-column:2;grid-row:1}
+  table.l10-inv tr[data-l10row] td:nth-child(5){grid-column:3;grid-row:1;text-align:right}
+  table.l10-inv tr[data-l10row] td:nth-child(6){grid-column:2;grid-row:2}
+  table.l10-inv tr[data-l10row] td:nth-child(7){grid-column:3;grid-row:2;text-align:right}
+  table.l10-inv tr[data-l10row] td:nth-child(9){grid-column:2;grid-row:3}
+  table.l10-inv tr[data-l10row] td:nth-child(10){grid-column:3;grid-row:3;text-align:right}
+  table.l10-inv tr[data-l10row] td:nth-child(11){grid-column:1/-1;grid-row:4;margin-top:4px}
+  table.l10-inv tr.l10-morerow{display:block}
+  table.l10-inv tr.l10-morerow td{display:block}
+  .l10-acts{flex-wrap:wrap}
+}
+@media(max-width:600px){table.rg.qr th,table.rg.qr td{padding:4px 3px}table.rg.qr td.rc-col,table.rg.qr th.rc-col{padding:4px 2px}}

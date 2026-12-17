@@ -85,7 +85,7 @@
         var next = me.lab ? api('GET', '/api/l/meta').then(function (m) { S.meta = m; }) : Promise.resolve();
         return next.then(function () {
           drawNav(); $('#scanForm').hidden = !me.lab;
-          go(location.hash.slice(1) || (me.lab ? 'home' : me.client ? 'cdesk' : 'rider'));
+          go(location.hash.slice(1) || (me.lab ? (H.landing ? H.landing() : 'home') : me.client ? 'cdesk' : 'rider'));
         });
       }, function (e) {
         if (e.status !== 403) throw e;
@@ -97,6 +97,8 @@
     }).catch(function (e) { if (!e.login) $('#app').innerHTML = '<div class="card alert err">' + esc(e.message) + ' <button class="btn sm ghost" type="button" data-a="reload">Try again</button></div>'; });
   }
   function drawNav() {
+    // lab10.js lays the menu out in MediMaster's groups (H.menu); without it, one row of buttons
+    if (H.menu) { H.menu($('#nav'), NAV); markNav(); return; }
     var n = $('#nav'), list = NAV.filter(function (x) { return x.show(); });
     n.innerHTML = list.map(function (x) { return '<button type="button" data-go="' + x.k + '">' + esc(x.label) + '</button>'; }).join('');
     n.hidden = !list.length;
@@ -115,9 +117,18 @@
     if (name !== 'ord') S.order = null;
     S.view = name; S.hash = parts.length > 1 && name === parts[0] ? v : name;
     if (location.hash.slice(1) !== S.hash) history.replaceState(null, '', '#' + S.hash);
-    $$('#nav [data-go]').forEach(function (b) { var k = b.getAttribute('data-go'); if (k === name || (name === 'ord' && k === 'orders')) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    markNav();
+    $('#app').classList.remove('qr-full');
     V[name](parts.slice(1));
     window.scrollTo(0, 0);
+  }
+  // the menu entry of the open screen: the exact one (e.g. masters/signatories), else the screen's own (masters), and
+  // an order page belongs to the Investigation list (or Orders)
+  function markNav() {
+    var name = S.view, btns = $$('#nav [data-go]'), keys = btns.map(function (b) { return b.getAttribute('data-go'); });
+    var want = keys.indexOf(S.hash) >= 0 ? S.hash : keys.indexOf(name) >= 0 ? name : name === 'ord' ? (keys.indexOf('inv') >= 0 ? 'inv' : 'orders') : '';
+    if (!want) keys.forEach(function (k) { if (!want && k.split('/')[0] === name) want = k; });
+    btns.forEach(function (b) { if (b.getAttribute('data-go') === want) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   }
   window.addEventListener('hashchange', function () { var h = location.hash.slice(1); if (S.me && h !== S.hash) go(h); });
   function app(html) { $('#app').innerHTML = html; }
@@ -696,6 +707,6 @@
       api('GET', '/api/l/find?code=' + encodeURIComponent(code)).then(function (j) { f.code.value = ''; f.code.blur(); go('ord/' + j.id); }).catch(function (er) { if (!er.login) { f.code.select(); net(er.message); setTimeout(function () { net(''); }, 2500); } });
     } else if (F[k]) F[k](f, e);
   });
-  window.NikoLab = { S: S, V: V, A: A, F: F, IN: IN, NAV: NAV, api: api, esc: esc, opt: opt, bs: bs, when: when, npDay: npDay, clock: clock, money: money, age: age, sx: sx, chip: chip, flash: flash, fail: fail, has: has, app: app, loading: loading, printHtml: printHtml, openPdf: openPdf, go: function (v) { go(v); }, drawNav: drawNav, mins: mins, tube: tube, spark: spark, H: H, drawOrder: function () { drawOrder(); }, reloadOrder: reloadOrder };
+  window.NikoLab = { S: S, V: V, A: A, F: F, IN: IN, NAV: NAV, api: api, esc: esc, opt: opt, bs: bs, when: when, npDay: npDay, clock: clock, money: money, age: age, sx: sx, chip: chip, flash: flash, fail: fail, has: has, app: app, loading: loading, printHtml: printHtml, openPdf: openPdf, go: function (v) { go(v); }, drawNav: drawNav, markNav: markNav, mins: mins, tube: tube, spark: spark, H: H, drawOrder: function () { drawOrder(); }, reloadOrder: reloadOrder };
   document.addEventListener('DOMContentLoaded', start);
 }());
