@@ -38,31 +38,37 @@
   // ================================================================ the menu
   // [go, label, the NAV entry that decides if it shows (default: the screen of go), a hint]
   var MENU = [
-    ['Pathology Lab', [
+    // grouped by what the lab is doing: the day's overview, taking orders, samples, typing results, approving and
+    // sending, partners, figures, setup. Every MediMaster screen keeps its MediMaster name so staff still find it.
+    ['Today', [
       ['dash', 'Lab Dashboard', '', 'Today’s figures and charts'],
       ['home', function () { return on('labTools') ? 'Billing summary' : 'Lab Dashboard'; }, '', ''],
+      ['register', 'Day Register', '', 'The log book of the day'],
+      ['eod', 'Day end (EOD)', '', 'Close the day']]],
+    ['Orders & bills', [
+      ['order', 'New order', '', 'Bill new tests'],
+      ['inv', 'Investigation (all bills)', '', 'All bills and their reports'],
+      ['inbound', 'Inbound orders', '', 'OPD, ward, website, centres'],
+      ['pickups', 'Home collection', '', 'Pickups and riders'],
+      ['rider', 'My Pickups', '', 'The rider’s own desk']]],
+    ['Samples', [
       ['samples', 'Sample Collection', '', 'Collect and receive tubes'],
-      ['inv', 'Investigation', '', 'All bills and their reports'],
+      ['work', 'Worklist', '', 'Tests waiting at each bench']]],
+    ['Enter results', [
       ['quick', 'Quick Report', '', 'Type a whole bill (Ctrl+.)'],
       ['qnew', 'New report (no bill)', '', 'Type patient and tests, no billing (Alt+R)'],
       ['tests2', 'TestWise Inv', '', 'One test for many patients'],
-      ['special', 'Special Report', '', 'Narrative and culture reports'],
-      ['approvals', 'To Do List', '', 'Approve, hold, send back'],
-      ['print2', 'Print Report', '', 'Print list and worklist'],
-      ['register', 'Day Register', '', 'The log book of the day']]],
-    ['Lab desk', [
-      ['order', 'New order', '', 'Bill new tests'],
-      ['inbound', 'Inbound orders', '', 'OPD, ward, website, centres'],
-      ['work', 'Worklist', '', ''],
+      ['special', 'Special Report', '', 'Narrative and culture reports']]],
+    ['Approve, print & send', [
+      ['approvals', 'To Do List (approve)', '', 'Approve, hold, send back'],
       ['verify', 'Verify', '', ''],
-      ['dispatch', 'Send reports', '', 'Approved, not yet sent'],
-      ['orders', 'Orders (short list)', '', ''],
-      ['todo', 'My to-do', '', ''],
-      ['eod', 'Day end (EOD)', '', '']]],
-    ['Outsource', [['outsource', 'Dispatch / Receive', '', 'Tests sent to partner labs']]],
-    ['Home Collection', [['pickups', 'Collection Requests', '', 'Pickups and riders'], ['rider', 'My Pickups', '', 'The rider’s own desk']]],
-    ['Clients', [['clients', 'Agent / Client & Test Rate', '', 'Centres, rates, statements'], ['cdesk', 'My centre', '', '']]],
-    ['Analysis', [
+      ['print2', 'Print Report', '', 'Print list and worklist'],
+      ['dispatch', 'Send reports', '', 'Approved, not yet sent']]],
+    ['Partners', [
+      ['outsource', 'Outsource: Dispatch / Receive', '', 'Tests sent to partner labs'],
+      ['clients', 'Agent / Client & Test Rate', '', 'Centres, rates, statements'],
+      ['cdesk', 'My centre', '', '']]],
+    ['Figures & lists', [
       ['analysis', 'Analysis', '', 'Test-wise, abnormal, search'],
       ['mis', 'Reports (MIS)', '', ''],
       ['patients2', 'Patient', 'print2', ''],
@@ -71,17 +77,24 @@
       ['masters/tests', 'Test Setup', 'masters', 'Tests, ranges, formulas'],
       ['masters/lists', 'Test Group & lists', 'masters', ''],
       ['masters/panels', 'Test Package', 'masters', 'Profiles and packages'],
-      ['masters/signatories', 'Signature / Approver Setup', 'masters', ''],
+      ['masters/signatories', 'Signatures', 'masters', 'Lab staff on reports'],
       ['designs', 'Print Design', '', 'Letterhead or the lab’s pad'],
       ['findings', 'Reference (finding templates)', '', ''],
-      ['analyzers', 'LIS Mapping (analyzers)', '', ''],
       ['masters/doctors', 'Referring doctors', 'masters', ''],
       ['masters/settings', 'Report settings', 'masters', ''],
       ['settings2', 'Messages & layout', '', ''],
       ['perms', 'Permissions', '', 'Who may do what'],
+      ['analyzers', 'LIS Mapping (analyzers)', '', ''],
+      ['qc', 'QC & logs', '', ''],
+      ['stock', 'Reagents & equipment', '', '']]],
+    ['MediMaster', [
+      ['mm', 'Old reports', '', 'Reports carried over'],
+      ['mmdata', 'MediMaster data', '', 'Patients, doctors, totals against its dashboard'],
       ['mmsetup', 'Test setup from MediMaster', '', '']]],
-    ['Quality & stock', [['qc', 'QC & logs', '', ''], ['stock', 'Reagents & equipment', '', '']]],
-    ['MediMaster', [['mm', 'Old reports', '', 'Reports carried over'], ['mmdata', 'MediMaster data', '', 'Patients, doctors, totals against its dashboard']]],
+    // the same work as above in a shorter or personal view
+    ['Other views', [
+      ['orders', 'Orders (short list)', '', 'Same bills as Investigation, short'],
+      ['todo', 'My to-do', '', 'Only my own tasks']]],
   ];
   function lbl(x) { return typeof x === 'function' ? x() : x; }
   H.menu = function (n, NAV) {
