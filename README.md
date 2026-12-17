@@ -157,6 +157,13 @@ Until the lab works fully in our portal, staff keep typing reports into MediMast
 
 **Lab PC live sync (tools/medimaster-extension, v1.1).** A Chrome extension on the lab computer reads MediMaster in the background (GET calls under /api/ only) and posts each finished bill to `/api/l/mm/import` as `{ raw: [{ row, detail }] }` with the sync key; the server shapes it (`shapeRaw` in lib/lis-mm.js). Its settings come from `GET /api/l/mm/agent` (defaults `AGENT` in lib/lis-mm.js; on/off, minutes, re-check days and a note editable in Old reports → Lab PC sync) and it reports back with `POST /api/l/mm/agent/ping`. Bump `AGENT_VERSION` with the manifest version so the lab PC shows "NEW".
 
+**Test setup from MediMaster (feature `labMasterImport`, part of Old reports).** MediMaster's tests are carried over into our own test list in two steps, and MediMaster stays read only:
+
+1. **Stage.** A script in the lab's signed-in MediMaster tab reads `GetTestReferanceData` and each test's `GetEditDetails` and posts them, raw, to `POST /api/l/mm/masters` as `{ ref, tests: [≤ 40], reset }` with the sync key (header `X-Sync-Key`, CORS for app.medimastererp.com) or a signed-in lab admin. `reset: true` empties the staged tests first. Nothing in our tests changes; the data waits in `lisMMMasters.json` (`{ ref, tests: { [Id]: raw }, findings: [], at, by }`).
+2. **Preview and apply.** Lab portal → **Test setup from MediMaster** (lab admin; `GET /api/l/mm/masters/preview?q=&status=&group=&page=`, one row `GET /api/l/mm/masters/test/:id`) marks each test as *new*, *matches one of ours* (same code, name or short name, or carried over before), *already carried over* (same data, by `t.mm.hash`), *switched off in MediMaster* or *needs a fix* (with the reason). `POST /api/l/mm/masters/apply` with `{ ids: [...] }` or `{ all: 'new' | 'match' }` goes through the normal test checks (`readTest` / `readParam`).
+
+Rules: our prices win — MediMaster's rate is only shown (and kept in `t.mm.rate`); a new test gets its own price row **without a price**, an updated test keeps its price, code, decimals, critical / delta limits, worked-out formulas, choice lists and the parameters only we have. Every parameter carried over is marked **review** for the pathologist. MediMaster formulas, paragraphs, remarks and age-band ranges (MediMaster does not say the age unit) are written into the test notes under "— From MediMaster". Missing departments, test groups (`t.group`, list `M.groups`) and units (`M.units`) are added. Running it again with the same data changes nothing. Every apply is in the lab audit log (`mm-masters-*`).
+
 ## 1g. Phase 7 (Dec 2026) — switches, doctor share, staff & HR, app, queue, OT, certificates, passkeys, manual
 
 | Feature | Where it is |
