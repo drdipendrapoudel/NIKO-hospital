@@ -20,6 +20,9 @@
   var H = L.H || {};
   L.quickOrder = function () { return S.view === 'quick' ? Q.order : null; };
   L.quickDirty = function () { Q.dirty = true; };
+  L.quickIsDirty = function () { return !!Q.dirty; };
+  // New report (no bill, lab11.js): results typed with a new investigation go into the grid of the order it made
+  L.quickPrefill = function (values, info) { Q.prefill = values || {}; Q.made = info || null; };
   var withDesign = function (u) { return H.withDesign ? H.withDesign(u) : u; };
   // the grid reads like MediMaster's pen page: Sn, Particular, Finding, Flag, Ref-Range, Unit, then S (show the row on the
   // report) and Print (print the test at all) from the row controls (lab8.js, feature labRowCtl)
@@ -46,14 +49,16 @@
     $('#app').classList.remove('qr-full');
     Q.order = null; Q.dirty = false;
     var d = Q.done, m = Q.msg; Q.msg = null;
+    var nw = L.quickNewAllowed && L.quickNewAllowed();
     L.app('<h1>Quick Report <span class="small muted">type the whole bill in one grid</span></h1>' +
+      (nw ? '<div class="qn-tabs" role="tablist"><span class="btn blue" role="tab" aria-selected="true">Find a bill <span class="kbd">Ctrl+.</span></span><button class="btn ghost" type="button" role="tab" aria-selected="false" data-a="q-new" title="A report without a bill: type the patient and the investigations">New report (no bill) <span class="kbd">Alt+R</span></button></div>' : '') +
       (d ? '<div class="alert ok qr-done"><b>Approved: ' + esc(d.patient) + ' · ' + esc(d.labNo) + '</b> (' + esc(d.tests) + ')' +
         '<div class="row" style="margin-top:6px"><button class="btn blue" type="button" data-a="q-print" data-id="' + esc(d.id) + '">Print report</button>' +
         (H.designSelect ? H.designSelect() : '<button class="btn ghost" type="button" data-a="q-print" data-id="' + esc(d.id) + '" data-lh="0">Print on the letter pad (no letterhead)</button>') +
         '<a class="btn ghost" href="#ord/' + esc(d.id) + '">Open the order (send the report)</a></div></div>' : '') + msgHtml(m) +
       '<form class="card" data-form="qfind" autocomplete="off"><label class="f" for="qfind">Lab no., bill no., patient name or phone' +
       '<input class="inp qr-find" id="qfind" data-c="qfind" value="' + esc(Q.q) + '" placeholder="e.g. 12, L-8384-000012, NA/01079/B, Ram, 98…" aria-controls="qlist" aria-describedby="qhelp"></label>' +
-      '<p class="small muted" id="qhelp">↑ ↓ choose, Enter opens. Shortcuts anywhere in the lab portal: <span class="kbd">Ctrl</span>+<span class="kbd">.</span> or <span class="kbd">Alt</span>+<span class="kbd">Q</span> opens this box.</p>' +
+      '<p class="small muted" id="qhelp">↑ ↓ choose, Enter opens. Shortcuts anywhere in the lab portal: <span class="kbd">Ctrl</span>+<span class="kbd">.</span> or <span class="kbd">Alt</span>+<span class="kbd">Q</span> opens this box' + (nw ? '; <span class="kbd">Alt</span>+<span class="kbd">R</span> starts a new report without a bill' : '') + '.</p>' +
       '<div id="qlist" class="qr-list" role="listbox" aria-label="Matching orders"><p class="muted small">Loading…</p></div></form>');
     var i = $('#qfind'); if (i) { i.focus(); i.select(); }
     find();
@@ -97,7 +102,14 @@
   // ------------------------------------------------------------- the grid
   function openOrder(id) {
     if (!Q.order || Q.order.id !== id) L.loading();
-    api('GET', '/api/l/orders/' + encodeURIComponent(id)).then(function (o) { Q.order = o; Q.dirty = false; Q.done = null; draw(true); }).catch(L.fail($('#app')));
+    api('GET', '/api/l/orders/' + encodeURIComponent(id)).then(function (o) {
+      Q.order = o; Q.dirty = false; Q.done = null;
+      var mk = Q.made; Q.made = null;
+      if (mk && mk.labNo === o.labNo) Q.msg = { kind: 'ok', title: 'Report ' + o.labNo + ' made, with no bill. Type the results below.', lines: [].concat(mk.registered ? ['New walk-in patient ' + mk.hn + ' added to the hospital register (provisional; the desk can complete the details later).'] : [],
+        (mk.adhoc || []).map(function (t) { return 'New investigation saved as test ' + t.code + ' (' + t.name + '): pick it from the list next time. Its ranges are marked “under review” for the pathologist.'; }),
+        ['Sample ' + o.samples.map(function (s) { return s.id; }).join(', ') + ' marked as collected; saving results marks it received.']) };
+      draw(true);
+    }).catch(L.fail($('#app')));
   }
   function rangeOf(pp) { return pp.low === '' && pp.high === '' ? null : { low: pp.low, high: pp.high }; }
   function fillValue(pp) {
@@ -171,8 +183,15 @@
       o.items.map(itemRows).join('') + '</tbody></table></div>' + help + '</div>';
     L.app(head + table);
     $('#app').classList.toggle('qr-full', wide());
+    prefill();
     calc();
     if (focus) { var first = $$('.qv:not([readonly])').filter(function (x) { return !x.value; })[0] || $('.qv:not([readonly])'); if (first) first.focus(); else { var b = $('[data-a=q-print]') || $('[data-a=q-next]'); if (b) b.focus(); } }
+  }
+  // results typed on the New report screen (lab11.js): put into the boxes of this order once, as typed-not-saved
+  function prefill() {
+    var v = Q.prefill, n = 0; Q.prefill = null;
+    if (v) Object.keys(v).forEach(function (id) { Object.keys(v[id] || {}).forEach(function (code) { var el = $('tr[data-item="' + id + '"][data-code="' + code + '"] [data-c=qv]'); if (el && !el.readOnly && !el.value) { el.value = v[id][code]; n++; } }); });
+    if (n) Q.dirty = true;
   }
   // Live flags and formulas while typing (the server works them out again on save). Values of the whole bill count, so
   // a formula may use a parameter of another test of the same order.

@@ -41,6 +41,7 @@
       ['samples', 'Sample Collection', '', 'Collect and receive tubes'],
       ['inv', 'Investigation', '', 'All bills and their reports'],
       ['quick', 'Quick Report', '', 'Type a whole bill (Ctrl+.)'],
+      ['qnew', 'New report (no bill)', '', 'Type patient and tests, no billing (Alt+R)'],
       ['tests2', 'TestWise Inv', '', 'One test for many patients'],
       ['special', 'Special Report', '', 'Narrative and culture reports'],
       ['approvals', 'To Do List', '', 'Approve, hold, send back'],
@@ -226,7 +227,7 @@
       d.rows.map(function (r, n) {
         var done = r.done > 0, ap = APLABEL[r.approval];
         var row = '<tr data-l10row="' + esc(r.id) + '" class="' + (r.tab === 'cancelled' ? 'dim' : '') + '"><td><input type="checkbox" data-c="l10-sel" value="' + esc(r.id) + '"' + (done ? '' : ' disabled title="Nothing approved yet"') + ' aria-label="Select ' + esc(r.labNo) + '"></td><td>' + (n + 1) + '</td>' +
-          '<td class="mono"><b>' + esc(r.labNo) + '</b>' + (r.priority !== 'routine' ? ' ' + chip(r.priority, r.priority.toUpperCase()) : '') + '<div class="small muted">' + esc(r.billNo ? 'bill ' + r.billNo : r.mode === 'later' ? 'not billed' : r.mode) + '</div></td>' +
+          '<td class="mono"><b>' + esc(r.labNo) + '</b>' + (r.priority !== 'routine' ? ' ' + chip(r.priority, r.priority.toUpperCase()) : '') + '<div class="small muted">' + esc(r.billNo ? 'bill ' + r.billNo : r.mode === 'later' ? 'not billed' : r.mode === 'nobill' ? 'no bill' : r.mode) + '</div></td>' +
           '<td class="hide-s mono small">' + esc(r.hn) + '</td><td class="small">' + esc(L.bs(r.date)) + '<div class="muted">' + esc(r.date) + ' · ' + esc(L.clock(r.at)) + '</div></td>' +
           '<td><b>' + esc(r.patient) + '</b>' + (r.client ? '<div class="small muted">' + esc(r.client) + '</div>' : '') + '</td><td>' + esc(r.ageSex) + '</td><td class="hide-s small">' + esc(r.ref) + '</td>' +
           '<td class="small l10-tests">' + testsCell(r) + '</td><td>' + chip(TABCLS[r.tab] || r.tab, TABLABEL[r.tab] || r.tab) + (r.tab === 'partial' || r.tab === 'pending' ? ' <span class="small muted">' + r.done + '/' + r.total + '</span>' : '') + (ap ? '<div>' + chip(r.approval === 'waiting' ? 'resulted' : 'urgent', ap) + '</div>' : '') + '</td>' +
