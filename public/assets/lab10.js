@@ -10,6 +10,9 @@
                    client / agent, referred by, today or dates, search; per row view, pen (Quick Report), print (with the
                    print design) and More (report PDF, sample label, WhatsApp / email / SMS, cancel); bulk print and send.
      Special Report narrative and culture reports (histopathology, cytology, culture), waiting and recently approved.
+   Bills still made in MediMaster (copied by the lab PC sync, lib/lis-mm.js) are listed and counted with ours, with a small
+   "MediMaster" chip: View opens the copied report (#mm/<id>, lab5.js), Print its PDF on the print design; they are read
+   only here (results are typed in MediMaster). The list says up to when MediMaster's bills were copied.
    No inline scripts or handlers (CSP script-src 'self'); every action is a data-a attribute. */
 (function () {
   'use strict';
@@ -130,6 +133,12 @@
   }
   function vbars(d, l) { return L.charts ? L.charts.vbars(d, l) : simpleBars(d, l); }
   function hbars(d, l) { return L.charts ? L.charts.hbars(d, l) : simpleBars(d, l); }
+  // bills made in MediMaster: the chip on their rows, and up to when they were copied
+  function mmChip() { return '<span class="chip l10-mm" title="Made in MediMaster, copied here by the lab PC sync (read only)">MediMaster</span>'; }
+  function mmLine(at, n) {
+    if (at === null || at === undefined) return '';
+    return '<p class="small muted l10-mmline">' + (at ? 'MediMaster bills copied up to ' + esc(L.when(at)) : 'No bills copied from MediMaster yet') + (n ? ' · ' + esc(n) + ' of these bills are from MediMaster' : '') + '.</p>';
+  }
   V.dash = function (parts) {
     if (parts && parts[0] && PERIODS.some(function (p) { return p[0] === parts[0]; })) DS.period = parts[0];
     if (!DS.d) L.loading();
@@ -144,14 +153,14 @@
     var grpBars = (groups.length ? groups : d.depts).slice(0, 10).map(function (g) { return { label: g.name, v: g.count, title: g.name + ': ' + g.count + ' tests (' + g.share + '%)' }; });
     L.app('<div class="row" style="justify-content:space-between"><h1 style="margin:0">Lab Dashboard <span class="small muted">' + esc(range) + ' BS</span></h1>' +
       '<div class="row l10-dbtn">' + (navShown('quick') ? '<button class="btn sm" type="button" data-go="quick">Quick Report <span class="kbd">Ctrl+.</span></button>' : '') + (navShown('order') ? '<button class="btn sm ghost" type="button" data-go="order">New order</button>' : '') + '</div></div>' +
-      tabsHtml(PERIODS, d.period, 'data-l10-period') +
+      tabsHtml(PERIODS, d.period, 'data-l10-period') + mmLine(d.mmSync, c.fromMediMaster) +
       '<div class="kpis">' + k(c.registered, 'bills registered', 'all') + k(c.pending, 'pending', 'pending', c.pending ? 'over' : '') + k(c.partial || 0, 'partly done', 'partial') + k(c.completed || 0, 'completed, not printed', 'completed') + k(c.dispatched || 0, 'printed / sent', 'dispatched') +
       '<div class="kpi"><b>' + esc(c.testsDone + ' / ' + c.tests) + '</b><span>tests approved</span></div><div class="kpi"><b>' + esc(c.abnormal) + '</b><span>tests with an abnormal result</span></div></div>' +
       '<div class="split"><div class="card"><h2>Test trend <span class="small muted">' + (d.trendKind === 'months' ? 'by BS month' : d.trendKind === 'week' ? 'last 7 days, by day' : 'by day') + '</span></h2>' + (trend.length ? vbars(trend, 'Tests by ' + (d.trendKind === 'months' ? 'month' : 'day')) : '<p class="muted">No tests.</p>') + '</div>' +
       '<div class="card"><h2>' + (groups.length ? 'Tests by test group' : 'Tests by department') + '</h2>' + (grpBars.length ? hbars(grpBars, 'Tests by group') : '<p class="muted">No tests.</p>') +
       (!groups.length && grpBars.length ? '<p class="small muted">Tests have no test group yet. The lab admin sets them in Setup → Test Setup.</p>' : '') + '</div></div>' +
       '<div class="split"><div class="card"><h2>Recent samples</h2>' + table(['Sample', 'Patient', 'Tube', 'Status', 'Time'], d.recentSamples.map(function (s) { return '<tr data-go="ord/' + esc(s.orderId) + '" class="l9-link"><td class="mono">' + esc(s.id) + '</td><td>' + esc(s.patient) + '</td><td class="small">' + L.tube(s.specimen) + esc(s.specimen) + '</td><td>' + chip(s.status) + '</td><td class="small">' + esc(L.when(s.at)) + '</td></tr>'; })) + '</div>' +
-      '<div class="card"><h2>Pending tests <span class="l9-n">' + esc(d.pendingTotal) + '</span></h2>' + table(['Lab no.', 'Patient', 'Test', 'Status'], d.pending.map(function (p) { return '<tr data-go="' + (navShown('quick') ? 'quick/' : 'ord/') + esc(p.orderId) + '" class="l9-link"><td class="mono">' + esc(p.labNo) + (p.priority !== 'routine' ? ' ' + chip(p.priority, p.priority.toUpperCase()) : '') + '</td><td>' + esc(p.patient) + '</td><td>' + esc(p.code) + (p.hold ? ' ' + chip('urgent', 'on hold') : '') + '</td><td>' + chip(p.status) + '</td></tr>'; })) +
+      '<div class="card"><h2>Pending tests <span class="l9-n">' + esc(d.pendingTotal) + '</span></h2>' + table(['Lab no.', 'Patient', 'Test', 'Status'], d.pending.map(function (p) { return '<tr data-go="' + esc(p.go || (navShown('quick') ? 'quick/' : 'ord/') + p.orderId) + '" class="l9-link"><td class="mono">' + esc(p.labNo) + (p.source === 'mm' ? ' ' + mmChip() : '') + (p.priority !== 'routine' ? ' ' + chip(p.priority, p.priority.toUpperCase()) : '') + '</td><td>' + esc(p.patient) + '</td><td>' + esc(p.code) + (p.hold ? ' ' + chip('urgent', 'on hold') : '') + '</td><td>' + chip(p.status) + '</td></tr>'; })) +
       (d.pendingTotal > d.pending.length ? '<p class="small"><a href="#inv" data-l10-kpi="pending">See all pending bills →</a></p>' : '') + '</div></div>' +
       (d.topTests.length ? '<div class="card"><h2>Top tests</h2>' + hbars(d.topTests.map(function (t) { return { label: t.name, v: t.count }; }), 'Top tests') + '</div>' : ''));
   }
@@ -222,9 +231,17 @@
   function drawRows() {
     var d = IV.d, box = $('#l10list'); if (!box || !d) return;
     var quick = navShown('quick'), can = d.can;
-    if (!d.rows.length) { box.innerHTML = '<div class="card"><p class="muted">' + (IV.q ? 'No bill matches “' + esc(IV.q) + '”.' : 'No bills here for these dates.') + '</p>' + (IV.range !== 'all' && !IV.q ? '<button class="btn sm ghost" type="button" data-a="l10-range" data-r="all">Look in all dates</button>' : '') + '</div>'; return; }
+    var syncLine = mmLine(d.mmSync, 0);
+    if (!d.rows.length) {
+      // honest: when the last copy from MediMaster is older than the end of these dates, newer MediMaster bills are not here yet
+      var stale = d.mmSync !== null && d.mmSync !== undefined && (!d.mmSync || L.npDay(d.mmSync) < (IV.range === 'all' ? today() : IV.to));
+      box.innerHTML = '<div class="card"><p class="muted">' + (IV.q ? 'No bill matches “' + esc(IV.q) + '”.' : 'No bills here for these dates.') + '</p>' +
+        (stale ? '<p class="small">' + (d.mmSync ? 'Last copy from MediMaster: ' + esc(L.when(d.mmSync)) + '. Bills made in MediMaster after that show up after the next sync.' : 'Nothing has been copied from MediMaster yet. The lab admin sets up the sync in Old reports.') + '</p>' : '') +
+        (IV.range !== 'all' && !IV.q ? '<button class="btn sm ghost" type="button" data-a="l10-range" data-r="all">Look in all dates</button>' : '') + '</div>' + syncLine; return;
+    }
     box.innerHTML = '<div class="card tw"><table class="t l10-inv"><thead><tr><th><input type="checkbox" data-c="l10-all" aria-label="Select all"></th><th>Sn</th><th>Lab / bill no.</th><th class="hide-s">Patient id</th><th>Date (BS)</th><th>Patient</th><th>Age/Sex</th><th class="hide-s">Referred by</th><th>Tests</th><th>Status</th><th class="l10-act">Actions</th></tr></thead><tbody>' +
       d.rows.map(function (r, n) {
+        if (r.source === 'mm') return mmRowHtml(r, n) + (IV.more === r.id ? mmMoreRow(r) : '');
         var done = r.done > 0, ap = APLABEL[r.approval];
         var row = '<tr data-l10row="' + esc(r.id) + '" class="' + (r.tab === 'cancelled' ? 'dim' : '') + '"><td><input type="checkbox" data-c="l10-sel" value="' + esc(r.id) + '"' + (done ? '' : ' disabled title="Nothing approved yet"') + ' aria-label="Select ' + esc(r.labNo) + '"></td><td>' + (n + 1) + '</td>' +
           '<td class="mono"><b>' + esc(r.labNo) + '</b>' + (r.priority !== 'routine' ? ' ' + chip(r.priority, r.priority.toUpperCase()) : '') + '<div class="small muted">' + esc(r.billNo ? 'bill ' + r.billNo : r.mode === 'later' ? 'not billed' : r.mode === 'nobill' ? 'no bill' : r.mode) + '</div></td>' +
@@ -238,7 +255,27 @@
           '<button class="btn sm ghost l10-ic" type="button" data-a="l10-more" data-id="' + esc(r.id) + '" aria-expanded="' + (IV.more === r.id) + '">More ▾</button></span></td></tr>';
         return row + (IV.more === r.id ? moreRow(r, can) : '');
       }).join('') + '</tbody></table>' + (d.total > d.rows.length ? '<p class="small muted">The newest ' + d.rows.length + ' of ' + d.total + ' are shown. Narrow the dates or search.</p>' : '') +
-      '<p class="small muted">Tests: <span class="l10-t done"><span>green</span></span> approved · <span class="l10-t wait"><span>blue</span></span> waiting for approval · <span class="l10-t open"><span>grey</span></span> not entered · <span class="l10-t held"><span>amber</span></span> on hold. Red letters: an abnormal result.</p></div>';
+      '<p class="small muted">Tests: <span class="l10-t done"><span>green</span></span> approved · <span class="l10-t wait"><span>blue</span></span> waiting for approval · <span class="l10-t open"><span>grey</span></span> not entered · <span class="l10-t held"><span>amber</span></span> on hold. Red letters: an abnormal result.</p></div>' + syncLine;
+  }
+  // a bill made in MediMaster: read only here (results are typed in MediMaster)
+  function mmRowHtml(r, n) {
+    var done = r.done > 0, ap = APLABEL[r.approval];
+    return '<tr data-l10row="' + esc(r.id) + '" class="l10-mmrow' + (r.tab === 'cancelled' ? ' dim' : '') + '"><td><input type="checkbox" data-c="l10-sel" value="' + esc(r.id) + '"' + (done ? '' : ' disabled title="Not approved in MediMaster yet"') + ' aria-label="Select ' + esc(r.labNo || r.billNo) + '"></td><td>' + (n + 1) + '</td>' +
+      '<td class="mono"><b>' + esc(r.labNo || '—') + '</b> ' + mmChip() + '<div class="small muted">' + esc(r.billNo ? 'bill ' + r.billNo : '') + '</div></td>' +
+      '<td class="hide-s mono small">' + esc(r.hn) + '</td><td class="small">' + esc(r.date ? L.bs(r.date) : r.bs || '—') + '<div class="muted">' + esc(r.date || 'no date') + (r.at ? ' · ' + esc(L.clock(r.at)) : '') + '</div></td>' +
+      '<td><b>' + esc(r.patient) + '</b>' + (r.client ? '<div class="small muted">' + esc(r.client) + '</div>' : '') + '</td><td>' + esc(r.ageSex) + '</td><td class="hide-s small">' + esc(r.ref) + '</td>' +
+      '<td class="small l10-tests">' + testsCell(r) + '</td><td>' + chip(TABCLS[r.tab] || r.tab, TABLABEL[r.tab] || r.tab) + (ap ? '<div>' + chip(r.approval === 'waiting' ? 'resulted' : 'urgent', ap) + '</div>' : '') + '</td>' +
+      '<td class="l10-act"><span class="row l10-acts">' +
+      '<button class="btn sm ghost l10-ic" type="button" data-go="mm/' + esc(r.id) + '" title="Open the report copied from MediMaster" aria-label="View ' + esc(r.labNo || r.billNo) + '">View</button>' +
+      (done ? '<button class="btn sm blue l10-ic" type="button" data-a="l10-mmprint" data-id="' + esc(r.id) + '" title="Print the report with the chosen print design">Print</button>' : '') +
+      '<button class="btn sm ghost l10-ic" type="button" data-a="l10-more" data-id="' + esc(r.id) + '" aria-expanded="' + (IV.more === r.id) + '">More ▾</button></span></td></tr>';
+  }
+  function mmMoreRow(r) {
+    return '<tr class="l10-morerow"><td colspan="11"><div class="row l10-menu" role="group" aria-label="More for ' + esc(r.labNo || r.billNo) + '">' +
+      '<button class="btn sm ghost" type="button" data-a="l10-mmview" data-id="' + esc(r.id) + '">View report (PDF, letterhead)</button>' +
+      '<button class="btn sm ghost" type="button" data-go="mm/' + esc(r.id) + '">Open the copied report</button>' +
+      '<span class="small muted">Made in MediMaster: results, approval, sending and cancelling are done there; this copy updates at the next sync.</span>' +
+      '</div></td></tr>';
   }
   function moreRow(r, can) {
     var done = r.done > 0, b = function (a, l, extra) { return '<button class="btn sm ghost" type="button" data-a="' + a + '" data-id="' + esc(r.id) + '"' + (extra || '') + '>' + esc(l) + '</button>'; };
@@ -274,6 +311,9 @@
   // viewing has the hospital letterhead; only Print uses the print design (the pre-printed pad)
   A['l10-view'] = function (el) { L.openPdf(pdfUrl(el.getAttribute('data-id'))); };
   A['l10-draft'] = function (el) { L.openPdf(pdfUrl(el.getAttribute('data-id')) + '?draft=1'); };
+  function mmPdfUrl(id) { return '/api/l/mm/reports/' + encodeURIComponent(id) + '/pdf'; }
+  A['l10-mmprint'] = function (el) { L.openPdf(withDesign(mmPdfUrl(el.getAttribute('data-id')))); };
+  A['l10-mmview'] = function (el) { L.openPdf(mmPdfUrl(el.getAttribute('data-id'))); };
   A['l10-label'] = function (el) { L.openPdf('/api/l/orders/' + encodeURIComponent(el.getAttribute('data-id')) + '/labels?size=50x25'); };
   function rowOf(id) { return (IV.d.rows || []).filter(function (r) { return r.id === id; })[0] || {}; }
   function send(id, body, what) {
@@ -299,13 +339,22 @@
       .catch(function (e) { if (!e.login) say({ kind: 'err', text: 'Not cancelled: ' + e.message }); });
   };
   function picked() { return $$('[data-c=l10-sel]').filter(function (x) { return x.checked; }).map(function (x) { return x.value; }); }
-  A['l10-bprint'] = function () { var ids = picked(); if (!ids.length) return say({ kind: 'warn', text: 'Tick the bills to print first (only bills with an approved test can be ticked).' }); L.openPdf(withDesign('/api/l/print?ids=' + ids.join(','))); };
+  function isMm(id) { return rowOf(id).source === 'mm'; }
+  // ours print together (one PDF); MediMaster bills open one PDF each (allow pop-ups if the browser asks)
+  A['l10-bprint'] = function () {
+    var ids = picked(); if (!ids.length) return say({ kind: 'warn', text: 'Tick the bills to print first (only bills with an approved test can be ticked).' });
+    var mm = ids.filter(isMm), ours = ids.filter(function (id) { return !isMm(id); });
+    if (ours.length) L.openPdf(withDesign('/api/l/print?ids=' + ours.join(',')));
+    mm.forEach(function (id) { L.openPdf(withDesign(mmPdfUrl(id))); });
+    if (mm.length) say({ kind: 'ok', text: (ours.length ? 'Our bills open as one PDF; ' : '') + mm.length + ' MediMaster bill' + (mm.length > 1 ? 's open one PDF each' : ' opens as its own PDF') + '. If only one tab opened, allow pop-ups for this site.' });
+  };
   A['l10-bsend'] = function (el) {
-    var ids = picked(); if (!ids.length) return say({ kind: 'warn', text: 'Tick the bills to send first.' });
+    var all = picked(), ids = all.filter(function (id) { return !isMm(id); }), skipped = all.length - ids.length;
+    if (!ids.length) return say({ kind: 'warn', text: skipped ? 'MediMaster bills are sent from MediMaster; tick one of our bills to send here.' : 'Tick the bills to send first.' });
     el.disabled = true;
     api('POST', '/api/l/send/bulk', { ids: ids, channels: ['account', 'whatsapp'] }).then(function (j) {
       el.disabled = false;
-      say({ kind: 'ok', text: 'Put on the patients’ accounts: ' + j.sent.length + '. Tap each WhatsApp button to send:', links: j.sent.map(function (s) { var w = s.results.filter(function (x) { return x.waUrl; })[0]; return w ? { url: w.waUrl, text: s.labNo + ' · ' + s.name } : null; }).filter(Boolean) });
+      say({ kind: 'ok', text: 'Put on the patients’ accounts: ' + j.sent.length + '.' + (skipped ? ' ' + skipped + ' MediMaster bill' + (skipped > 1 ? 's were' : ' was') + ' left out (send those from MediMaster).' : '') + ' Tap each WhatsApp button to send:', links: j.sent.map(function (s) { var w = s.results.filter(function (x) { return x.waUrl; })[0]; return w ? { url: w.waUrl, text: s.labNo + ' · ' + s.name } : null; }).filter(Boolean) });
       loadInv();
     }).catch(function (e) { el.disabled = false; if (!e.login) say({ kind: 'err', text: e.message }); });
   };

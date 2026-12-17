@@ -199,6 +199,7 @@ table.l10-inv td.l10-act,table.l10-inv th.l10-act{white-space:nowrap}
 .l10-t{display:inline-block;border-radius:5px;padding:0 4px;margin:1px 0;background:#eef1f6;color:#44526a}
 .l10-t.done{background:#e3f4ea;color:#17603a}.l10-t.wait{background:#efe7fb;color:#5a2a9c}.l10-t.held{background:#fff1d6;color:#7a4500}
 .l10-t .flag.H,.l10-t .flag.HH{color:#b42318;background:none;padding:0}
+.chip.l10-mm{background:#fff4e5;color:#8a4b00;border:1px solid #f1d2a6;font-size:11px;padding:0 5px;vertical-align:middle}.l10-mmline{margin:6px 0}
 tr.l10-morerow td{background:#f4f7fb;border-top:0}
 .l10-menu{gap:6px;flex-wrap:wrap}
 @media(max-width:700px){table.l10-inv .hide-s{display:none}.l10-acts{flex-wrap:wrap}.l10-tests{max-width:150px}}
