@@ -158,6 +158,7 @@
     if ((staff && ['doctor', 'pharmacy', 'management'].indexOf(role) >= 0) || all) tabs.push(['requests', 'chat', t('Requests', 'अनुरोध')]);
     if (all) tabs.push(['send', 'send', t('Send message / notice', 'सन्देश पठाउनुहोस्')]);
     if (a.roles.indexOf('director') >= 0) tabs.push(['approvals', 'shield', t('Approvals', 'स्वीकृति')], ['people', 'users', t('People & access', 'व्यक्ति तथा पहुँच')]);
+    if (all) tabs.push(['website', 'globe', t('Website editor', 'वेबसाइट सम्पादन')]); // the old admin panel, opened with this sign-in
     tabs.push(['account', 'user', t('Settings', 'सेटिङ')]);
     if (N.portalTabs) tabs = N.portalTabs(a, tabs) || tabs;
     var NF = window.NikoFeatures; // Phase 7: tabs of switched-off features are not shown (the server refuses them too)
@@ -169,6 +170,8 @@
     if (P.me.needsProfile) { setTimeout(function () { location.hash = '#/account'; }, 0); return ''; }
     if (P.me.needsSetup) { setTimeout(function () { location.hash = '#/setup'; }, 0); return ''; } // doctors fill in their details first
     var a = P.me, tabs = tabsFor(a);
+    P.host = null;
+    if (N.dash && N.dash.use(a)) return N.dash.page(a, tabs); // staff: the grouped dashboard (dash.js); patients keep this one
     if (tab && !tabs.some(function (x) { return x[0] === tab; })) tab = '';
     P.tab = tab || '';
     var role = a.type === 'staff' ? roleName(a.staffRole) : t('Patient', 'बिरामी');
@@ -181,7 +184,7 @@
       '<p class="muted">' + esc(T('loading')) + '</p></div></div></section>';
   };
   N.afterRender.push(function (r) {
-    if (r.page === 'dashboard' && P.me && !P.me.needsProfile) loadTab(P.tab);
+    if (r.page === 'dashboard' && P.me && !P.me.needsProfile) { if (N.dash && $('#dnav')) N.dash.after(); else loadTab(P.tab); }
     if (r.page === 'consult') consultInit();
     if (r.page === 'room') roomInit(r.id, r.q);
     if (r.page !== 'room' && P.room) roomLeave();
@@ -196,6 +199,7 @@
   var TABS = {};
 
   TABS.overview = function () {
+    if (N.dash && N.dash.use(P.me)) return N.dash.home(); // staff: the dashboard home (dash.js)
     Promise.all([api('GET', 'api/p/overview'), api('GET', 'api/p/notes')]).then(function (r) {
       if (P.tab) return; // another tab was opened meanwhile (e.g. drawn again once the last dashboard script loaded)
       var o = r[0], a = P.me, k = [];
@@ -1175,7 +1179,15 @@
     }
   });
 
-  N.portal = { P: P, api: api, TABS: TABS, D: D, reload: reload, toast: toast, head: head, section: section, t: t, opt: opt, status: status, fmt: fmt, when: when, fail: fail, needLogin: needLogin, fetchMe: fetchMe, msgBox: msgBox, roleName: roleName, refreshChrome: refreshChrome };
+  // The website editor (admin.html) inside the dashboard: the Director / owner open it with this same sign-in.
+  TABS.website = function () {
+    var sec = [['hospital', t('Hospital details', 'अस्पतालको विवरण')], ['doctors', t('Doctors', 'डाक्टर')], ['notices', t('Notices & vacancies', 'सूचना')], ['slides', t('Slideshow', 'स्लाइड')], ['articles', t('Articles', 'लेख')], ['gallery', t('Gallery', 'ग्यालेरी')], ['bookings', t('Appointments', 'बुकिङ')], ['feedback', t('Feedback', 'प्रतिक्रिया')], ['questions', t('Questions', 'प्रश्न')]];
+    D('<div class="card"><h2 style="font-size:1.3rem;margin-top:0">' + esc(t('Edit the website', 'वेबसाइट सम्पादन')) + '</h2><p class="muted">' + esc(t('Pages, doctors, notices, photos and every text of the website, with a live preview before you save. Appointments, feedback and questions from the website are there too. You are signed in already — no second password.', 'वेबसाइटका पेज, डाक्टर, सूचना, फोटो र सबै पाठ; सेभ गर्नुअघि हेर्न मिल्छ । फेरि पासवर्ड चाहिँदैन ।')) + '</p>' +
+      '<p><a class="btn" href="admin.html">' + icon('globe') + esc(t('Open the website editor', 'वेबसाइट सम्पादक खोल्नुहोस्')) + '</a></p>' +
+      '<div class="drows">' + sec.map(function (x) { return '<a class="drow" href="admin.html#' + x[0] + '"><span><b>' + esc(x[1]) + '</b></span><span class="chev" aria-hidden="true">›</span></a>'; }).join('') + '</div></div>');
+  };
+
+  N.portal = { P: P, api: api, TABS: TABS, D: D, tabsFor: tabsFor, loadTab: loadTab, SETTINGS: {}, reload: reload, toast: toast, head: head, section: section, t: t, opt: opt, status: status, fmt: fmt, when: when, fail: fail, needLogin: needLogin, fetchMe: fetchMe, msgBox: msgBox, roleName: roleName, refreshChrome: refreshChrome };
   (N.portalReady || []).forEach(function (f) { f(); });
   fetchMe().then(function () { return N.afterMe ? N.afterMe() : null; }).then(function () { var r = N.parseHash(); if (C() && ['dashboard', 'account', 'consult', 'lab', 'login', 'room', 'refill', 'second-opinion', 'packages', 'setup', 'check', 'doctor', 'doctors'].indexOf(r.page) >= 0) N.renderPage(false); });
 }());

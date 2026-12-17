@@ -244,12 +244,29 @@ function cookie(req, name) {
 }
 function auth(req, res, next) {
   const s = sessions.get(cookie(req, 'niko_sid'));
-  if (!s || s.expires < Date.now()) return res.status(401).json({ error: 'Please log in' });
+  if (!s || s.expires < Date.now()) return accountAuth(req, res, next);
   // Simple CSRF protection: state-changing admin requests must carry the header set by admin.js
   if (req.method !== 'GET' && req.get('X-Requested-With') !== 'niko-admin') return res.status(403).json({ error: 'Bad request origin' });
   s.expires = Date.now() + SESSION_HOURS * 3600e3;
   req.user = s.user;
   next();
+}
+// The Director or owner, signed in on the website (dashboard → Website), opens the same editor without a second login.
+// Same CSRF rule as the dashboard (accounts.need): a state-changing request must carry our pages' X-Requested-With
+// header (admin.js sends "niko-admin", the dashboard "niko-app"). Anyone else gets the usual 401 and the login form.
+// req.user is the person's name and email, so saved content shows who changed it (meta.updatedBy).
+function accountAuth(req, res, next) {
+  const a = accounts.current(req);
+  if (!a || !accounts.seesAll(a)) return res.status(401).json({ error: 'Please log in' });
+  if (req.method !== 'GET' && !['niko-admin', 'niko-app'].includes(req.get('X-Requested-With'))) return res.status(403).json({ error: 'Bad request origin' });
+  if (accounts.mustChangeRefused(req, res, a)) return;
+  req.user = `${accounts.displayName(a)} (${a.email})`;
+  req.adminAcct = a;
+  next();
+}
+// Admin logins, the admin password and website accounts / Director roles stay with the username login only.
+function authUser(req, res, next) {
+  auth(req, res, () => (req.adminAcct ? res.status(403).json({ error: 'Only the admin login (username and password) can do this.' }) : next()));
 }
 const loginLimiter = rateLimit({ windowMs: 15 * 60e3, limit: 8, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many attempts. Try again in 15 minutes.' } });
 const publicLimiter = rateLimit({ windowMs: 60 * 60e3, limit: 30, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please call us instead.' } });
@@ -268,8 +285,8 @@ app.post('/api/logout', (req, res) => {
   res.setHeader('Set-Cookie', 'niko_sid=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');
   res.json({ ok: true });
 });
-app.get('/api/me', auth, (req, res) => res.json({ user: req.user, channels: notify.configured() }));
-app.post('/api/admin/password', auth, (req, res) => {
+app.get('/api/me', auth, (req, res) => res.json({ user: req.user, channels: notify.configured(), via: req.adminAcct ? 'account' : 'admin', name: req.adminAcct ? accounts.displayName(req.adminAcct) : undefined }));
+app.post('/api/admin/password', authUser, (req, res) => {
   const { current, next } = req.body || {};
   const u = users[req.user];
   if (!bcrypt.compareSync(String(current || ''), u.hash)) return res.status(400).json({ error: 'Current password is wrong' });
@@ -278,8 +295,8 @@ app.post('/api/admin/password', auth, (req, res) => {
   store.write('users', users);
   res.json({ ok: true });
 });
-app.get('/api/admin/users', auth, (req, res) => res.json(Object.keys(users).map((name) => ({ name, role: users[name].role }))));
-app.post('/api/admin/users', auth, (req, res) => {
+app.get('/api/admin/users', authUser, (req, res) => res.json(Object.keys(users).map((name) => ({ name, role: users[name].role }))));
+app.post('/api/admin/users', authUser, (req, res) => {
   const { name, password } = req.body || {};
   if (!/^[\w.@-]{3,40}$/.test(name || '')) return res.status(400).json({ error: 'Username: 3–40 letters/numbers' });
   if (String(password || '').length < 10) return res.status(400).json({ error: 'Password must be at least 10 characters' });
@@ -287,7 +304,7 @@ app.post('/api/admin/users', auth, (req, res) => {
   store.write('users', users);
   res.json({ ok: true });
 });
-app.delete('/api/admin/users/:name', auth, (req, res) => {
+app.delete('/api/admin/users/:name', authUser, (req, res) => {
   if (req.params.name === req.user) return res.status(400).json({ error: 'You cannot delete yourself' });
   delete users[req.params.name];
   store.write('users', users);
@@ -544,7 +561,7 @@ function saveContent(next, by) {
   store.write('content', content);
 }
 const ctx = {
-  prod: PROD, uploadDir: UPLOAD_DIR, privateDir: PRIVATE_DIR, opdDir: OPD_DIR, schedule, adminAuth: auth,
+  prod: PROD, uploadDir: UPLOAD_DIR, privateDir: PRIVATE_DIR, opdDir: OPD_DIR, schedule, adminAuth: auth, adminAuthUser: authUser,
   content: () => content, saveContent, doctors: allDoctors, mailer, saveBookings: () => store.write('bookings', bookings), siteUrl: () => SITE_URL,
   today: () => schedule.todayInNepal(), bookings: () => bookings,
   updateBooking(code, doctorId, change) {

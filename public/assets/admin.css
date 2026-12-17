@@ -46,6 +46,27 @@ input[type=color]{width:46px;padding:2px;height:40px}
 .side button:hover{background:#eef3fa}
 .side button[aria-current=true]{background:var(--p);color:#fff}
 .side .count{margin-left:auto;background:var(--red);color:#fff;border-radius:999px;font-size:.72rem;padding:1px 7px}
+/* grouped side list and the admin home (tiles), like the hospital dashboard */
+.side .homeb{font-weight:700;margin-bottom:4px}
+.side details.grp{border-top:1px solid var(--line)}
+.side details.grp>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:9px 10px;cursor:pointer;font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border-radius:8px}
+.side details.grp>summary::-webkit-details-marker{display:none}
+.side details.grp>summary::after{content:"›";margin-left:auto;font-size:1rem;transition:transform .15s;color:#8b98ad}
+.side details.grp[open]>summary::after{transform:rotate(90deg)}
+.side details.grp>summary .count{margin-left:auto}
+.side details.grp>summary .count+*{margin-left:0}
+.side details.grp>summary:hover{background:#eef3fa}
+.side details.grp button{padding-left:16px}
+.top .back{font-weight:700}
+.top .who{opacity:.9;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;max-width:980px}
+.tile{display:grid;gap:4px;align-content:start;text-align:left;border:1px solid var(--line);background:#fff;border-radius:14px;padding:16px;cursor:pointer;min-height:118px;box-shadow:0 1px 2px rgba(20,33,58,.05)}
+.tile:hover,.tile:focus-visible{border-color:var(--p);box-shadow:0 6px 16px rgba(31,72,124,.12)}
+.tile strong{display:flex;align-items:center;gap:8px;font-size:1.02rem;color:var(--pd)}
+.tile span{color:var(--muted);font-size:.86rem;line-height:1.4}
+.tile small{color:#6c7a91;font-size:.76rem;margin-top:auto}
+.tile .count{background:var(--red);color:#fff;border-radius:999px;font-size:.72rem;padding:1px 7px;font-weight:700}
+@media (prefers-reduced-motion:reduce){.side details.grp>summary::after{transition:none}}
 .editor{overflow:auto;padding:16px 20px 80px}
 .editor h2{margin:0 0 4px;color:var(--pd)}
 .editor .intro{color:var(--muted);margin:0 0 16px;max-width:760px}
@@ -122,9 +143,11 @@ th{background:#eef3fa;position:sticky;top:0}
   .body{grid-template-columns:1fr;grid-template-rows:auto 1fr;min-height:0}
   .top{gap:6px}
   .top .status{display:none}
-  .side{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:6px;gap:4px}
+  .side{display:block;max-height:34vh;overflow:auto;border-right:0;border-bottom:1px solid var(--line);padding:6px}
   .side h4{display:none}
-  .side button{white-space:nowrap;width:auto}
+  .top .who{display:none}
+  .tiles{grid-template-columns:1fr 1fr;gap:8px}
+  .tile{min-height:0;padding:12px}
   .editor{padding:12px}
   .bi{grid-template-columns:1fr}
 }

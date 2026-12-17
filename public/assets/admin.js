@@ -3,7 +3,7 @@
   'use strict';
   var I = window.NIKO_I18N;
   var A = {
-    content: null, saved: '', tab: 'hospital', demo: false, user: '', open: {}, filter: {},
+    content: null, saved: '', tab: '', demo: false, user: '', via: 'admin', open: {}, filter: {}, gopen: null,
     previewDevice: 'phone', previewRoute: '#/', previewReady: false, inbox: { bookings: [], feedback: [], questions: [] }, sheet: null,
   };
 
@@ -107,48 +107,56 @@
     faq: function () { return { q: t('Question?'), a: t(), visible: true }; },
   };
 
+  // Section groups (tiles on the admin home, folding groups in the side list): [title, [sections], one-line text]
   var TABS = [
-    ['Website', [
+    ['Hospital & look', [
       ['hospital', 'Hospital details', '#/contact', 'Name, address, phone numbers and map. These appear in the top bar, footer and contact page.'],
       ['registration', 'Registration numbers', '#/about', 'Registration, PAN and licence numbers.'],
       ['theme', 'Colours & sizes', '#/', 'Brand colours, text size, box sizes, slideshow height and more.'],
       ['home', 'Home page sections', '#/', 'Show, hide, rename and re-order the sections of the home page.'],
       ['slides', 'Slideshow', '#/', 'Pictures at the top of the home page. Add event photos here.'],
       ['stats', 'Numbers strip', '#/', 'The numbers shown under the slideshow.'],
+      ['pillars', 'Why NIKO (reasons)', '#/', 'The 4–5 reasons shown around a photo on the home page.'],
+      ['ui', 'Menu & button text', '#/', 'Change any built-in menu or button text. Leave empty to use the default (shown in grey).'],
+      ['pages', 'Other page text', '#/privacy', ''],
+    ], 'Details, colours, home page, slideshow, menu and page text'],
+    ['About & doctors', [
       ['about', 'About us', '#/about', ''],
       ['director', 'Director’s message', '#/about', ''],
       ['departments', 'Departments', '#/departments', ''],
       ['doctors', 'Doctors', '#/doctors', 'Add a doctor here: the doctor ID is given automatically (next number, never used again). Doctors then sign in and fill in their own details; days off, visit dates, hours and video-from-home hours are in your Dashboard → Doctors & schedules.'],
+      ['accreditations', 'Accreditations', '#/about', ''],
+      ['grievance', 'Grievance officer', '#/grievance', 'Information & Grievance Officer details shown on the complaint page.'],
+    ], 'About us, Director’s message, departments, doctors, awards, grievance officer'],
+    ['Services & booking', [
       ['conditions', 'Conditions we treat', '#/conditions', 'Patient-friendly pages. Write in simple words.'],
       ['facilities', 'Facilities & diagnostics', '#/facilities', ''],
       ['services', 'Services', '#/facilities', ''],
-      ['notices', 'Notices & vacancies', '#/notices', 'Mark a notice “Important” to show it as a popup on the home page.'],
-      ['news', 'News & events', '#/news', ''],
-      ['stories', 'Patient stories', '#/stories', 'Only publish with the patient’s written consent.'],
-      ['testimonials', 'Testimonials', '#/feedback', 'Short patient reviews. Feedback can be published here from the Feedback inbox.'],
-      ['accreditations', 'Accreditations', '#/about', ''],
-      ['faq', 'FAQ', '#/qa', ''],
-      ['social', 'Social media', '#/contact', 'Paste your page links. Facebook and TikTok feeds show on the home and contact pages.'],
+      ['packages', 'Health check-up packages', '#/packages', ''],
+      ['lab', 'Lab tests', '#/lab', 'The list of lab tests and prices patients can book (the hospital’s rate list, Nov 2026).'],
       ['booking', 'Booking settings', '#/book', ''],
-      ['articles', 'Articles (stories, news, health alerts)', '#/articles', 'Success stories, new services, news and your own articles. Choose “Show on the home page”, and set how many in Home page sections → Articles count.'],
-      ['gallery', 'Gallery', '#/gallery', 'Photos of the hospital and events.'],
-      ['pillars', 'Why NIKO (reasons)', '#/', 'The 4–5 reasons shown around a photo on the home page.'],
       ['consult', 'Video consultation', '#/consult', 'Fees and text for video consultation. In Doctors, set each doctor’s degree level (MD/DM) and whether they take video consultations.'],
       ['payments', 'Payment QR codes', '#/consult', 'Upload your Fonepay and eSewa QR codes. Used for video consultation and lab bookings.'],
-      ['lab', 'Lab tests', '#/lab', 'The list of lab tests and prices patients can book (the hospital’s rate list, Nov 2026).'],
-      ['packages', 'Health check-up packages', '#/packages', ''],
-      ['grievance', 'Grievance officer', '#/grievance', 'Information & Grievance Officer details shown on the complaint page.'],
-      ['pages', 'Other page text', '#/privacy', ''],
-      ['ui', 'Menu & button text', '#/', 'Change any built-in menu or button text. Leave empty to use the default (shown in grey).'],
-    ]],
-    ['Inbox', [['bookings', 'Appointments', '#/book'], ['feedback', 'Feedback', '#/feedback'], ['questions', 'Questions', '#/qa'], ['webaccounts', 'Website accounts & Director', null]]],
-    ['Settings', [['integrations', 'Doctor form & Google', '#/doctors'], ['staffMail', 'Staff email', '#/staff-mail'], ['account', 'Account & users', null], ['features', 'Features on / off', null, 'Turn any part of the website and the hospital system on or off. Nothing is deleted: switching a feature on again brings everything back. Backups, the activity log and this screen are always on.'], ['history', 'Undo / history', null]]],
+    ], 'Conditions, facilities, services, packages, lab tests, booking, video consultation, payment QR'],
+    ['News, stories & photos', [
+      ['notices', 'Notices & vacancies', '#/notices', 'Mark a notice “Important” to show it as a popup on the home page.'],
+      ['news', 'News & events', '#/news', ''],
+      ['articles', 'Articles (stories, news, health alerts)', '#/articles', 'Success stories, new services, news and your own articles. Choose “Show on the home page”, and set how many in Home page sections → Articles count.'],
+      ['stories', 'Patient stories', '#/stories', 'Only publish with the patient’s written consent.'],
+      ['gallery', 'Gallery', '#/gallery', 'Photos of the hospital and events.'],
+      ['testimonials', 'Testimonials', '#/feedback', 'Short patient reviews. Feedback can be published here from the Feedback inbox.'],
+      ['faq', 'FAQ', '#/qa', ''],
+      ['social', 'Social media', '#/contact', 'Paste your page links. Facebook and TikTok feeds show on the home and contact pages.'],
+    ], 'Notices, news, articles, stories, gallery, testimonials, FAQ, social media'],
+    ['Inbox', [['bookings', 'Appointments', '#/book'], ['feedback', 'Feedback', '#/feedback'], ['questions', 'Questions', '#/qa'], ['webaccounts', 'Website accounts & Director', null]], 'Appointments, feedback and questions from the website; website accounts'],
+    ['Settings', [['integrations', 'Doctor form & Google', '#/doctors'], ['staffMail', 'Staff email', '#/staff-mail'], ['account', 'Account & users', null], ['features', 'Features on / off', null, 'Turn any part of the website and the hospital system on or off. Nothing is deleted: switching a feature on again brings everything back. Backups, the activity log and this screen are always on.'], ['history', 'Undo / history', null]], 'Doctor form & Google, staff email, logins, features on / off, undo / history'],
   ];
   function tabInfo(k) { var r; TABS.forEach(function (g) { g[1].forEach(function (x) { if (x[0] === k) r = x; }); }); return r; }
 
   // ---------------------------------------------------------------- startup
   function start() {
-    req('GET', 'api/me').then(function (j) { A.user = j.user; A.channels = j.channels; return loadContent(); })
+    // signed in on the website as the Director / owner (dashboard → Website)? Then no login form: the server accepts it
+    req('GET', 'api/me').then(function (j) { A.user = j.user; A.channels = j.channels; A.via = j.via || 'admin'; return loadContent(); })
       .catch(function (e) {
         if (e.status === 401) return loginScreen();
         // only a missing server (opened as a file, or the network failed) means preview mode; any other error is shown as it is
@@ -174,7 +182,9 @@
     var p = A.demo ? Promise.resolve(clone(window.NIKO_DEFAULT || {})) : req('GET', 'api/admin/content');
     return p.then(function (c) {
       if (A.demo) { try { var s = localStorage.getItem('niko_admin_demo'); if (s) c = JSON.parse(s); } catch (e) {} }
-      A.content = normalize(c); A.saved = JSON.stringify(A.content); layout(); loadInbox();
+      A.content = normalize(c); A.saved = JSON.stringify(A.content);
+      var h = decodeURIComponent(location.hash.slice(1)); if (tabInfo(h)) A.tab = h; // admin.html#<section> (dashboard links)
+      layout(); loadInbox();
     });
   }
   function normalize(c) {
@@ -187,12 +197,21 @@
   }
 
   // ----------------------------------------------------------------- layout
+  function groupOf(k) { var r = -1; TABS.forEach(function (g, i) { g[1].forEach(function (x) { if (x[0] === k) r = i; }); }); return r; }
+  function sideNav() {
+    var cg = groupOf(A.tab);
+    return '<button class="homeb" data-a="home"' + (A.tab ? '' : ' aria-current="true"') + '>All sections</button>' + TABS.map(function (g, i) {
+      var open = A.gopen === null ? i === cg : A.gopen[i];
+      return '<details class="grp" data-gi="' + i + '"' + (open ? ' open' : '') + '><summary>' + esc(g[0]) + '<span class="count" id="gcnt-' + i + '" hidden></span></summary>' + g[1].map(function (x) { return '<button data-tab="' + x[0] + '"' + (A.tab === x[0] ? ' aria-current="true"' : '') + '>' + esc(x[1]) + '<span class="count" id="cnt-' + x[0] + '" hidden></span></button>'; }).join('') + '</details>';
+    }).join('');
+  }
   function layout() {
-    $('#app').innerHTML = '<div class="shell"><div class="top"><img src="' + esc(A.content.hospital.logo) + '" alt="" width="32" height="32" style="border-radius:50%;background:#fff"><b>' + esc(L(A.content.hospital.shortName)) + ' — Admin</b>' +
+    var dash = A.via === 'account';
+    $('#app').innerHTML = '<div class="shell"><div class="top">' + (dash ? '<a class="btn ghost sm back" href="./#/dashboard/area/website">‹ Dashboard</a>' : '') + '<img src="' + esc(A.content.hospital.logo) + '" alt="" width="32" height="32" style="border-radius:50%;background:#fff"><b>' + esc(L(A.content.hospital.shortName)) + ' — ' + (dash ? 'Website' : 'Admin') + '</b>' +
       '<span class="status" id="status"></span><span class="sp"></span>' +
       '<button class="btn ghost sm pv-toggle" data-a="pv-toggle">Preview</button><a class="btn ghost sm" href="./" target="_blank" rel="noopener">View website ↗</a>' +
-      '<button class="btn save sm" id="saveBtn" data-a="save">Saved ✓</button><button class="btn ghost sm" data-a="logout">Log out</button></div>' +
-      '<div class="body"><nav class="side" aria-label="Sections">' + TABS.map(function (g) { return '<h4>' + g[0] + '</h4>' + g[1].map(function (x) { return '<button data-tab="' + x[0] + '"' + (A.tab === x[0] ? ' aria-current="true"' : '') + '>' + esc(x[1]) + '<span class="count" id="cnt-' + x[0] + '" hidden></span></button>'; }).join(''); }).join('') + '</nav>' +
+      '<button class="btn save sm" id="saveBtn" data-a="save">Saved ✓</button>' + (dash ? '<span class="who small" title="Signed in on the website">' + esc(A.user) + '</span>' : '<button class="btn ghost sm" data-a="logout">Log out</button>') + '</div>' +
+      '<div class="body"><nav class="side" aria-label="Sections">' + sideNav() + '</nav>' +
       '<section class="editor" id="editor" aria-live="polite"></section>' +
       '<aside class="pv" id="pv" aria-label="Live preview"><div class="bar"><b class="small">Live preview</b><select id="pvRoute" aria-label="Preview page">' +
       [['#/', 'Home'], ['#/about', 'About'], ['#/departments', 'Departments'], ['#/doctors', 'Doctors'], ['#/conditions', 'Conditions'], ['#/facilities', 'Facilities'], ['#/book', 'Booking'], ['#/notices', 'Notices'], ['#/news', 'News'], ['#/stories', 'Stories'], ['#/feedback', 'Feedback'], ['#/qa', 'Q&A'], ['#/contact', 'Contact'], ['#/portal', 'Portal'], ['#/privacy', 'Privacy']]
@@ -242,9 +261,22 @@
   window.addEventListener('resize', fitPreview);
 
   // ------------------------------------------------------------------- tabs
+  // The admin home: one tile per group of sections (like the hospital dashboard's home)
+  function homeView() {
+    var ed = $('#editor');
+    ed.innerHTML = '<h2>' + (A.via === 'account' ? 'Edit the website' : 'Website admin') + '</h2><p class="intro">Choose a part of the website. Every change shows at once in the preview' + (window.innerWidth > 1100 ? ' on the right' : ' (Preview button)') + '; press <b>Save</b> to publish it. <b>Undo / history</b> keeps every earlier version.</p>' +
+      '<div class="tiles">' + TABS.map(function (g, i) {
+        var sum = 0; g[1].forEach(function (x) { sum += (A.counts || {})[x[0]] || 0; });
+        return '<button type="button" class="tile" data-tile="' + i + '"><strong>' + esc(g[0]) + '<span class="count" id="tcnt-' + i + '"' + (sum ? '' : ' hidden') + '>' + sum + '</span></strong><span>' + esc(g[2] || '') + '</span><small>' + g[1].length + ' sections</small></button>';
+      }).join('') + '</div>';
+  }
   function renderTab() {
     var info = tabInfo(A.tab) || ['', ''], ed = $('#editor'), k = A.tab;
-    $$('.side button').forEach(function (b) { b.setAttribute('aria-current', b.getAttribute('data-tab') === k); });
+    $$('.side button[data-tab]').forEach(function (b) { b.setAttribute('aria-current', b.getAttribute('data-tab') === k); });
+    var hb = $('.side .homeb'); if (hb) hb.setAttribute('aria-current', !k);
+    if (k ? location.hash !== '#' + k : !!location.hash) history.replaceState(null, '', k ? '#' + k : location.pathname + location.search);
+    if (!k) { homeView(); ed.scrollTop = 0; return; }
+    var gi = groupOf(k), gd = $('.side details[data-gi="' + gi + '"]'); if (gd && !gd.open) gd.open = true;
     var head = '<h2>' + esc(info[1]) + '</h2>' + (info[3] ? '<p class="intro">' + esc(info[3]) + '</p>' : '');
     if (INBOX[k]) { ed.innerHTML = head + '<div id="inboxBody">Loading…</div>'; INBOX[k](); }
     else if (k === 'ui') ed.innerHTML = head + uiEditor();
@@ -383,6 +415,7 @@
       }).join('') : '<p class="muted">No questions yet.</p>');
     },
     webaccounts: function () {
+      if (A.via === 'account') { $('#inboxBody').innerHTML = dashOnly('Website accounts, approvals and the Director / owner roles are in your dashboard: People & access.', './#/dashboard/people'); return; }
       if (A.demo) { $('#inboxBody').innerHTML = '<p class="muted">Available when running on the server.</p>'; return; }
       Promise.all([req('GET', 'api/admin/accounts'), req('GET', 'api/admin/mail-status')]).then(function (r) {
         var list = r[0], mail = r[1];
@@ -399,6 +432,7 @@
       }).catch(function (e) { $('#inboxBody').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; });
     },
     account: function () {
+      if (A.via === 'account') { $('#inboxBody').innerHTML = dashOnly('You came in with your website sign-in. Admin usernames and the admin password are changed only with the admin login (username and password). Your own password is in your dashboard: Settings.', './#/dashboard/account'); return; }
       if (A.demo) { $('#inboxBody').innerHTML = '<p class="muted">Available when running on the server.</p>'; return; }
       req('GET', 'api/admin/users').then(function (users) {
         $('#inboxBody').innerHTML = '<div class="card"><b>Change my password</b> <span class="muted small">(logged in as ' + esc(A.user) + ')</span><form data-form="pw" style="display:grid;gap:8px;max-width:360px;margin-top:8px"><input type="password" name="current" placeholder="Current password" autocomplete="current-password" required><input type="password" name="next" placeholder="New password (10+ characters)" autocomplete="new-password" required><button class="btn">Change password</button><span class="msg"></span></form></div>' +
@@ -460,7 +494,14 @@
       if (INBOX[A.tab] && $('#inboxBody')) INBOX[A.tab]();
     }).catch(function () {});
   }
-  function count(k, n) { var el = $('#cnt-' + k); if (el) { el.hidden = !n; el.textContent = n; } }
+  function dashOnly(text, href) { return '<div class="banner">' + esc(text) + '</div><p><a class="btn ghost" href="' + esc(href) + '">Open in the dashboard</a></p>'; }
+  function count(k, n) {
+    A.counts = A.counts || {}; A.counts[k] = n;
+    var el = $('#cnt-' + k); if (el) { el.hidden = !n; el.textContent = n; }
+    var gi = groupOf(k), sum = 0; if (gi < 0) return;
+    TABS[gi][1].forEach(function (x) { sum += A.counts[x[0]] || 0; });
+    ['#gcnt-' + gi, '#tcnt-' + gi].forEach(function (s) { var g = $(s); if (g) { g.hidden = !sum; g.textContent = sum; } });
+  }
 
   // ------------------------------------------------------------- uploads
   function resize(file, kind) {
@@ -532,12 +573,14 @@
   }, true);
   document.addEventListener('click', function (e) {
     var tb = e.target.closest('[data-tab]'); if (tb) { A.tab = tb.getAttribute('data-tab'); renderTab(); return; }
+    var tl = e.target.closest('[data-tile]'); if (tl) { A.tab = TABS[+tl.getAttribute('data-tile')][1][0][0]; renderTab(); var cur = $('.side [aria-current=true][data-tab]'); if (cur) cur.focus(); return; }
     var el = e.target.closest('[data-a]'); if (!el) return;
     var a = el.getAttribute('data-a'), p = el.getAttribute('data-p') ? JSON.parse(el.getAttribute('data-p')) : null, i = +el.getAttribute('data-i');
     if (['up', 'down', 'dup', 'del'].indexOf(a) > -1) e.preventDefault();
     var list = p ? get(p) : null;
     switch (a) {
       case 'save': save(); break;
+      case 'home': A.tab = ''; renderTab(); break;
       case 'logout': if (JSON.stringify(A.content) !== A.saved && !confirm('You have unsaved changes. Log out anyway?')) break; (A.demo ? Promise.resolve() : req('POST', 'api/logout')).then(function () { A.saved = JSON.stringify(A.content); location.reload(); }); break;
       case 'pv-toggle': $('#pv').classList.toggle('open'); setTimeout(fitPreview, 30); break;
       case 'dev': A.previewDevice = el.getAttribute('data-d'); $$('[data-a=dev]').forEach(function (b) { b.setAttribute('aria-pressed', b === el); }); fitPreview(); break;

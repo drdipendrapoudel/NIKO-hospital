@@ -65,10 +65,12 @@
   };
 
   // ------------------------------------------------- billing & price list
+  // Money → Settings → Price list (dash.js) draws the price list part of this tab, without its sub-tabs
+  X.SETTINGS.prices = function () { TABS.billing(); };
   TABS.billing = function () {
-    var v = B.view;
+    var v = P.host && P.host.id === 'prices' ? 'prices' : B.view;
     var nav = subnav(v, [['bills', t('Bills', 'बिल')], ['dues', t('Dues', 'बाँकी')], ['summary', t('Summary', 'सारांश')], ['prices', t('Price list', 'मूल्य सूची')]], 'data-p4b');
-    if (v === 'prices') return billPrices(nav);
+    if (v === 'prices') return billPrices(P.host ? '' : nav);
     if (v === 'dues') return api('GET', 'api/b/dues').then(function (list) {
       D(head(t('Billing & price list', 'बिलिङ र मूल्य सूची')) + nav + '<div class="card"><h3>' + esc(t('Money still due', 'बाँकी रकम')) + ' · ' + esc(rs(mins(list.map(function (g) { return g.due; })))) + '</h3>' +
         (list.length ? '<div class="table-wrap"><table><thead><tr><th>' + esc(t('Patient', 'बिरामी')) + '</th><th>' + esc(t('Phone', 'फोन')) + '</th><th>' + esc(t('Bills', 'बिल')) + '</th><th>' + esc(t('Due', 'बाँकी')) + '</th></tr></thead><tbody>' + list.map(function (g) {
