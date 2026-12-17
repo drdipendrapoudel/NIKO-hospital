@@ -4,8 +4,8 @@
                    Setup …). Every entry opens the NIKO screen that does that job; ids and routes are unchanged, so the
                    feature switches (lib/features.js, "#nav [data-go=…]") still hide entries, and a group whose every
                    entry is hidden is hidden too. Screens not named here are kept under "More".
-     Lab Dashboard Today / Yesterday / Week / Month / FY: registered, pending, partial, completed, dispatched; tests by
-                   day (or month), by test group and by department; recent samples; tests still pending (/api/l/x/dash).
+     Lab Dashboard as plain as MediMaster's: bills today / this month / in all, patients, doctors, pending; bills per day
+                   this month with NIKO's net and received; last 10 bills; doctors by bills (/api/l/x/dash).
      Investigation MediMaster's main list (/api/l/inv): tabs All / Pending / Partial / Completed / Dispatched, approval,
                    client / agent, referred by, today or dates, search; per row view, pen (Quick Report), print (with the
                    print design) and More (report PDF, sample label, WhatsApp / email / SMS, cancel); bulk print and send.
@@ -122,9 +122,8 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('navopen')) closeMenu(); });
 
   // ================================================================ Lab Dashboard
-  var DS = { period: 'today', d: null };
-  var PERIODS = [['today', 'Today'], ['yesterday', 'Yesterday'], ['week', 'Week'], ['month', 'Month'], ['fy', 'FY']];
-  function bsd(d) { return d ? L.bs(d) : ''; }
+  // As plain as MediMaster's: six big counts, bills per day this month, the last 10 bills, doctors by bills (/api/l/x/dash).
+  var DS = { d: null };
   function table(head, rows, cls) { return '<div class="tw"><table class="t' + (cls ? ' ' + cls : '') + '"><tr>' + head.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') + '</tr>' + (rows.length ? rows.join('') : '<tr><td colspan="' + head.length + '" class="muted">Nothing to show.</td></tr>') + '</table></div>'; }
   function tabsHtml(list, cur, attr) { return '<div class="tabs2" role="tablist">' + list.map(function (t) { return '<button type="button" role="tab" ' + attr + '="' + esc(t[0]) + '"' + (t[0] === cur ? ' aria-current="page" aria-selected="true"' : ' aria-selected="false"') + '>' + esc(t[1]) + (t[2] != null ? ' <span class="l9-n">' + esc(t[2]) + '</span>' : '') + '</button>'; }).join('') + '</div>'; }
   function simpleBars(data, label) { // when the Analysis part (lab9.js) is not loaded
@@ -132,43 +131,60 @@
     return '<div class="xchart" role="img" aria-label="' + esc(label) + '">' + data.map(function (x) { return '<div title="' + esc(x.title || x.label + ': ' + x.v) + '"><i style="height:' + Math.round((x.v / max) * 100) + '%"></i><span>' + esc(x.label) + '</span></div>'; }).join('') + '</div>';
   }
   function vbars(d, l) { return L.charts ? L.charts.vbars(d, l) : simpleBars(d, l); }
-  function hbars(d, l) { return L.charts ? L.charts.hbars(d, l) : simpleBars(d, l); }
   // bills made in MediMaster: the chip on their rows, and up to when they were copied
   function mmChip() { return '<span class="chip l10-mm" title="Made in MediMaster, copied here by the lab PC sync (read only)">MediMaster</span>'; }
   function mmLine(at, n) {
     if (at === null || at === undefined) return '';
     return '<p class="small muted l10-mmline">' + (at ? 'MediMaster bills copied up to ' + esc(L.when(at)) : 'No bills copied from MediMaster yet') + (n ? ' · ' + esc(n) + ' of these bills are from MediMaster' : '') + '.</p>';
   }
-  V.dash = function (parts) {
-    if (parts && parts[0] && PERIODS.some(function (p) { return p[0] === parts[0]; })) DS.period = parts[0];
+  var ICON = { // simple line icons (inline SVG, no library)
+    today: '<path d="M4 6h16v14H4z"/><path d="M4 10h16M9 3v5M15 3v5"/><circle cx="12" cy="15" r="2"/>',
+    month: '<path d="M4 6h16v14H4z"/><path d="M4 10h16M9 3v5M15 3v5M8 14h2M14 14h2M8 17h2"/>',
+    total: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+    patients: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.8.3 5 2.6 5 5.8"/>',
+    doctors: '<circle cx="12" cy="7" r="3.5"/><path d="M5 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M12 15v3M10.5 16.5h3"/>',
+    pending: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>',
+  };
+  function icon(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true" class="l10-ic2">' + ICON[k] + '</svg>'; }
+  function num(n) { return n == null ? '—' : Number(n).toLocaleString('en-IN'); }
+  V.dash = function () {
     if (!DS.d) L.loading();
-    api('GET', '/api/l/x/dash?period=' + DS.period).then(function (d) { DS.d = d; drawDash(); }).catch(L.fail($('#app')));
+    api('GET', '/api/l/x/dash').then(function (d) { DS.d = d; drawDash(); }).catch(L.fail($('#app')));
   };
   function drawDash() {
-    var d = DS.d, c = d.counts;
-    var range = d.from === d.to ? bsd(d.from) : bsd(d.from) + ' – ' + bsd(d.to);
-    var k = function (n, l, tab, cls) { return '<a class="kpi' + (cls ? ' ' + cls : '') + '" href="#inv" data-l10-kpi="' + esc(tab) + '" style="text-decoration:none;color:inherit"><b>' + esc(n) + '</b><span>' + esc(l) + '</span></a>'; };
-    var trend = d.trend.map(function (x) { return { label: x.label, v: x.tests, title: (x.bs || x.label) + ': ' + x.tests + ' tests' }; });
-    var groups = d.groups.filter(function (g) { return g.name !== '(no group)'; });
-    var grpBars = (groups.length ? groups : d.depts).slice(0, 10).map(function (g) { return { label: g.name, v: g.count, title: g.name + ': ' + g.count + ' tests (' + g.share + '%)' }; });
-    L.app('<div class="row" style="justify-content:space-between"><h1 style="margin:0">Lab Dashboard <span class="small muted">' + esc(range) + ' BS</span></h1>' +
-      '<div class="row l10-dbtn">' + (navShown('quick') ? '<button class="btn sm" type="button" data-go="quick">Quick Report <span class="kbd">Ctrl+.</span></button>' : '') + (navShown('order') ? '<button class="btn sm ghost" type="button" data-go="order">New order</button>' : '') + '</div></div>' +
-      tabsHtml(PERIODS, d.period, 'data-l10-period') + mmLine(d.mmSync, c.fromMediMaster) +
-      '<div class="kpis">' + k(c.registered, 'bills registered', 'all') + k(c.pending, 'pending', 'pending', c.pending ? 'over' : '') + k(c.partial || 0, 'partly done', 'partial') + k(c.completed || 0, 'completed, not printed', 'completed') + k(c.dispatched || 0, 'printed / sent', 'dispatched') +
-      '<div class="kpi"><b>' + esc(c.testsDone + ' / ' + c.tests) + '</b><span>tests approved</span></div><div class="kpi"><b>' + esc(c.abnormal) + '</b><span>tests with an abnormal result</span></div></div>' +
-      '<div class="split"><div class="card"><h2>Test trend <span class="small muted">' + (d.trendKind === 'months' ? 'by BS month' : d.trendKind === 'week' ? 'last 7 days, by day' : 'by day') + '</span></h2>' + (trend.length ? vbars(trend, 'Tests by ' + (d.trendKind === 'months' ? 'month' : 'day')) : '<p class="muted">No tests.</p>') + '</div>' +
-      '<div class="card"><h2>' + (groups.length ? 'Tests by test group' : 'Tests by department') + '</h2>' + (grpBars.length ? hbars(grpBars, 'Tests by group') : '<p class="muted">No tests.</p>') +
-      (!groups.length && grpBars.length ? '<p class="small muted">Tests have no test group yet. The lab admin sets them in Setup → Test Setup.</p>' : '') + '</div></div>' +
-      '<div class="split"><div class="card"><h2>Recent samples</h2>' + table(['Sample', 'Patient', 'Tube', 'Status', 'Time'], d.recentSamples.map(function (s) { return '<tr data-go="ord/' + esc(s.orderId) + '" class="l9-link"><td class="mono">' + esc(s.id) + '</td><td>' + esc(s.patient) + '</td><td class="small">' + L.tube(s.specimen) + esc(s.specimen) + '</td><td>' + chip(s.status) + '</td><td class="small">' + esc(L.when(s.at)) + '</td></tr>'; })) + '</div>' +
-      '<div class="card"><h2>Pending tests <span class="l9-n">' + esc(d.pendingTotal) + '</span></h2>' + table(['Lab no.', 'Patient', 'Test', 'Status'], d.pending.map(function (p) { return '<tr data-go="' + esc(p.go || (navShown('quick') ? 'quick/' : 'ord/') + p.orderId) + '" class="l9-link"><td class="mono">' + esc(p.labNo) + (p.source === 'mm' ? ' ' + mmChip() : '') + (p.priority !== 'routine' ? ' ' + chip(p.priority, p.priority.toUpperCase()) : '') + '</td><td>' + esc(p.patient) + '</td><td>' + esc(p.code) + (p.hold ? ' ' + chip('urgent', 'on hold') : '') + '</td><td>' + chip(p.status) + '</td></tr>'; })) +
-      (d.pendingTotal > d.pending.length ? '<p class="small"><a href="#inv" data-l10-kpi="pending">See all pending bills →</a></p>' : '') + '</div></div>' +
-      (d.topTests.length ? '<div class="card"><h2>Top tests</h2>' + hbars(d.topTests.map(function (t) { return { label: t.name, v: t.count }; }), 'Top tests') + '</div>' : ''));
+    var d = DS.d, c = d.counts, quick = navShown('quick');
+    // a tile: big number, small grey label; those with a tab open the Investigation list on those dates
+    var tile = function (key, n, l, tab, range) {
+      var body = '<span class="l10-tic">' + icon(key) + '</span><span class="l10-tx"><b>' + esc(num(n)) + '</b><span>' + esc(l) + '</span></span>';
+      return tab ? '<a class="l10-tile" href="#inv" data-l10-kpi="' + esc(tab) + '" data-r="' + esc(range) + '">' + body + '</a>' : '<div class="l10-tile">' + body + '</div>';
+    };
+    var bars = d.perDay.map(function (x) { return { label: String(x.day), v: x.bills, title: x.bs + ' BS: ' + (x.future ? 'still to come' : x.bills + ' bill' + (x.bills === 1 ? '' : 's')) }; });
+    var m = d.money, money = function (v) { return v == null ? '—' : L.money(v); };
+    var open = function (x) { return x.src === 'mm' ? 'mm/' + x.id : (quick ? 'quick/' : 'ord/') + x.id; };
+    var list = function (rows) { return rows.length ? '<ol class="l10-list">' + rows.join('') + '</ol>' : '<p class="muted">Nothing yet.</p>'; };
+    L.app('<h1 class="l10-dh">Lab Dashboard <span class="small muted">' + esc(L.bs(d.today)) + ' BS</span></h1>' +
+      '<div class="l10-dash"><div class="l10-main">' +
+      '<div class="card l10-tiles">' +
+      tile('today', c.today, 'Today', 'all', 'today') + tile('month', c.month, 'This month', 'all', 'month') + tile('total', c.total, 'Total bills', 'all', 'all') +
+      tile('patients', c.patients, 'Patients') + tile('doctors', c.doctors, 'Doctors') + tile('pending', c.pending, 'Pending', 'pending', 'all') + '</div>' +
+      '<div class="card"><h2>Bills this month <span class="small muted">' + esc(d.monthName ? d.monthName + ' ' + d.bsMonth.slice(0, 4) : d.bsMonth) + '</span></h2>' +
+      '<div class="l10-billrow"><div class="l10-chart">' + vbars(bars, 'Bills per day this month') + '</div>' +
+      '<div class="l10-money"><div><b>' + esc(money(m.net)) + '</b><span>Net billing</span></div><div><b>' + esc(money(m.received)) + '</b><span>Received</span></div><p class="small muted">NIKO bills only</p></div></div></div>' +
+      '</div><div class="l10-side2">' +
+      '<div class="card"><h2>Last 10 bills</h2>' + list(d.last10.map(function (x) {
+        return '<li><a href="#' + esc(open(x)) + '" data-go="' + esc(open(x)) + '"><span class="l10-nm">' + esc(x.name || '—') + (x.src === 'mm' ? ' ' + mmChip() : '') + '</span><span class="l10-val mono">' + esc(x.billNo || '—') + '</span></a></li>';
+      })) + '</div>' +
+      '<div class="card"><h2>Doctors by bills <span class="small muted">this month</span></h2>' + list(d.doctors.map(function (x) {
+        return '<li><span class="l10-nm">' + esc(x.name) + '</span><span class="l10-val">' + esc(x.bills) + '</span></li>';
+      })) + '</div>' +
+      '</div></div>' +
+      '<p class="small muted l10-foot">' + (navShown('analysis') ? '<a href="#analysis" data-go="analysis">More figures (Analysis) →</a>' : '') +
+      (d.mmSync !== null && d.mmSync !== undefined ? '<span>' + (d.mmSync ? 'MediMaster bills copied up to ' + esc(L.when(d.mmSync)) : 'No bills copied from MediMaster yet') + '</span>' : '') + '</p>');
   }
+  // a tile opens the Investigation list; 'all' keeps today's dates in its date boxes
   document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('[data-l10-period]');
-    if (b) { DS.period = b.getAttribute('data-l10-period'); history.replaceState(null, '', '#dash/' + DS.period); V.dash([DS.period]); return; }
     var k = e.target.closest && e.target.closest('[data-l10-kpi]');
-    if (k && DS.d) { e.preventDefault(); IV.tab = k.getAttribute('data-l10-kpi'); IV.from = DS.d.from; IV.to = DS.d.to; IV.range = DS.period; IV.approval = ''; IV.q = ''; L.go('inv'); }
+    if (k && DS.d) { e.preventDefault(); IV.tab = k.getAttribute('data-l10-kpi'); setRange('today'); setRange(k.getAttribute('data-r') || 'today'); IV.approval = ''; IV.q = ''; IV.client = ''; IV.ref = ''; L.go('inv'); }
   });
 
   // ================================================================ Investigation (MediMaster's main list)
