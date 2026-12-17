@@ -4,7 +4,7 @@
 
    How to run (lab admin, on the lab computer, Chrome):
      1. Sign in to the NIKO lab portal (nikoaspatal.com.np/lab.html) as lab admin, Director or owner.
-     2. Open MediMaster (https://app.medimastererp.com) and sign in.
+     2. Open MediMaster (https://medimastererp.com) and sign in.
      3. Press F12 → Console, paste this whole file, press Enter, then type  NikoMMSync()  and press Enter.
         A NIKO "Copy reports" tab opens (allow pop-ups for MediMaster if Chrome asks) and the reports go to it.
         Run it again any time: only new and changed reports are sent.
@@ -13,7 +13,7 @@
    Options: { site: 'https://nikoaspatal.com.np', key, all: false (true = send every report again), from: 'YYYY-MM-DD' } */
 (function () {
   'use strict';
-  var MM = 'https://app.medimastererp.com';
+  var MMS = ['https://medimastererp.com', 'https://app.medimastererp.com'];
   function params(o) { return new URLSearchParams(o).toString(); }
   function list(start, len) {
     return fetch('/api/Investigation/InvReport?' + params({ sEcho: '1', iDisplayStart: String(start), iDisplayLength: String(len), iColumns: '1', Params1: '0', Params2: '0', Params4: '', Params5: '0', Params6: '', Params9: '0', Params8: 'B' }), { credentials: 'same-origin' })
@@ -50,7 +50,7 @@
     o = o || {};
     var site = String(o.site || 'https://nikoaspatal.com.np').replace(/\/+$/, ''), key = o.key;
     var log = o.log || function (m) { console.log('[NIKO sync] ' + m); };
-    if (location.origin !== MM) return Promise.reject(new Error('Run this in the MediMaster tab (' + MM + ').'));
+    if (MMS.indexOf(location.origin) < 0) return Promise.reject(new Error('Run this in the MediMaster tab (' + MMS[0] + ').'));
     var have = {}, rows = [], done = 0, sent = { added: 0, updated: 0, same: 0 };
     var W = null, seq = 0, pend = {};
     function json(r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ('NIKO: ' + r.status)); return j; }); }
