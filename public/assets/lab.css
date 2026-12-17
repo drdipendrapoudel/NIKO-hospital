@@ -61,3 +61,25 @@ body.vpage{margin:0;min-height:100vh;display:flex;align-items:flex-start;justify
 .xchart div{flex:1 0 14px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:14px}
 .xchart i{display:block;width:100%;background:var(--p);border-radius:3px 3px 0 0;min-height:1px}
 .xchart span{font-size:.65rem;color:var(--muted);margin-top:2px}
+/* Quick Report (lab7.js): the open box and the whole-bill grid */
+.qr-find{font-size:1.1rem;min-height:44px}
+.qr-list{display:grid;gap:4px;margin-top:8px}
+.qr-opt{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px;cursor:pointer;font:inherit;color:inherit;line-height:1.5}
+.qr-opt.sel,.qr-opt:hover{border-color:var(--p);background:var(--tint)}
+.qr-btns{gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.qr-btns .kbd{margin-left:4px;font-size:.68rem;opacity:.85;color:#18243a}
+.qr-lines{margin:4px 0 0;padding-left:18px}
+table.rg.qr td:nth-child(1){width:34%}
+table.rg.qr td:nth-child(2){width:24%}
+table.rg.qr td:nth-child(3){width:56px;text-align:center}
+table.rg.qr input,table.rg.qr textarea{min-height:34px;width:100%;max-width:220px;border:1.5px solid var(--line);border-radius:8px;padding:3px 8px;font:inherit;font-size:1rem;background:#fff;box-sizing:border-box}
+table.rg.qr textarea{resize:vertical;display:block}
+table.rg.qr textarea.qn{max-width:none;min-height:48px}
+table.rg.qr input.calc{background:#f3f6fa;color:#44526a}
+table.rg.qr .qv:focus{outline:3px solid #9cc3f5;outline-offset:0;border-color:var(--p)}
+table.rg.qr tr.qr-test th{background:var(--p);color:#fff;font-size:.95rem;padding:7px 8px;text-align:left}
+table.rg.qr tr.qr-test th .muted{color:#dfe9f7}
+table.rg.qr tr.qr-test .qr-tname{font-weight:800}
+.qr-rev{font-size:.68rem;padding:1px 6px;white-space:nowrap}
+.qr-help{margin:8px 0 0}
+@media(max-width:600px){table.rg.qr td:nth-child(4),table.rg.qr th:nth-child(4){display:none}}

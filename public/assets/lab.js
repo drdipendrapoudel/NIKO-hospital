@@ -656,7 +656,8 @@
   document.addEventListener('keydown', function (e) {
     var t = e.target, c = t.getAttribute && t.getAttribute('data-c'), typing = /INPUT|TEXTAREA|SELECT/.test(t.tagName);
     if (e.key === '/' && !typing && S.me && S.me.lab) { e.preventDefault(); $('#scan').focus(); return; }
-    if (e.altKey && (e.key === 'n' || e.key === 'N') && S.me && S.me.lab && has('reception')) { e.preventDefault(); go('order'); return; }
+    // (in Quick Report, Alt+N is “All normal”: lab7.js)
+    if (e.altKey && (e.key === 'n' || e.key === 'N') && S.me && S.me.lab && has('reception') && S.view !== 'quick') { e.preventDefault(); go('order'); return; }
     if (c === 'tq' && S.no) {
       var n = S.no.results.length;
       if (e.key === 'ArrowDown' && n) { e.preventDefault(); S.no.sug = (S.no.sug + 1) % n; drawSugs(); }
