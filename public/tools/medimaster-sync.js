@@ -2,13 +2,14 @@
    READ ONLY on MediMaster: it only asks MediMaster for the report list and each report's results, the same calls
    MediMaster's own "edit report" page makes. It never saves, edits or deletes anything there.
 
-   How to run (lab admin, on the lab computer):
-     1. In NIKO: Lab portal → Old reports → "Make the sync key". Copy the key.
-     2. In Chrome, open MediMaster (https://app.medimastererp.com) and sign in.
-     3. Press F12 → Console, paste this whole file, press Enter, then type:
+   How to run (lab admin, on the lab computer, Chrome):
+     1. Sign in to the NIKO lab portal (nikoaspatal.com.np/lab.html) as lab admin, Director or owner.
+     2. Open MediMaster (https://app.medimastererp.com) and sign in.
+     3. Press F12 → Console, paste this whole file, press Enter, then type  NikoMMSync()  and press Enter.
+        A NIKO "Copy reports" tab opens (allow pop-ups for MediMaster if Chrome asks) and the reports go to it.
+        Run it again any time: only new and changed reports are sent.
+     Without a NIKO sign-in on that computer, use a sync key instead (Lab portal → Old reports → Make the sync key):
           NikoMMSync({ key: 'mm_…your key…' })
-        and press Enter. It shows its progress and says when it is done. Run it again any time: only new and
-        changed reports are sent.
    Options: { site: 'https://nikoaspatal.com.np', key, all: false (true = send every report again), from: 'YYYY-MM-DD' } */
 (function () {
   'use strict';
@@ -50,14 +51,34 @@
     var site = String(o.site || 'https://nikoaspatal.com.np').replace(/\/+$/, ''), key = o.key;
     var log = o.log || function (m) { console.log('[NIKO sync] ' + m); };
     if (location.origin !== MM) return Promise.reject(new Error('Run this in the MediMaster tab (' + MM + ').'));
-    if (!key) return Promise.reject(new Error('Give the sync key: NikoMMSync({ key: "mm_…" })'));
-    var H = { 'Content-Type': 'application/json', 'X-Sync-Key': key };
     var have = {}, rows = [], done = 0, sent = { added: 0, updated: 0, same: 0 };
-    function post(batch) {
-      return fetch(site + '/api/l/mm/import', { method: 'POST', headers: H, body: JSON.stringify({ reports: batch }) })
-        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ('NIKO: ' + r.status)); return j; }); });
+    var W = null, seq = 0, pend = {};
+    function json(r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ('NIKO: ' + r.status)); return j; }); }
+    function ask(msg) {
+      return new Promise(function (res, rej) {
+        var id = ++seq; pend[id] = res; W.postMessage(Object.assign({ id: id }, msg), site);
+        setTimeout(function () { if (pend[id]) { delete pend[id]; rej(new Error('The NIKO tab did not answer. Keep it open and signed in.')); } }, 60000);
+      }).then(function (j) { if (j && j.error) throw new Error(j.error); return j; });
     }
-    return fetch(site + '/api/l/mm/since', { headers: { 'X-Sync-Key': key } }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ('NIKO: ' + r.status)); return j; }); })
+    function bridge() {
+      return new Promise(function (res, rej) {
+        window.addEventListener('message', function on(e) {
+          if (e.origin !== site || !e.data) return;
+          if (e.data.mmBridgeReady) { window.removeEventListener('message', on); res(); }
+        });
+        window.addEventListener('message', function (e) { if (e.origin === site && e.data && e.data.mmReply != null && pend[e.data.mmReply]) { var f = pend[e.data.mmReply]; delete pend[e.data.mmReply]; f(e.data.out); } });
+        W = window.open(site + '/lab-sync.html', 'nikoMMSync');
+        if (!W) return rej(new Error('Chrome blocked the NIKO tab. Allow pop-ups for MediMaster (icon in the address bar) and run NikoMMSync() again.'));
+        setTimeout(function () { rej(new Error('The NIKO tab is not ready. Sign in to the NIKO lab portal as lab admin and run NikoMMSync() again.')); }, 30000);
+      });
+    }
+    var since = key
+      ? function () { return fetch(site + '/api/l/mm/since', { headers: { 'X-Sync-Key': key } }).then(json); }
+      : function () { return ask({ mm: 'since' }); };
+    var post = key
+      ? function (batch) { return fetch(site + '/api/l/mm/import', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Sync-Key': key }, body: JSON.stringify({ reports: batch }) }).then(json); }
+      : function (batch) { return ask({ mm: 'batch', reports: batch }); };
+    return (key ? Promise.resolve() : bridge()).then(since)
       .then(function (j) { (j.have || []).forEach(function (x) { have[x[0]] = x[1]; }); log('NIKO has ' + j.total + ' reports.'); return list(0, 1); })
       .then(function (first) {
         var total = first.iTotalRecords || 0, starts = []; for (var i = 0; i < total; i += 500) starts.push(i);
@@ -84,6 +105,9 @@
         });
         return chain;
       })
-      .then(function () { log('Done: ' + sent.added + ' new, ' + sent.updated + ' changed, ' + sent.same + ' unchanged.'); return sent; });
+      .then(function () {
+        var text = sent.added + ' new, ' + sent.updated + ' changed, ' + sent.same + ' unchanged.';
+        log('Done: ' + text); if (W) ask({ mm: 'done', text: text }).catch(function () {}); return sent;
+      });
   };
 }());
