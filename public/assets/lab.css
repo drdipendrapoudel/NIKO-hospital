@@ -226,3 +226,8 @@ table.l10-inv td:nth-child(5){white-space:nowrap}
   .l10-acts{flex-wrap:wrap}
 }
 @media(max-width:600px){table.rg.qr th,table.rg.qr td{padding:4px 3px}table.rg.qr td.rc-col,table.rg.qr th.rc-col{padding:4px 2px}}
+/* Investigation list: keep everything inside the screen on laptop widths */
+.l10-filt,.l10-filt .row,.l10-dbtn,.l10-bulk,.tabs2{flex-wrap:wrap}
+table.l10-inv td.l10-act{white-space:normal}
+.l10-acts{flex-wrap:wrap;max-width:190px}
+@media(min-width:701px) and (max-width:1320px){table.l10-inv th:nth-child(4),table.l10-inv td:nth-child(4){display:none}}
