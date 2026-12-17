@@ -682,5 +682,13 @@
         .then(function () { loadPatient(p.id); }).catch(function (er) { if (!er.login) flash($('.msg', f), er.message); });
     }
   });
+  // Type-ahead (typeahead.js, feature "typeahead"): the patient boxes suggest registered patients while typing; picking
+  // one does what its "New visit" / "Bill this patient" button does.
+  var TA = window.NikoTypeahead;
+  if (TA) {
+    var pickThen = function (fn) { return function (it) { findPatient(it.id).then(function (j) { fn(j.patient); }).catch(function (er) { if (!er.login) alert(er.message); }); }; };
+    TA.auto('[data-c=q]', { source: TA.remote('patient'), onPick: pickThen(function (p) { S.pick = p; if (S.prefill) S.prefill.type = 'followup'; if (S.view !== 'register') go('register'); else drawRegister(); }) });
+    TA.auto('[data-c=bq]', { source: TA.remote('patient'), onPick: pickThen(function (p) { S.bill.patient = p; billPage(); loadBillsToday(); }) });
+  }
   start();
 }());

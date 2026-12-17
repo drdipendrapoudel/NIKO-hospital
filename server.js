@@ -587,6 +587,8 @@ ctx.queue = require('./lib/queue').mount(app, ctx);
 ctx.ot = require('./lib/ot').mount(app, ctx);
 ctx.certs = require('./lib/certs').mount(app, ctx);
 require('./lib/doctors').mount(app, ctx);
+// Type-ahead: GET /api/suggest (patients, lab orders, MediMaster bills, bills) for the staff search boxes (feature "typeahead")
+require('./lib/suggest').mount(app, ctx);
 
 // Nepali calendar (5 Dec 2026): visiting specialists come on the 1st / 3rd Saturday of the NEPALI (BS) month, not the
 // English one. Once: say "Nepali month" in the website texts, and replace future visit dates that came from the old

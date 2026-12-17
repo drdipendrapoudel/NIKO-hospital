@@ -709,6 +709,26 @@
       api('GET', '/api/l/find?code=' + encodeURIComponent(code)).then(function (j) { f.code.value = ''; f.code.blur(); go('ord/' + j.id); }).catch(function (er) { if (!er.login) { f.code.select(); net(er.message); setTimeout(function () { net(''); }, 2500); } });
     } else if (F[k]) F[k](f, e);
   });
+  // Type-ahead suggestions (typeahead.js, feature "typeahead"): a drop-down while typing in the lab's search boxes.
+  var TA = window.NikoTypeahead;
+  if (TA) {
+    var ordersOnly = function (list) { return list.filter(function (x) { return x.type === 'order'; }); };
+    // header box: lab orders and MediMaster bills; an order goes through the box's own find, an old bill opens directly
+    TA.auto('#scan', { source: TA.remote('lab'), onPick: function (it, inp) { if (it.type === 'mm') { inp.value = ''; inp.blur(); go('mm/' + it.id); } else TA.submit(inp); } });
+    // the list screens: fill the box, and the box's own search runs (Investigation, Orders, Approvals)
+    TA.auto('[data-c=l10-q]', { source: TA.remote('lab') });
+    TA.auto('[data-c=oq]', { source: TA.remote('lab', ordersOnly) });
+    TA.auto('[data-c=l9-aq]', { source: TA.remote('lab', ordersOnly) });
+    TA.auto('[data-form=mm-find] [name=q]', { source: TA.remote('mm'), onPick: function (it, inp) { TA.submit(inp); } });
+    // New order: picking a registered patient chooses them, as the Choose button does
+    TA.auto('#pq', { source: TA.remote('patient'), onPick: function (it) {
+      api('GET', '/api/l/patients?q=' + encodeURIComponent(it.hn)).then(function (list) {
+        var p = list.filter(function (x) { return x.id === it.id; })[0]; if (p && S.no) { S.no.results = list; noPatient(p); }
+      }).catch(function () {});
+    } });
+    // test master: the tests already on the screen
+    TA.auto('[data-c=mtq]', { source: TA.local(function () { return (S.mtests || []).map(function (t) { return { label: t.name, sub: [t.code, t.dept].filter(Boolean).join(' · '), value: t.code, keys: t.code, tag: 'Test' }; }); }) });
+  }
   window.NikoLab = { S: S, V: V, A: A, F: F, IN: IN, NAV: NAV, api: api, esc: esc, opt: opt, bs: bs, when: when, npDay: npDay, clock: clock, money: money, age: age, sx: sx, chip: chip, flash: flash, fail: fail, has: has, app: app, loading: loading, printHtml: printHtml, openPdf: openPdf, go: function (v) { go(v); }, drawNav: drawNav, markNav: markNav, mins: mins, tube: tube, spark: spark, H: H, drawOrder: function () { drawOrder(); }, reloadOrder: reloadOrder };
   document.addEventListener('DOMContentLoaded', start);
 }());

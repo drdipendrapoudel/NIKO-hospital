@@ -126,6 +126,15 @@
   }
   A['qn-link'] = function (el) { link(N.matches[+el.getAttribute('data-i')]); };
   A['qn-unlink'] = function () { N.link = null; draw('#qn-name'); };
+  // type-ahead (typeahead.js): the patient name box suggests hospital patients; picking one uses them, as “Use” does
+  if (window.NikoTypeahead) {
+    window.NikoTypeahead.auto('#qn-name', { source: window.NikoTypeahead.remote('patient'), fill: false, onPick: function (it) {
+      api('GET', '/api/l/patients/' + encodeURIComponent(it.id)).then(function (r) {
+        var p = r.patient; if (!p || S.view !== 'qnew') return;
+        link({ id: p.hpatientId, hn: p.hn, name: p.name, age: p.age, ageUnit: p.ageUnit || 'Y', sex: p.sex, phone: p.phone || '', address: p.address || '', provisional: false, why: 'name' });
+      }).catch(function () {});
+    } });
+  }
 
   // ------------------------------------------------------------- test search
   function catalog() {
