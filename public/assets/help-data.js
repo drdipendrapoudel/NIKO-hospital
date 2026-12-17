@@ -9,6 +9,12 @@ window.NikoHelpData = {
       'First time: press “Create an account or reset password”, type your email, enter the 6-digit code from the email, then choose a password.',
       'Staff: choose “Staff” and your staff type. The Director approves your account before you can use the staff screens.',
       'Forgot the password? Use the same “Create an account or reset password” link.' ] },
+    { h: ['The staff dashboard', 'कर्मचारी ड्यासबोर्ड'], steps: [
+      'Dashboard opens on your home: a greeting with today’s Nepali date, the day’s main numbers, “Needs you now” (things waiting for you; “All clear” when nothing is) and one tile for each area of your work. A red number on a tile or in the side list is how many things wait there.',
+      'Search at the top of the home: type a screen or setting (“beds”, “price”, “बेड”) and press Enter to open the first result. Press / to jump to the search box.',
+      'Open a tile to see that area’s screens as tabs (for example Ward, Emergency & OT). “‹ Dashboard” takes you back home. On a phone, the menu button (top right of the area) opens the list of areas.',
+      'Settings tab: the area’s settings in groups. Only one group is open at a time and the dashboard remembers the last one you opened. You see only the groups you may change; the Director and owner also see the area’s on / off switches here.',
+      'Old links such as Dashboard → Ward & admissions still work: they open the same screen inside its area.' ] },
     { h: ['Fingerprint / face sign-in', 'औँठाछाप वा अनुहारबाट साइन इन'], f: 'passkeys', steps: [
       'Dashboard → Settings → “Fingerprint / face sign-in” → type a name (e.g. “Counter PC”) → Add this device. Your phone or laptop asks for your fingerprint, face or PIN.',
       'Next time press “Use fingerprint / face” under the sign-in form (website, counter desk or lab portal).',
@@ -117,7 +123,7 @@ window.NikoHelpData = {
         'Duty roster: per department per week; it stays a draft until you publish it (staff are told).',
         'Attendance: staff check in on their dashboard; the month sheet shows late, absent, leave and holidays. Corrections need a reason and are kept in the history.' ] },
     ] },
-    { id: 'director', t: ['Director / owner', 'सञ्चालक / मालिक'], open: 'Dashboard (all tabs), Website admin (admin.html)', sections: [
+    { id: 'director', t: ['Director / owner', 'सञ्चालक / मालिक'], open: 'Dashboard (every area), Website editor (Dashboard → Website)', sections: [
       { h: ['Approve staff', 'कर्मचारी स्वीकृति'], steps: [
         'Dashboard → People & access: new staff accounts wait as “pending”. Check the person and approve, or turn off an account that should not be used.' ] },
       { h: ['Create a staff account', 'कर्मचारी खाता बनाउने'], steps: [
@@ -131,18 +137,22 @@ window.NikoHelpData = {
         'The Create staff account form has the same boxes. You (Director / owner) can always write every kind.',
         'Every doctor and nurse can still read and print final reports; only writers of a kind see its drafts.' ] },
       { h: ['Report formats', 'रिपोर्ट ढाँचा'], f: 'reportFormats', steps: [
-        'Dashboard → Report formats. Add a kind of report (X-ray, ECG, CT, Endoscopy …): the quick-start buttons make the kind and one simple format with neutral starting text. Set its name, short code, PDF heading and who writes it by default.',
+        'Dashboard → Reports & imaging → Settings → Report formats & kinds. Add a kind of report (X-ray, ECG, CT, Endoscopy …): the quick-start buttons make the kind and one simple format with neutral starting text. Set its name, short code, PDF heading and who writes it by default.',
         'Formats: “New format”, or “Copy to customise” a built-in one (the echo copy still works out FS, E/A, E/e′). Add measurement fields (unit, reference, optional formula), choice fields, sections with starting text, impression and advice. “Preview PDF” shows a sample report without saving anything.',
         'Hide a built-in format you do not use; switch off or remove your own (removed formats are kept for the reports written on them). Editing or removing a format never changes a report already written.',
         'A kind with reports can be switched off but not removed. Switching off the feature “Report formats” hides this section and your own kinds and formats; reports already written stay readable.' ] },
       { h: ['Switch services on and off', 'सेवा खोल्ने / बन्द गर्ने'], f: 'features', steps: [
-        'Dashboard → Features on / off: each service can be switched off. Its screens close and the server refuses it; saved data stays and comes back when switched on.' ] },
+        'Each area’s Settings tab → “Switches for this area” holds that area’s switches; System → Settings → “Features on / off (all)” has the full list and its history. A switched-off service closes its screens and the server refuses it; saved data stays and comes back when switched on.' ] },
+      { h: ['Website editor', 'वेबसाइट सम्पादन'], steps: [
+        'Dashboard → Website → “Open the website editor”. You are signed in already; no second password. Sections are grouped (Hospital & look, About & doctors, Services & booking, News, stories & photos, Inbox, Settings). Changes are saved under your name and can be undone from History.',
+        'Website passwords, admin user names and website accounts stay with the separate admin sign-in (username and password).',
+        '“‹ Dashboard” at the top of the editor brings you back.' ] },
       { h: ['Waiting-hall TV', 'प्रतीक्षा कक्षको टिभी'], f: 'queue', steps: [
-        'Dashboard → Waiting-hall screens → name the screen → “Make a screen link”. Copy the link at once (it is shown only once) and open it on the TV browser.',
+        'Dashboard → Front desk → Settings → Waiting-hall screens → name the screen → “Make a screen link”. Copy the link at once (it is shown only once) and open it on the TV browser.',
         'Choose whether the TV shows initials, plays a chime and reads the number aloud. On the TV, tap “switch on sound” once.',
         'Lost or moved TV: press “Turn off” — that link stops working at once. Make a new one.' ] },
       { h: ['Backups and activity', 'ब्याकअप र गतिविधि'], steps: [
-        'Dashboard → Activity log → Backups: download a full backup (keep it safe: it holds patient data); nightly snapshots are kept on the server. The Activity log shows who did what.' ] },
+        'Dashboard → System → Settings → Backups: download a full backup (keep it safe: it holds patient data); nightly snapshots are kept on the server. The Activity log shows who did what.' ] },
     ] },
     { id: 'labclient', t: ['Collection centres (lab clients)', 'संकलन केन्द्र'], open: 'Lab portal: nikoaspatal.com.np/lab.html', sections: [
       { h: ['Your desk', 'तपाईंको डेस्क'], f: 'labClients', steps: [
