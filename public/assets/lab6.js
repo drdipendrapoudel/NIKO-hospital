@@ -64,7 +64,8 @@
       L.app(head + filt + '<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">' +
         '<button class="btn" type="button" data-a="mms-apply">Carry over the chosen tests</button>' +
         '<button class="btn ghost" type="button" data-a="mms-all" data-k="new"' + (c['new'] ? '' : ' disabled') + '>Carry over all new (' + (c['new'] || 0) + ')</button>' +
-        '<button class="btn ghost" type="button" data-a="mms-all" data-k="match"' + (c.match ? '' : ' disabled') + '>Update all matches (' + (c.match || 0) + ')</button><span id="mmsMsg"></span></div>' +
+        '<button class="btn ghost" type="button" data-a="mms-all" data-k="match"' + (c.match ? '' : ' disabled') + '>Update all matches (' + (c.match || 0) + ')</button>' +
+        '<button class="btn ghost" type="button" data-a="mms-interp" title="Tests already carried over: fill an empty interpretation from MediMaster’s remarks and comments. The lab’s own interpretations stay.">Fill interpretations from MediMaster</button><span id="mmsMsg"></span></div>' +
         '<div class="tw"><table class="t"><tr><th><input type="checkbox" data-c="mmselall" aria-label="Choose every row on this page"></th><th>MediMaster test</th><th>Group / our department</th><th>Specimen</th><th>MediMaster rate <span class="muted">(reference only)</span></th><th>Parameters</th><th>Status</th><th>Our test · what changes</th></tr>' +
         (rows || '<tr><td colspan="8" class="muted">' + (st.tests ? 'No test matches.' : 'Nothing copied yet.') + '</td></tr>') + '</table></div>' +
         (pages > 1 ? '<div class="row" style="margin-top:8px">' + (X.page > 0 ? '<button class="btn sm ghost" type="button" data-a="mms-page" data-p="' + (X.page - 1) + '">← Back</button>' : '') + '<span class="small muted">Page ' + (X.page + 1) + ' of ' + pages + ' · ' + d.total + ' tests</span>' + (X.page + 1 < pages ? '<button class="btn sm ghost" type="button" data-a="mms-page" data-p="' + (X.page + 1) + '">Next →</button>' : '') + '</div>' : '') + '</div>');
@@ -93,6 +94,13 @@
     if (!confirm(k === 'new' ? 'Add every new MediMaster test to our list (without a price)?' : 'Update every matching test of ours from MediMaster (names, units, ranges, groups)? Our prices and codes stay.')) return;
     apply({ all: k }).catch(fail($('#mmsMsg')));
   };
+  A['mms-interp'] = function () {
+    if (!confirm('Fill the interpretation (printed under the results) of tests already carried over from MediMaster’s remarks and comments? Only empty ones, or ones still holding MediMaster’s own text, are written. The lab’s own interpretations stay.')) return;
+    api('POST', '/api/l/mm/masters/interp-backfill', {}).then(function (r) {
+      X.msg = { text: 'Interpretations: ' + r.filled + ' filled, ' + r.updated + ' updated from MediMaster, ' + r.kept + ' kept as the lab wrote them, ' + r.none + ' with no text in MediMaster (' + r.linked + ' tests carried over).' };
+      V.mmsetup([]);
+    }).catch(fail($('#mmsMsg')));
+  };
   A['mms-one'] = function (el) {
     var id = el.getAttribute('data-id');
     if (!confirm('Carry over this test from MediMaster? Our price stays as it is.')) return;
@@ -119,7 +127,10 @@
         (d.diff && d.diff.length ? '<div class="card"><h2>What changes in our test</h2><ul class="small">' + d.diff.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul><p class="small muted">Our test keeps its code, price, decimals, critical limits and worked-out formulas. Parameters only we have stay.</p></div>' : '') +
         '<div class="grid g2"><div class="card"><h2>In MediMaster</h2>' + paramTable(mm.params, false) + '</div>' +
         '<div class="card"><h2>' + (n ? 'Ours now: ' + esc(n.code) + ' · ' + esc(n.name) : 'Not in our tests yet') + '</h2>' + (n ? paramTable(n.params, true) : '<p class="small muted">It is added as a new test, without a price.</p>') + '</div></div>' +
-        (mm.notes ? '<div class="card"><h2>Notes kept from MediMaster</h2><p class="small" style="white-space:pre-wrap">' + esc(mm.notes) + '</p></div>' : ''));
+        (mm.notes ? '<div class="card"><h2>Notes kept from MediMaster</h2><p class="small" style="white-space:pre-wrap">' + esc(mm.notes) + '</p></div>' : '') +
+        (mm.interp ? '<div class="card"><h2>Interpretation printed on the report</h2>' +
+          (d.interpKept ? '<p class="small alert warn">Our test has its own interpretation, written by the lab. It stays; MediMaster’s text below is not carried over.</p>' : '<p class="small muted">From MediMaster’s remarks and comments of this test. It is printed under the test’s results; change it or switch it off in Masters → Tests.</p>') +
+          '<p class="small" style="white-space:pre-wrap">' + esc(mm.interp) + '</p></div>' : ''));
     }).catch(fail($('#app')));
   };
 }());

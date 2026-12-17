@@ -259,7 +259,7 @@
     var dis = canCtl(i, o) ? '' : ' disabled', n = (i.hide || []).length;
     return '<span class="rc-tools ' + (cls || '') + '" data-feature="labRowCtl">' +
       '<label title="Print this test from the top of a new page"><input type="checkbox" data-c="rc-pb" data-item="' + esc(i.id) + '"' + (i.pageBreak ? ' checked' : '') + dis + ' tabindex="-1"> New page</label>' +
-      '<label title="Leave this test’s notes and comments off the printed report"><input type="checkbox" data-c="rc-ni" data-item="' + esc(i.id) + '"' + (i.noInterp ? ' checked' : '') + dis + ' tabindex="-1"> No comments on report</label>' +
+      '<label title="Leave this test’s notes, comments and interpretation off the printed report"><input type="checkbox" data-c="rc-ni" data-item="' + esc(i.id) + '"' + (i.noInterp ? ' checked' : '') + dis + ' tabindex="-1"> No comments on report</label>' +
       '<span class="rc-n" data-rcn="' + esc(i.id) + '">' + (n ? n + ' row' + (n === 1 ? '' : 's') + ' left off' : '') + '</span></span>';
   }
   function rowCtl(t, body, undo) {
