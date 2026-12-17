@@ -114,3 +114,44 @@ td.rc-col input[type=checkbox],.rc-tools input[type=checkbox]{width:18px;height:
 .qr-pdf{font-size:.8rem;background:#fff;color:#0e3a73;border-radius:6px;padding:1px 6px}
 table.rg td.rc-col input[type=checkbox],table.rg .rc-tools input[type=checkbox]{width:18px;height:18px;min-height:0;max-width:none;padding:0;border-radius:3px;margin:0}
 table.rg .tpl-menu{width:auto;max-width:240px;min-height:30px;font-size:.85rem;padding:2px 6px}
+/* part 9 (lab9.js): approvals, permissions, analysis, day register */
+.l9-filters{align-items:flex-end;gap:10px}
+.l9-filters .f{margin:0}
+.l9-date .small{display:block;margin-top:2px}
+.l9-quick{gap:6px;align-self:center}
+.l9-n{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:#eef1f6;color:#44526a;font-size:.75rem;font-weight:700}
+.tabs2 [aria-current] .l9-n{background:#fff;color:var(--pd)}
+.l9-why{margin-top:3px;max-width:280px}
+.l9-btns{gap:4px;flex-wrap:wrap;min-width:150px}
+tr.l9-held td{background:#fffaf0}
+tr.l9-back td{background:#fff5f4}
+tr.l9-ask td{background:#f3f7fd}
+tr.l9-link{cursor:pointer}
+tr.l9-tot td{border-top:2px solid var(--line)}
+.l9-hold,.l9-back{margin-top:8px}
+.l9-otools{gap:6px;margin-top:6px}
+.l9-oask{gap:6px;margin-top:8px;align-items:center}
+.l9-sig input[type=checkbox],.pm-grid input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0}
+.l9-sig summary{cursor:pointer}
+.l9-chart{width:100%;height:auto;display:block}
+.l9-chart .bar{fill:var(--p,#1a5bb0)}
+.l9-chart .bar:hover{fill:var(--pd,#0e3a73)}
+.l9-chart .gl{stroke:#e3e8ef;stroke-width:1}
+.l9-chart .ax{font-size:10px;fill:#5b6576}
+.l9-chart .lbl{font-size:11px;fill:#1d2a3a}
+.pm-grid th,.pm-grid td{text-align:center;vertical-align:middle}
+.pm-grid th[scope=row],.pm-grid tr>th:first-child{text-align:left;white-space:nowrap}
+.pm-grid th{font-size:.8rem;line-height:1.2}
+.pm-cell{display:inline-flex;padding:6px;cursor:pointer}
+.pm-chg{background:#fff4d6}
+.pm-was{display:block;color:#8a5a00}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+table.l9-reg td{vertical-align:top}
+mark{background:#ffe58a;padding:0 1px}
+@media print{.l9-chart .bar{fill:#333}}
+table.l9-ap td.mono,table.l9-reg td.mono,.l9-link td.mono{white-space:nowrap}
+.l9-sform{flex:1 1 100%;order:-1;gap:10px;align-items:flex-end}
+.l9-sform .f:first-child{flex:1;min-width:220px}
+.l9-otools{display:inline-flex;gap:6px;margin:6px 6px 0 0;vertical-align:middle}
+.l9-chart .ax{font-size:11px}
+.l9-chart .lbl{font-size:12px}

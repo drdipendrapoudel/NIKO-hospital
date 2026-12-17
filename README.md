@@ -201,6 +201,35 @@ Five switches in **Features on / off** (group Lab portal). Server: `lib/lis-pad.
 - On the order page and in Quick Report, **Insert a template…** puts the text in. You can also type `.code` and press Tab in any box of that test (for example `.nad`).
 - Stored in masters (`M.findings`). Routes: `GET /api/l/findings`, `POST /api/l/findings`, `DELETE /api/l/findings/:id`.
 
+## 1f-4. Lab approvals, permissions, analysis and day register (Dec 2026, phases 5 and 7 of the lab upgrade plan)
+
+Four switches in **Features on / off** (group Lab portal). Server: `lib/lis-approve.js`, `lib/lis-perms.js`, `lib/lis-analysis.js`; screens: `public/assets/lab9.js`. Approving is still the usual verify (`L.verifyOrder` in `lib/lis-results.js`); nothing approves another way. One person may still enter and approve (`allowSelfVerify`, on by default).
+
+### Approvals: hold, send back, release, signature ticks (`labApproval`)
+- **Lab portal → Approvals**: tests waiting for approval, on hold, sent back and approved, with filters for dates, department, test group and a search box. A verifier can **Approve**, **Hold…**, **Send back…** and **Release** from the list. The same buttons are under each test on the order page.
+- **Hold** needs a reason. A held test cannot be approved, and if it was approved already it is left off the PDF, links and patient copy (listed as "pending") until it is released.
+- **Send back** (MediMaster's Reject) needs a reason. The test goes back to result entry with its results kept, and the technician sees "Sent back to you: …" on the order page and in Approvals until they complete it again. The reasons stay in the test's approval history.
+- **Signatures on the report** (order page, approved orders): for each signatory of the report's departments, **Sign** (the signature picture prints) and **Print** (the name prints at all). By default both are ticked, as before.
+- Every step is written to the order history and the lab audit log (`hold`, `release`, `send-back`, `approver-ticks`). With the switch off, holds are ignored and every signatory prints again; the saved holds and ticks stay.
+- Routes: `POST /api/l/orders/:id/items/:itemId/hold | release | sendback`, `GET/POST /api/l/orders/:id/approvers`, `GET /api/l/approvals`.
+
+### Permissions (`labPerms`)
+- **Lab portal → Permissions** (lab admin): lab roles (reception, sample collection, technician, verifier, lab admin) against actions (see, enter results, approve / hold / send back, amend, print and send, cancel, settings, masters). The ticks start as the usual role rules, so nothing changes until the lab admin changes a tick. Changed cells are marked with what the usual rule was. **Back to the usual rules** undoes all changes.
+- One gate in front of every `/api/l` route checks the matrix. It refuses an action taken away from all of a person's roles and lets through an action the matrix gives. The Director and owner are never limited, and the Permissions screen always stays with the lab admin.
+- Stored in masters (`M.perms`, only the differences, plus `M.permsHistory`). Routes: `GET/POST /api/l/perms`, `POST /api/l/perms/reset`.
+
+### Analysis (`labAnalysis`)
+- **Lab portal → Analysis**, three tabs:
+  - **Test-wise**: orders, tests, patients, test value and billed totals; a bar chart of tests by day and of the top tests; tables by test, department, test group, referring doctor and day.
+  - **Abnormal results**: every value flagged L / H / LL / HH / A, with counts by test.
+  - **Search results**: find a word or phrase in results, notes, culture and narrative reports, for example "positive" with the test Widal. Results show counts by test and by day.
+- Each table has a CSV button. The value of a test is its share of the bill, the same figure as Reports → Tests, so the totals match that report.
+- Routes: `GET /api/l/analysis/summary`, `/abnormal`, `/search` (`?from=&to=`, filters, `&format=csv`).
+
+### Day register (`labRegister`)
+- **Lab portal → Day register**: the paper log book for one day. It lists every order with lab no., time, patient, NH no., age / sex, referring doctor, tests, sample status and a short result summary (up to four values per test; for longer tests, the values outside the range). The day can be printed as an A4 landscape PDF with "Entered by" and "Checked by" lines, or downloaded as CSV.
+- Routes: `GET /api/l/register?date=`, `/api/l/register.pdf?date=`, `/api/l/register.csv?date=`.
+
 ## 1g. Phase 7 (Dec 2026) — switches, doctor share, staff & HR, app, queue, OT, certificates, passkeys, manual
 
 | Feature | Where it is |
