@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "NIKO Lab — MediMaster live sync",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Copies each finished MediMaster lab report to the NIKO Hospital website (Lab portal → Old reports). Read only on MediMaster.",
   "permissions": ["alarms", "storage", "scripting"],
   "host_permissions": ["https://medimastererp.com/*", "https://app.medimastererp.com/*", "https://nikoaspatal.com.np/*"],
