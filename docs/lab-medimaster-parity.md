@@ -11,7 +11,7 @@ be done but something MediMaster has is missing (said in the row); **not planned
 
 | MediMaster feature | NIKO screen / route | Status |
 |---|---|---|
-| Lab Dashboard: Today / Yesterday / Week / Month / FY | Pathology Lab → Lab Dashboard (`#dash`, `GET /api/l/x/dash?period=`) | built now |
+| Lab Dashboard: Today / This month / Total, Patients, Doctors, Pending; bills this month; last 10 bills; doctors | Pathology Lab → Lab Dashboard (`#dash`, `GET /api/l/x/dash`) | built now |
 | Lab Dashboard: AD or BS | Dates are BS everywhere; Billing summary (`#home`) has a BS / AD switch | have |
 | Lab Dashboard: test trends | Lab Dashboard → Test trend (SVG bars: 7 days for today / yesterday, days for week / month, BS months for FY) | built now |
 | Lab Dashboard: test type distribution, tests by category | Lab Dashboard → Tests by test group (by department until tests have groups), Top tests | built now |

@@ -269,3 +269,32 @@ table.rg.qn-rows th.qn-x,table.rg.qn-rows td.qn-x{width:1%;white-space:nowrap}
 }
 .qn-tabs .kbd,.qn-go .kbd{color:#18243a;margin-left:4px;font-size:.68rem}
 .qn-tabs span.btn .kbd{opacity:.9}
+/* Lab Dashboard (lab10.js): MediMaster's plain layout — six tiles, bills this month, last 10 bills, doctors by bills */
+.l10-dh{margin:0 0 12px}
+.l10-dash{display:grid;gap:0 16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1100px){.l10-dash{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}}
+.l10-main,.l10-side2{min-width:0}
+.l10-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:6px}
+@media(max-width:899px){.l10-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.l10-tile{display:flex;align-items:center;gap:14px;padding:18px 16px;border-radius:10px;color:inherit;text-decoration:none;min-width:0}
+a.l10-tile:hover,a.l10-tile:focus-visible{background:var(--tint)}
+.l10-tic{flex:0 0 46px;height:46px;border-radius:50%;background:var(--tint);color:var(--p);display:flex;align-items:center;justify-content:center}
+.l10-ic2{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.l10-tx{min-width:0}.l10-tx b{display:block;font-size:1.9rem;line-height:1.1;font-weight:800;color:#18243a}
+.l10-tx span{display:block;font-size:.85rem;color:var(--muted)}
+.l10-billrow{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:700px){.l10-billrow{grid-template-columns:minmax(0,1fr) 170px;align-items:center}}
+.l10-chart{min-width:0}
+.l10-money{display:flex;flex-wrap:wrap;gap:14px 22px}
+@media(min-width:700px){.l10-money{flex-direction:column;gap:14px}}
+.l10-money b{display:block;font-size:1.35rem;font-weight:800;color:#18243a}.l10-money span{font-size:.85rem;color:var(--muted)}
+.l10-money p{margin:0;flex-basis:100%}
+.l10-list{list-style:none;margin:0;padding:0;counter-reset:l10}
+.l10-list li{counter-increment:l10;border-bottom:1px solid #eef2f7}.l10-list li:last-child{border-bottom:0}
+.l10-list li,.l10-list li>a{display:flex;align-items:center;gap:10px;padding:8px 2px;color:inherit;text-decoration:none;min-width:0}
+.l10-list li>a{flex:1;padding:0;margin:0}
+.l10-list li::before{content:counter(l10);flex:0 0 22px;font-size:.8rem;color:var(--muted);text-align:right}
+.l10-list li>a:hover .l10-nm{color:var(--p);text-decoration:underline}
+.l10-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.l10-val{flex:0 0 auto;font-size:.85rem;color:var(--muted)}
+.l10-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;margin:4px 2px 0}
