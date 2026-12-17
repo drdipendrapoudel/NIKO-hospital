@@ -37,8 +37,27 @@
           return '<tr data-go="mm/' + esc(x.id) + '" style="cursor:pointer"><td class="small">' + esc(day(x.date)) + (x.miti ? '<br><span class="muted">' + esc(x.miti) + ' BS</span>' : '') + '</td><td class="mono">' + esc(x.billNo) + '</td><td><b>' + esc(x.name) + '</b><br><span class="small muted">' + esc(ageSex(x)) + (x.patientCode ? ' · ' + esc(x.patientCode) : '') + '</span></td><td class="small">' + esc(x.mobile) + '</td><td class="small">' + esc(x.groups || '') + ' (' + x.tests + (x.flagged ? ', <b class="flag H">' + x.flagged + ' flagged</b>' : '') + ')</td><td class="small">' + esc(x.referredBy || x.client || '') + '</td><td>' + stChip(x.status) + '</td></tr>';
         }).join('') : '<tr><td colspan="7" class="muted">' + (st.total ? 'No report matches.' : 'Nothing copied yet. The lab admin starts the copy below.') + '</td></tr>') + '</table></div>' +
         (pages > 1 ? '<div class="row" style="margin-top:8px">' + (M.page > 0 ? '<button class="btn sm ghost" type="button" data-a="mm-page" data-p="' + (M.page - 1) + '">← Newer</button>' : '') + '<span class="small muted">Page ' + (M.page + 1) + ' of ' + pages + ' · ' + d.total + ' reports</span>' + (M.page + 1 < pages ? '<button class="btn sm ghost" type="button" data-a="mm-page" data-p="' + (M.page + 1) + '">Older →</button>' : '') + '</div>' : '') + '</div>' +
-        (st.canAdmin ? syncCard(st) : ''));
+        (st.canAdmin ? agentCard(st) + syncCard(st) : ''));
     }).catch(fail($('#app')));
+  };
+  function agentCard(st) {
+    var a = st.agent || {}, c = a.cfg || {}, seen = a.seen;
+    var mins = seen ? Math.round((Date.now() - Date.parse(seen.at)) / 60000) : null;
+    var state = !seen ? '<b>Not seen yet.</b> Install the extension on the lab computer.'
+      : (mins > Math.max(5, 3 * (c.everyMin || 1)) ? '<b class="flag H">Last seen ' + esc(L.when(seen.at)) + '.</b> Is the lab computer on, with Chrome open?' : 'Last seen ' + esc(L.when(seen.at))) +
+        ' · version ' + esc(seen.version || '?') + (seen.version && c.version && seen.version !== c.version ? ' (newest is ' + esc(c.version) + ')' : '') + ' · ' + (seen.ok ? '' : '<b class="flag H">Problem:</b> ') + esc(seen.text || '');
+    return '<div class="card"><h2>Lab PC sync (Chrome extension)</h2>' +
+      '<p class="small">The extension on the lab computer reads MediMaster in the background and sends each finished report here. Its settings come from this card, so you can change them from anywhere.</p>' +
+      '<p class="small">' + state + '</p>' +
+      '<form class="row" data-form="mm-agent" style="gap:10px;flex-wrap:wrap;align-items:flex-end">' +
+      '<label class="small"><input type="checkbox" name="on"' + (c.on !== false ? ' checked' : '') + '> Sync on</label>' +
+      '<label class="small">Check every (minutes)<br><input class="inp" type="number" name="everyMin" min="1" max="60" value="' + esc(c.everyMin || 1) + '" style="width:90px"></label>' +
+      '<label class="small">Re-check edits from the last (days)<br><input class="inp" type="number" name="resendDays" min="0" max="60" value="' + esc(c.resendDays != null ? c.resendDays : 3) + '" style="width:90px"></label>' +
+      '<label class="small" style="flex:1;min-width:200px">Message shown in the extension<br><input class="inp" name="note" maxlength="300" value="' + esc(c.note || '') + '"></label>' +
+      '<button class="btn">Save</button></form></div>';
+  }
+  F['mm-agent'] = function (f) {
+    api('POST', '/api/l/mm/agent', { on: f.on.checked, everyMin: +f.everyMin.value, resendDays: +f.resendDays.value, note: f.note.value }).then(function () { flash('Saved. The lab computer picks it up within a minute.'); V.mm([]); }).catch(fail($('#app')));
   };
   function syncCard(st) {
     return '<div class="card"><h2>Copy from MediMaster</h2>' +

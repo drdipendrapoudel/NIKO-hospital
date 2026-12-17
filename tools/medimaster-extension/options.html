@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>NIKO lab sync</title>
-<style>body{font:14px system-ui,sans-serif;width:360px;padding:14px;color:#1b2b3a}h1{font-size:16px;margin:0 0 8px;color:#0e3a73}label{display:block;margin:8px 0 2px;font-weight:600}input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:6px}button{margin-top:10px;padding:7px 12px;border:0;border-radius:6px;background:#0e3a73;color:#fff;cursor:pointer}button.g{background:#e8eef6;color:#0e3a73}#st{margin-top:12px;padding:8px;border-radius:6px;background:#f2f5f9}.err{background:#fdecea!important;color:#8a1c12}small{color:#667}</style></head>
+<style>body{font:14px system-ui,sans-serif;width:360px;padding:14px;color:#1b2b3a}h1{font-size:16px;margin:0 0 8px;color:#0e3a73}label{display:block;margin:8px 0 2px;font-weight:600}input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:6px}button{margin-top:10px;padding:7px 12px;border:0;border-radius:6px;background:#0e3a73;color:#fff;cursor:pointer}button.g{background:#e8eef6;color:#0e3a73}#st{margin-top:12px;padding:8px;border-radius:6px;background:#f2f5f9}.err{background:#fdecea!important;color:#8a1c12}small{color:#667}#note div{margin-top:8px;padding:8px;border-radius:6px;background:#e8f0fe;color:#123c7a}</style></head>
 <body>
 <h1>NIKO lab · MediMaster live sync</h1>
-<small>Copies each finished MediMaster report to NIKO every minute. Read only on MediMaster. Keep MediMaster signed in on this Chrome.</small>
+<small>Copies each finished MediMaster report to NIKO. How often and what is sent is set on the NIKO site (Lab portal → Old reports). Read only on MediMaster. Keep MediMaster signed in on this Chrome.</small>
 <label for="site">NIKO website</label><input type="text" id="site">
 <label for="key">Sync key</label><input type="password" id="key" placeholder="mm_… (Lab portal → Old reports → Make the sync key)">
 <label><input type="checkbox" id="on"> Sync is on</label>
-<button id="save">Save</button> <button id="now" class="g">Sync now</button> <button id="full" class="g">Re-send last 3 days</button>
+<button id="save">Save</button> <button id="now" class="g">Sync now</button> <button id="full" class="g">Re-check recent</button>
 <div id="st">…</div>
+<div id="note"></div>
 <script src="options.js"></script>
 </body></html>

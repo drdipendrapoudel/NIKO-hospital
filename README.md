@@ -155,6 +155,8 @@ Until the lab works fully in our portal, staff keep typing reports into MediMast
 | Clinic site feed | `GET /api/l/mm/feed?phone=…&name=…` with header `X-Feed-Key` = Railway variable **`LAB_FEED_KEY`** (16+ characters, server to server only). |
 | Switch | Feature **Old reports from MediMaster** (`labArchive`). Data file `lisMM.json`. |
 
+**Lab PC live sync (tools/medimaster-extension, v1.1).** A Chrome extension on the lab computer reads MediMaster in the background (GET calls under /api/ only) and posts each finished bill to `/api/l/mm/import` as `{ raw: [{ row, detail }] }` with the sync key; the server shapes it (`shapeRaw` in lib/lis-mm.js). Its settings come from `GET /api/l/mm/agent` (defaults `AGENT` in lib/lis-mm.js; on/off, minutes, re-check days and a note editable in Old reports → Lab PC sync) and it reports back with `POST /api/l/mm/agent/ping`. Bump `AGENT_VERSION` with the manifest version so the lab PC shows "NEW".
+
 ## 1g. Phase 7 (Dec 2026) — switches, doctor share, staff & HR, app, queue, OT, certificates, passkeys, manual
 
 | Feature | Where it is |
