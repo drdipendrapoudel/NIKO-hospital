@@ -27,7 +27,7 @@
   function q() { var h = location.hash.split('?')[1] || '', o = {}; h.split('&').forEach(function (kv) { if (!kv) return; var p = kv.split('='); o[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || ''); }); return o; }
   function go(h) { if (location.hash === h) TABS[h.split('/')[2].split('?')[0]](); else location.hash = h; }
   function head(title, right) { return '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><h2 style="margin:0;font-size:1.3rem">' + title + '</h2>' + (right ? '<span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' + right + '</span>' : '') + '</div>'; }
-  function nav(cur, list, base) { return '<div class="p4nav p5nav" role="tablist">' + list.map(function (x) { return '<a class="btn sm' + (x[0] === cur ? '' : ' ghost') + '" href="' + esc(base + x[0]) + '"' + (x[0] === cur ? ' aria-current="page"' : '') + '>' + esc(x[1]) + '</a>'; }).join('') + '</div>'; }
+  function nav(cur, list, base) { if (P.host) return ''; return '<div class="p4nav p5nav" role="tablist">' + list.map(function (x) { return '<a class="btn sm' + (x[0] === cur ? '' : ' ghost') + '" href="' + esc(base + x[0]) + '"' + (x[0] === cur ? ' aria-current="page"' : '') + '>' + esc(x[1]) + '</a>'; }).join('') + '</div>'; }
   function nowLocal() { return new Date(Date.now() + 345 * 60e3).toISOString().slice(0, 16); } // Nepal time for datetime-local
   function clock(iso) { return iso ? CL.npClock(iso) : ''; }
   // short Nepali (BS) day for charts and print, e.g. "1 Pou 23:38"; whole BS date "2083-09-01" for the wristband
@@ -98,11 +98,14 @@
         (list.length ? '<div class="list">' + list.map(function (x) { return '<a class="item" href="#/dashboard/ward?adm=' + esc(x.id) + '"><div class="top"><h3>' + esc(x.name) + ' <span class="small muted">' + esc(x.hn) + ' · ' + esc(x.ipNo) + '</span></h3>' + chip(x.status) + '</div><div class="small muted">' + esc(when(x.admittedAt)) + ' → ' + esc(when(x.dischargedAt)) + ' · ' + x.days + ' ' + esc(t('days', 'दिन')) + (x.doctorName ? ' · ' + esc(x.doctorName) : '') + '</div></a>'; }).join('') + '</div>' : '<p class="empty">' + esc(t('None yet.', 'छैन ।')) + '</p>'));
     }).catch(fail);
   }
+  // Ward → Settings → Beds & wards and System → Settings → Backups (dash.js) draw these same screens
+  X.SETTINGS.beds = function () { bedsPage(); };
+  X.SETTINGS.backups = function () { TABS.activity(); };
   function bedsPage() {
     Promise.all([api('GET', 'api/i/beds'), api('GET', 'api/b/prices?all=1').catch(function () { return { list: [] }; })]).then(function (r) {
       var j = r[0], bedPrices = r[1].list.filter(function (x) { return x.category === 'Bed'; });
       var wards = j.wards.concat(j.beds.map(function (b) { return b.ward; })).filter(function (x, i, l) { return l.indexOf(x) === i; });
-      D(head(esc(t('Beds', 'बेड')), '<a class="btn sm ghost" href="#/dashboard/ward">← ' + esc(t('Bed board', 'बेड बोर्ड')) + '</a>') +
+      D(head(esc(t('Beds', 'बेड')), P.host ? '' : '<a class="btn sm ghost" href="#/dashboard/ward">← ' + esc(t('Bed board', 'बेड बोर्ड')) + '</a>') +
         '<form class="card form-grid" data-p5form="bed-add"><b>' + esc(t('Add a bed', 'बेड थप्नुहोस्')) + '</b><div class="p4row"><input name="ward" list="p5wards" placeholder="' + esc(t('Ward', 'वार्ड')) + '" required><datalist id="p5wards">' + wards.map(function (w) { return '<option value="' + esc(w) + '">'; }).join('') + '</datalist><input name="name" maxlength="20" placeholder="' + esc(t('Bed, e.g. G-11', 'बेड')) + '" required><input name="ratePerDay" inputmode="decimal" placeholder="' + esc(t('Rate per day (Rs)', 'प्रतिदिन दर')) + '"><button class="btn sm" type="submit">' + esc(t('Add', 'थप्नुहोस्')) + '</button></div><div class="msg" role="status"></div></form>' +
         '<div class="card"><p class="small muted">' + esc(t('The rate is taken from the price list row (category Bed) when one is chosen, otherwise from the rate typed here. A patient keeps the rate of the bed from the day they moved in.', 'मूल्य सूचीको Bed पङ्क्ति छानेमा त्यही दर लाग्छ ।')) + '</p><div class="table-wrap"><table class="p4t"><thead><tr><th>' + esc(t('Ward', 'वार्ड')) + '</th><th>' + esc(t('Bed', 'बेड')) + '</th><th>' + esc(t('Rate / day', 'दर')) + '</th><th>' + esc(t('Price list row', 'मूल्य सूची')) + '</th><th>' + esc(t('In use', 'प्रयोगमा')) + '</th><th></th></tr></thead><tbody>' +
         j.beds.map(function (b) { return '<tr data-bid="' + esc(b.id) + '"><td><input name="ward" value="' + esc(b.ward) + '" list="p5wards" aria-label="Ward"></td><td><input name="name" value="' + esc(b.name) + '" maxlength="20" aria-label="Bed" style="max-width:90px"></td><td><input name="ratePerDay" value="' + esc(b.ratePerDay == null ? '' : b.ratePerDay) + '" inputmode="decimal" aria-label="Rate" style="max-width:100px"></td><td><select name="priceId" aria-label="Price list row">' + opt('', '—', b.priceId) + bedPrices.map(function (p) { return opt(p.id, p.name + (p.price != null ? ' (' + rs(p.price) + ')' : ''), b.priceId); }).join('') + '</select></td><td><input type="checkbox" name="active"' + (b.active !== false ? ' checked' : '') + ' aria-label="In use"></td><td><button type="button" class="btn xs" data-p5="bed-save">' + esc(t('Save', 'सेभ')) + '</button></td></tr>'; }).join('') + '</tbody></table></div></div>');
@@ -529,7 +532,7 @@
   // ========================================================= ACTIVITY LOG
   TABS.activity = function () {
     var sub = nav(A.view, [['log', t('Activity log', 'गतिविधि लग')], ['backup', t('Backups', 'ब्याकअप')]], '#/dashboard/activity?v=');
-    A.view = q().v === 'backup' ? 'backup' : 'log';
+    A.view = q().v === 'backup' || (P.host && P.host.id === 'backups') ? 'backup' : 'log';
     sub = nav(A.view, [['log', t('Activity log', 'गतिविधि लग')], ['backup', t('Backups', 'ब्याकअप')]], '#/dashboard/activity?v=');
     if (A.view === 'backup') return api('GET', 'api/admin2/backups').then(function (j) {
       D(head(esc(t('Backups', 'ब्याकअप'))) + sub + '<div class="alert warn">' + esc(t('A backup holds every patient’s data and the password hashes of all accounts. Store it only on a computer or drive the hospital controls, never share it, and delete old copies safely.', 'ब्याकअपमा सबै बिरामीको विवरण र पासवर्ड ह्यास हुन्छ । सुरक्षित राख्नुहोस्, कसैलाई नदिनुहोस् ।')) + '</div>' +

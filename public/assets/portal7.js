@@ -57,7 +57,14 @@
     if (o.month) H.month = o.month; if (o.acct !== undefined) H.acct = o.acct; if (o.week) H.week = o.week; if (o.dept) H.dept = o.dept;
     (V[H.v] || V.dir)();
   };
-  function draw(title, right, body) { D(head(esc(title), right) + nav(H.v) + body); }
+  function draw(title, right, body) { D(head(esc(title), right) + (P.host ? '' : nav(H.v)) + body); }
+  // Staff → Settings (dash.js): "Shifts, leave days & holidays" is the HR settings screen; "Hospital internet" the
+  // on-site check form that is also on the Director's attendance sheet
+  X.SETTINGS.hrsettings = function () { H.v = 'settings'; V.settings(); };
+  X.SETTINGS.network = function () { V.netset(); };
+  function ipsForm(s) {
+    return '<form class="card form-grid" data-p7form="ips" style="margin-top:12px"><b>' + esc(t('Hospital internet (on-site check)', 'अस्पतालको इन्टरनेट')) + '</b><p class="small muted" style="margin:0">' + esc(t('Check-ins from these public IP addresses are marked “on site”. Your IP now', 'यी IP बाट गरिएको हाजिरी “अस्पतालभित्र” मानिन्छ । तपाईंको अहिलेको IP')) + ': <b>' + esc(s.yourIp) + '</b></p><label class="f">' + esc(t('IP addresses (one per line)', 'IP (एक लाइनमा एक)')) + '<textarea name="ips" rows="3">' + esc(s.ips.join('\n')) + '</textarea></label><div class="p6row"><button class="btn sm" type="submit">' + esc(t('Save', 'सेभ')) + '</button><button class="btn sm ghost" type="button" data-p7="ip-add" data-ip="' + esc(s.yourIp) + '">' + esc(t('Add my current IP', 'मेरो IP थप्नुहोस्')) + '</button></div><div class="msg" role="status"></div></form>' ;
+  }
   var V = {};
 
   // ------------------------------------------------------------ directory
@@ -191,7 +198,7 @@
           '<div class="table-wrap"><table><thead><tr><th>' + esc(t('Name', 'नाम')) + '</th><th>' + esc(t('Department', 'विभाग')) + '</th><th>' + esc(t('Present', 'उपस्थित')) + '</th><th>' + esc(t('Late', 'ढिलो')) + '</th><th>' + esc(t('Absent', 'अनुपस्थित')) + '</th><th>' + esc(t('Leave', 'बिदा')) + '</th><th>' + esc(t('Holiday', 'सार्वजनिक बिदा')) + '</th><th></th></tr></thead><tbody>' +
           j.list.map(function (p) { var x = p.totals; return '<tr><td>' + esc(p.name) + '</td><td>' + esc(p.department) + '</td><td>' + x.present + '</td><td>' + x.late + (x.lateMinutes ? ' <span class="small muted">(' + x.lateMinutes + ' min)</span>' : '') + '</td><td>' + (x.absent ? '<b style="color:#b42318">' + x.absent + '</b>' : 0) + '</td><td>' + x.leave + '</td><td>' + x.holiday + '</td><td><a class="btn xs ghost" href="#/dashboard/hr?v=att&acct=' + esc(p.accountId) + '&month=' + esc(j.month) + '">' + esc(t('Sheet', 'पाना')) + '</a></td></tr>'; }).join('') + '</tbody></table></div>' +
           '<p class="small muted">' + esc(t('Late = checked in after the shift start plus the grace minutes. Absent = a duty day (published roster, or the usual shift) with no check-in, no leave and no holiday. Biometric (fingerprint) machines are not connected.', 'ढिलो = सिफ्ट सुरु + छुट मिनेटपछि । अनुपस्थित = ड्युटी भएको दिन हाजिरी, बिदा वा सार्वजनिक बिदा नभएको ।')) + '</p>' +
-          (P.me.seesAll ? '<form class="card form-grid" data-p7form="ips" style="margin-top:12px"><b>' + esc(t('Hospital internet (on-site check)', 'अस्पतालको इन्टरनेट')) + '</b><p class="small muted" style="margin:0">' + esc(t('Check-ins from these public IP addresses are marked “on site”. Your IP now', 'यी IP बाट गरिएको हाजिरी “अस्पतालभित्र” मानिन्छ । तपाईंको अहिलेको IP')) + ': <b>' + esc(s.yourIp) + '</b></p><label class="f">' + esc(t('IP addresses (one per line)', 'IP (एक लाइनमा एक)')) + '<textarea name="ips" rows="3">' + esc(s.ips.join('\n')) + '</textarea></label><div class="p6row"><button class="btn sm" type="submit">' + esc(t('Save', 'सेभ')) + '</button><button class="btn sm ghost" type="button" data-p7="ip-add" data-ip="' + esc(s.yourIp) + '">' + esc(t('Add my current IP', 'मेरो IP थप्नुहोस्')) + '</button></div><div class="msg" role="status"></div></form>' : ''));
+          (P.me.seesAll ? ipsForm(s) : ''));
       }).catch(fail);
       return;
     }
@@ -226,6 +233,9 @@
     }).join('') + '</div><datalist id="p7deps">' + j.departments.map(function (d) { return '<option value="' + esc(d) + '">'; }).join('') + '</datalist>');
   }
 
+  V.netset = function () {
+    api('GET', 'api/hr/attendance/settings').then(function (s) { D(ipsForm(s).replace('style="margin-top:12px"', '')); }).catch(fail);
+  };
   // ------------------------------------------------------------ settings (management)
   V.settings = function () {
     Promise.all([api('GET', 'api/hr/shifts'), api('GET', 'api/hr/holidays'), api('GET', 'api/hr/leave')]).then(function (r) {
@@ -333,7 +343,7 @@
     else if (k === 'leave-ask') api('POST', 'api/hr/leave', b).then(ok(V.leave)).catch(bad);
     else if (k === 'staff') api('POST', 'api/hr/staff/' + encodeURIComponent(form.getAttribute('data-id')), b).then(ok(function () { H.staffEdit = ''; V.staff(); })).catch(bad);
     else if (k === 'att-fix') api('POST', 'api/hr/attendance/correct', Object.assign(b, { accountId: H.acct })).then(ok(V.att)).catch(bad);
-    else if (k === 'ips') api('POST', 'api/hr/attendance/settings', { ips: b.ips.split(/[\s,]+/).filter(Boolean) }).then(ok(V.att)).catch(bad);
+    else if (k === 'ips') api('POST', 'api/hr/attendance/settings', { ips: b.ips.split(/[\s,]+/).filter(Boolean) }).then(ok(P.host ? V.netset : V.att)).catch(bad);
     else if (k === 'hol') api('POST', 'api/hr/holidays', b).then(ok(V.settings)).catch(bad);
     else if (k === 'allow') api('POST', 'api/hr/leave-settings', b).then(ok(V.settings)).catch(bad);
     else if (k === 'shifts') {

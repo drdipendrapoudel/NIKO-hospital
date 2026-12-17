@@ -12,7 +12,7 @@
 
   function q() { var h = location.hash.split('?')[1] || '', o = {}; h.split('&').forEach(function (kv) { if (!kv) return; var p = kv.split('='); o[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || ''); }); return o; }
   function head(title, right) { return '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><h2 style="margin:0;font-size:1.3rem">' + title + '</h2>' + (right ? '<span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' + right + '</span>' : '') + '</div>'; }
-  function nav(cur, list, base) { return '<div class="p4nav" role="tablist">' + list.map(function (x) { return '<a class="btn sm' + (x[0] === cur ? '' : ' ghost') + '" href="' + esc(base + x[0]) + '"' + (x[0] === cur ? ' aria-current="page"' : '') + '>' + esc(x[1]) + '</a>'; }).join('') + '</div>'; }
+  function nav(cur, list, base) { if (P.host) return ''; return '<div class="p4nav" role="tablist">' + list.map(function (x) { return '<a class="btn sm' + (x[0] === cur ? '' : ' ghost') + '" href="' + esc(base + x[0]) + '"' + (x[0] === cur ? ' aria-current="page"' : '') + '>' + esc(x[1]) + '</a>'; }).join('') + '</div>'; }
   function rs(n) { return RC ? RC.rs(n) : 'Rs ' + Number(n || 0).toLocaleString('en-IN'); }
   function active(a, r) { return a.type === 'staff' && a.status === 'active' && a.staffRole === r; }
   function shareMgr(a) { return a.seesAll || active(a, 'management'); }
@@ -30,19 +30,24 @@
   };
 
   // ======================================================== FEATURES
+  // An area's Settings → "Switches for this area" (dash.js): the same switches, only that area's (P.host.only)
+  X.featuresFor = function () { TABS.features(); };
   TABS.features = function () {
+    FT.only = P.host && P.host.id === 'switches' ? P.host.only || [] : null;
     api('GET', 'api/features/admin').then(function (j) { FT.data = j; drawFeatures(); }).catch(fail);
   };
   function drawFeatures() {
-    var j = FT.data, qq = FT.q.toLowerCase().trim(), byId = {};
+    var j = FT.data, qq = FT.only ? '' : FT.q.toLowerCase().trim(), byId = {}, only = FT.only;
     j.list.forEach(function (f) { byId[f.id] = f; });
     var groups = {};
     j.list.forEach(function (f) {
+      if (only && only.indexOf(f.id) < 0) return;
       if (qq && (f.name + ' ' + f.desc + ' ' + f.groupName + ' ' + f.id).toLowerCase().indexOf(qq) < 0) return;
       (groups[f.group] || (groups[f.group] = [])).push(f);
     });
     var offN = j.list.filter(function (f) { return !f.own && !f.locked; }).length;
-    var html = head(esc(t('Features on / off', 'सुविधा खोल्ने / बन्द')), '<button type="button" class="btn sm ghost" data-p6="ft-reset"' + (offN ? '' : ' disabled') + '>' + esc(t('Reset to defaults (all on)', 'सबै खोल्नुहोस्')) + '</button>') +
+    if (only) offN = j.list.filter(function (f) { return only.indexOf(f.id) >= 0 && !f.own && !f.locked; }).length;
+    var html = only ? '<p class="small muted">' + esc(t('Switching a feature off hides it and the server refuses it. Nothing is deleted: switch it on again and everything is back.', 'बन्द गर्दा केही मेटिँदैन; फेरि खोल्दा सबै फर्किन्छ ।')) + ' <a href="#/dashboard/features">' + esc(t('All features and who changed what', 'सबै सुविधा र परिवर्तन')) + ' →</a></p>' + (offN ? '<p class="alert warn" style="margin-bottom:12px">' + offN + ' ' + esc(t('feature(s) switched off', 'सुविधा बन्द छन्')) + '</p>' : '') : head(esc(t('Features on / off', 'सुविधा खोल्ने / बन्द')), '<button type="button" class="btn sm ghost" data-p6="ft-reset"' + (offN ? '' : ' disabled') + '>' + esc(t('Reset to defaults (all on)', 'सबै खोल्नुहोस्')) + '</button>') +
       '<p class="small muted">' + esc(t('Switching a feature off hides it and the server refuses it. Nothing is deleted: switch it on again and everything is back. A sub-feature works only while its main feature is on.', 'बन्द गर्दा केही मेटिँदैन; फेरि खोल्दा सबै फर्किन्छ ।')) + '</p>' +
       '<input type="search" data-p6c="ft-q" value="' + esc(FT.q) + '" placeholder="' + esc(t('Search features', 'खोज्नुहोस्')) + '" aria-label="Search features" style="width:100%;max-width:420px;margin-bottom:12px">' +
       (offN ? '<p class="alert warn" style="margin-bottom:12px">' + offN + ' ' + esc(t('feature(s) switched off', 'सुविधा बन्द छन्')) + '</p>' : '');
@@ -56,7 +61,7 @@
           '<label class="p6switch"><input type="checkbox" data-p6c="ft-toggle" data-id="' + esc(f.id) + '"' + (f.own ? ' checked' : '') + (f.locked ? ' disabled' : '') + ' aria-label="' + esc(f.name) + '"><span></span><em>' + esc(f.locked ? t('On', 'खुला') : f.own ? t('On', 'खुला') : t('Off', 'बन्द')) + '</em></label></div>';
       }).join('') + '</div>';
     });
-    html += '<div class="card"><h3>' + esc(t('Who changed what, when', 'कसले के कहिले बदल्यो')) + '</h3>' + (j.history.length ? '<div class="table-wrap"><table><tbody>' + j.history.slice(0, 60).map(function (h) {
+    if (!only) html += '<div class="card"><h3>' + esc(t('Who changed what, when', 'कसले के कहिले बदल्यो')) + '</h3>' + (j.history.length ? '<div class="table-wrap"><table><tbody>' + j.history.slice(0, 60).map(function (h) {
       var f = byId[h.id]; return '<tr><td class="small">' + esc(when(h.at)) + '</td><td class="small">' + esc(h.by) + '</td><td>' + esc(f ? f.name : h.id) + '</td><td>' + (h.on ? '<span class="status done">on</span>' : '<span class="status cancelled">off</span>') + (h.reset ? ' <span class="small muted">reset</span>' : '') + '</td></tr>';
     }).join('') + '</tbody></table></div>' : '<p class="small muted">' + esc(t('No changes yet.', 'अहिलेसम्म परिवर्तन छैन ।')) + '</p>') + '</div>';
     D(html);
@@ -79,8 +84,9 @@
     return out;
   }
   function perQ() { return SH.from && SH.to ? 'from=' + SH.from + '&to=' + SH.to : 'month=' + encodeURIComponent(SH.month || months()[0][0]); }
+  X.SETTINGS.sharerules = function () { TABS.share(); }; // Money → Settings → Doctor share rules (dash.js)
   TABS.share = function () {
-    var o = q(); SH.v = o.v || 'statement';
+    var o = q(); SH.v = P.host && P.host.id === 'sharerules' ? 'rules' : o.v || 'statement';
     if (o.doc) SH.doc = o.doc;
     (SH.meta ? Promise.resolve(SH.meta) : api('GET', 'api/share/meta')).then(function (m) {
       SH.meta = m; if (!SH.doc) SH.doc = m.me || (m.doctors[0] && m.doctors[0].id) || '';
