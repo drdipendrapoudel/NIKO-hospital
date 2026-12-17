@@ -11,6 +11,8 @@
   // ---------------------------------------------------------- helpers
   var S = { me: null, meta: null, view: '', hash: '', no: null, order: null, list: null, filt: {}, sub: {} };
   var V = {}, A = {}, F = {}, IN = {}, NAV = [];
+  // H: hooks that later parts fill in (lab8.js: print designs, row controls, templates, PDF as the report)
+  var H = {};
   function $(s, el) { return (el || document).querySelector(s); }
   function $$(s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -83,7 +85,7 @@
         var next = me.lab ? api('GET', '/api/l/meta').then(function (m) { S.meta = m; }) : Promise.resolve();
         return next.then(function () {
           drawNav(); $('#scanForm').hidden = !me.lab;
-          go(location.hash.slice(1) || (me.lab ? 'home' : me.client ? 'cdesk' : 'rider'));
+          go(location.hash.slice(1) || (me.lab ? (H.landing ? H.landing() : 'home') : me.client ? 'cdesk' : 'rider'));
         });
       }, function (e) {
         if (e.status !== 403) throw e;
@@ -95,6 +97,8 @@
     }).catch(function (e) { if (!e.login) $('#app').innerHTML = '<div class="card alert err">' + esc(e.message) + ' <button class="btn sm ghost" type="button" data-a="reload">Try again</button></div>'; });
   }
   function drawNav() {
+    // lab10.js lays the menu out in MediMaster's groups (H.menu); without it, one row of buttons
+    if (H.menu) { H.menu($('#nav'), NAV); markNav(); return; }
     var n = $('#nav'), list = NAV.filter(function (x) { return x.show(); });
     n.innerHTML = list.map(function (x) { return '<button type="button" data-go="' + x.k + '">' + esc(x.label) + '</button>'; }).join('');
     n.hidden = !list.length;
@@ -113,9 +117,18 @@
     if (name !== 'ord') S.order = null;
     S.view = name; S.hash = parts.length > 1 && name === parts[0] ? v : name;
     if (location.hash.slice(1) !== S.hash) history.replaceState(null, '', '#' + S.hash);
-    $$('#nav [data-go]').forEach(function (b) { var k = b.getAttribute('data-go'); if (k === name || (name === 'ord' && k === 'orders')) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    markNav();
+    $('#app').classList.remove('qr-full');
     V[name](parts.slice(1));
     window.scrollTo(0, 0);
+  }
+  // the menu entry of the open screen: the exact one (e.g. masters/signatories), else the screen's own (masters), and
+  // an order page belongs to the Investigation list (or Orders)
+  function markNav() {
+    var name = S.view, btns = $$('#nav [data-go]'), keys = btns.map(function (b) { return b.getAttribute('data-go'); });
+    var want = keys.indexOf(S.hash) >= 0 ? S.hash : keys.indexOf(name) >= 0 ? name : name === 'ord' ? (keys.indexOf('inv') >= 0 ? 'inv' : 'orders') : '';
+    if (!want) keys.forEach(function (k) { if (!want && k.split('/')[0] === name) want = k; });
+    btns.forEach(function (b) { if (b.getAttribute('data-go') === want) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   }
   window.addEventListener('hashchange', function () { var h = location.hash.slice(1); if (S.me && h !== S.hash) go(h); });
   function app(html) { $('#app').innerHTML = html; }
@@ -320,15 +333,15 @@
       ' · ' + esc(when(o.at)) + ' · by ' + esc(o.by) + (o.refDoctor && o.refDoctor.name ? ' · Ref. ' + esc(o.refDoctor.name) : '') + (o.client ? ' · Client ' + esc(o.client) : '') + (o.location ? ' · ' + esc(o.location) : '') + '</div>' +
       '<div class="small">' + (o.money ? (o.money.billNo ? 'Bill ' + esc(o.money.billNo) + ' · ' + money(o.money.net) : o.money.mode === 'credit' ? 'Client credit · ' + money(o.money.net) + (o.money.invoiceNo ? ' · invoice ' + esc(o.money.invoiceNo) : '') : o.money.mode === 'admission' ? 'On admission ' + esc(o.money.ipNo) + ' · ' + money(o.money.net) : '<b class="duetxt">Not billed</b> · ' + money(o.money.total)) : '') + (o.clinical ? ' · Notes: ' + esc(o.clinical) : '') + (o.source && o.source.kind !== 'desk' ? ' · from ' + esc(o.source.kind) : '') + '</div></div>' +
       '<div class="row"><button class="btn sm ghost" type="button" data-a="labels" data-s="50x25">Labels 50×25</button><button class="btn sm ghost" type="button" data-a="labels" data-s="38x25">38×25</button><button class="btn sm ghost" type="button" data-a="slip">Request slip</button>' +
-      '<button class="btn sm ghost" type="button" data-a="pdf-draft">Preview</button>' + (o.items.some(function (i) { return i.locked; }) ? '<button class="btn sm blue" type="button" data-a="pdf">Report PDF</button><button class="btn sm ghost" type="button" data-a="pdf-plain">Plain paper</button>' : '') +
+      '<button class="btn sm ghost" type="button" data-a="pdf-draft">Preview</button>' + (H.printBtns ? H.printBtns(o) : o.items.some(function (i) { return i.locked; }) ? '<button class="btn sm blue" type="button" data-a="pdf">Report PDF</button><button class="btn sm ghost" type="button" data-a="pdf-plain">Plain paper</button>' : '') +
       '<a class="btn sm ghost" href="#cum/' + esc(p.hpatientId) + '">Cumulative</a>' + (can.reception && o.money && o.money.mode === 'later' && o.status !== 'cancelled' ? '<button class="btn sm" type="button" data-a="bill-later">Bill now</button>' : '') + (can.reception && o.status !== 'cancelled' ? '<button class="btn sm red" type="button" data-a="ocancel">Cancel…</button>' : '') + '</div></div>' +
-      (made ? '<div class="alert ok">Order ' + esc(o.labNo) + ' created. Print the tube labels and the slip. <button class="btn sm" type="button" data-a="labels" data-s="50x25">Print labels</button></div>' : '') + '<div id="omsg"></div></div>';
+      (H.orderBox ? H.orderBox(o) : '') + (made ? '<div class="alert ok">Order ' + esc(o.labNo) + ' created. Print the tube labels and the slip. <button class="btn sm" type="button" data-a="labels" data-s="50x25">Print labels</button></div>' : '') + '<div id="omsg"></div></div>';
     var samples = '<div class="card"><h2>Samples</h2><div class="tw"><table class="t"><tr><th>Sample ID</th><th>Tube</th><th>Tests</th><th>Status</th><th></th></tr>' + o.samples.map(function (s) {
       var its = o.items.filter(function (i) { return s.items.indexOf(i.id) >= 0 && i.status !== 'cancelled'; });
       return '<tr><td class="mono"><b>' + esc(s.id) + '</b>' + (s.redrawOf ? '<br><span class="small muted">redraw of ' + esc(s.redrawOf) + '</span>' : '') + '</td><td>' + tube(s.container) + esc(s.container || s.specimen) + '</td><td class="small">' + esc(its.map(function (i) { return i.short || i.code; }).join(', ')) + '</td><td>' + chip(s.status) + (s.collectedAt ? '<br><span class="small muted">' + esc(when(s.collectedAt)) + '</span>' : '') + (s.rejected ? '<br><span class="small duetxt">' + esc(s.rejected.reason) + '</span>' : '') + '</td><td class="row">' + sampleBtns(s) + '</td></tr>';
     }).join('') + '</table></div></div>';
     var items = o.items.map(drawItem).join('');
-    var resulted = o.items.filter(function (i) { return i.status === 'resulted'; });
+    var resulted = o.items.filter(function (i) { return i.status === 'resulted' && !(H.skipVerify && H.skipVerify(i)); }); // a test on hold waits (lab9.js)
     var verify = can.verify && resulted.length ? '<div class="card" id="vbox"><h2>Verify</h2>' + resulted.map(function (i) { return '<label class="row"><input type="checkbox" data-c="vsel" value="' + esc(i.id) + '" checked> ' + esc(i.name) + (i.completedBy ? ' <span class="small muted">completed by ' + esc(i.completedBy) + '</span>' : '') + ((i.critical || []).length && !i.criticalNote ? ' <span class="flag HH">critical — note needed</span>' : '') + '</label>'; }).join('') +
       '<label class="f">Pathologist’s comment (optional)<textarea class="inp" data-c="vcomment" maxlength="600">' + esc(o.verifierComment || '') + '</textarea></label><div class="msg" id="vmsg"></div><button class="btn green" type="button" data-a="verify">Verify selected</button></div>' : '';
     var anyDone = o.items.some(function (i) { return i.locked; });
@@ -355,15 +368,15 @@
       (i.completedBy ? '<div class="small muted">Completed by ' + esc(i.completedBy) + (i.verifiedBy ? ' · verified by ' + esc(i.verifiedBy) + ' ' + esc(when(i.verifiedAt)) : '') + (i.qcWarning ? ' · <span class="duetxt">QC: ' + esc(i.qcWarning) + '</span>' : '') + '</div>' : '');
     var body = '';
     if (i.layout === 'table') {
-      var grp = '';
-      body = '<div class="tw"><table class="rg" data-item="' + esc(i.id) + '"><tr><th>Parameter</th><th>Result</th><th></th><th class="hide-s">Unit</th><th>Range</th><th class="hide-s">Previous</th></tr>' + i.params.filter(function (pp) { return !pp.hidden; }).map(function (pp) {
+      var grp = '', extra = H.rowHead ? H.rowHead(i) : '', ncol = extra ? 7 : 6;
+      body = '<div class="tw"><table class="rg" data-item="' + esc(i.id) + '"><tr><th>Parameter</th><th>Result</th><th></th><th class="hide-s">Unit</th><th>Range</th><th class="hide-s">Previous</th>' + extra + '</tr>' + i.params.filter(function (pp) { return !pp.hidden; }).map(function (pp) {
         var r = i.results[pp.code] || {}, v = ed.values && ed.values[pp.code] !== undefined ? ed.values[pp.code] : r.v || '';
-        var g = pp.group && pp.group !== grp ? (grp = pp.group, '<tr class="grp"><td colspan="6">' + esc(pp.group) + '</td></tr>') : '';
+        var g = pp.group && pp.group !== grp ? (grp = pp.group, '<tr class="grp"><td colspan="' + ncol + '">' + esc(pp.group) + '</td></tr>') : '';
         var input = !editing || !canEnter ? '<b class="' + (r.flag ? 'flag ' + esc(r.flag) : '') + '">' + esc(r.v || '') + '</b>' :
           pp.type === 'choice' ? '<select data-c="rv" data-code="' + esc(pp.code) + '">' + opt('', '') + pp.choices.map(function (c) { return opt(c, c, v); }).join('') + '</select>' :
           '<input data-c="rv" data-code="' + esc(pp.code) + '" value="' + esc(v) + '"' + (pp.type === 'formula' ? ' readonly tabindex="-1" title="Worked out: ' + esc(pp.formula) + '"' : pp.type === 'num' ? ' inputmode="decimal"' : '') + ' autocomplete="off">';
-        var prev = pp.prev ? esc(pp.prev.value) + ' <span class="small muted">' + esc(bs(npDay(pp.prev.at))) + '</span>' + (r.delta && r.delta.fail ? ' <span class="flag H" title="Delta check">Δ ' + esc(Math.round(r.delta.pct)) + '%</span>' : '') + (pp.trend ? spark(pp.trend) : '') : '';
-        return g + '<tr data-code="' + esc(pp.code) + '" class="' + (LIS.isCritical(r.flag) ? 'cr' : r.flag ? 'ab' : '') + '"><td>' + esc(pp.name) + (pp.reviewNeeded ? ' <span class="chip urgent" title="Starter range — the pathologist must review it">review</span>' : '') + '</td><td>' + input + '</td><td class="fl"><span class="flag ' + esc(r.flag || '') + '">' + esc(r.flag || '') + '</span></td><td class="hide-s small">' + esc(pp.unit) + '</td><td class="small rng">' + esc(r.range || pp.range) + '</td><td class="hide-s small">' + prev + '</td></tr>';
+        var prev = pp.prev ? esc(pp.prev.value) + ' <span class="small muted">' + esc(bs(npDay(pp.prev.at))) + '</span>' + (r.delta && r.delta.fail ? ' <span class="flag H" title="Delta check">Δ ' + esc(Math.round(r.delta.change)) + '%</span>' : '') + (pp.trend ? spark(pp.trend) : '') : '';
+        return g + '<tr data-code="' + esc(pp.code) + '" class="' + (LIS.isCritical(r.flag) ? 'cr' : r.flag ? 'ab' : '') + (H.rowOff && H.rowOff(i, pp) ? ' rc-off' : '') + '"><td>' + esc(pp.name) + (pp.reviewNeeded ? ' <span class="chip urgent" title="Starter range — the pathologist must review it">review</span>' : '') + '</td><td>' + input + '</td><td class="fl"><span class="flag ' + esc(r.flag || '') + '">' + esc(r.flag || '') + '</span></td><td class="hide-s small">' + esc(pp.unit) + '</td><td class="small rng">' + esc(r.range || pp.range) + '</td><td class="hide-s small">' + prev + '</td>' + (extra ? H.rowCell(i, pp) : '') + '</tr>';
       }).join('') + '</table></div>';
     } else if (i.layout === 'culture') body = drawCulture(i, editing && canEnter);
     else body = drawNarr(i, editing && canEnter);
@@ -377,6 +390,7 @@
     if (i.remark && !(editing && canEnter)) body += '<p class="small">Note: ' + esc(i.remark) + '</p>';
     if ((i.critical || []).length) body += i.criticalNote ? '<div class="alert">Critical value informed to <b>' + esc(i.criticalNote.to) + '</b> at ' + esc(when(i.criticalNote.at)) + ' (' + esc(i.criticalNote.by) + ')</div>' :
       '<form class="alert err" data-form="crit" data-id="' + esc(i.id) + '"><b>Critical value: ' + esc(i.critical.map(function (c) { return c.name + ' ' + c.value; }).join(', ')) + '.</b> Tell the doctor / ward now and record it:<div class="grid g3" style="margin-top:6px"><input class="inp" name="to" placeholder="Told to (name, role)" required><input class="inp" name="note" placeholder="Read back / note"><button class="btn sm" type="submit">Record</button></div></form>';
+    if (H.itemTools) body += H.itemTools(i, editing && canEnter);
     if (i.files && i.files.length) body += '<p class="small">Files: ' + i.files.map(function (f) { return '<a href="/api/l/orders/' + esc(S.order.id) + '/items/' + esc(i.id) + '/files/' + esc(f.file) + '" target="_blank" rel="noopener">' + esc(f.name) + '</a>'; }).join(', ') + '</p>';
     if (i.locked && S.order.can.verify && !ed.amend) body += '<button class="btn sm ghost" type="button" data-a="ramendstart" data-id="' + esc(i.id) + '">Amend…</button>';
     if ((i.amendments || []).length) body += '<details class="small"><summary>Amended ' + i.amendments.length + '×</summary>' + i.amendments.map(function (m) { return '<div>' + esc(when(m.at)) + ' · ' + esc(m.by) + ': ' + esc(m.reason) + ' — before: ' + esc(Object.keys(m.old.results || {}).map(function (k) { return k + ' ' + m.old.results[k].v; }).join(', ')) + '</div>'; }).join('') + '</details>';
@@ -481,8 +495,9 @@
     }).catch(fail($('#smsg')));
   };
   A.labels = function (el) { openPdf('/api/l/orders/' + S.order.id + '/labels?size=' + el.getAttribute('data-s')); };
-  A['pdf-draft'] = function () { openPdf('/api/l/orders/' + S.order.id + '/pdf?draft=1'); };
-  A.pdf = function () { openPdf('/api/l/orders/' + S.order.id + '/pdf'); };
+  var withDesign = function (u) { return H.withDesign ? H.withDesign(u) : u; };
+  A['pdf-draft'] = function () { openPdf(withDesign('/api/l/orders/' + S.order.id + '/pdf?draft=1')); };
+  A.pdf = function () { openPdf(withDesign('/api/l/orders/' + S.order.id + '/pdf')); };
   A['pdf-plain'] = function () { openPdf('/api/l/orders/' + S.order.id + '/pdf?lh=0'); };
   A.slip = function () {
     var o = S.order, h = S.me.hospital, live = o.items.filter(function (i) { return i.status !== 'cancelled'; });
@@ -692,6 +707,6 @@
       api('GET', '/api/l/find?code=' + encodeURIComponent(code)).then(function (j) { f.code.value = ''; f.code.blur(); go('ord/' + j.id); }).catch(function (er) { if (!er.login) { f.code.select(); net(er.message); setTimeout(function () { net(''); }, 2500); } });
     } else if (F[k]) F[k](f, e);
   });
-  window.NikoLab = { S: S, V: V, A: A, F: F, IN: IN, NAV: NAV, api: api, esc: esc, opt: opt, bs: bs, when: when, npDay: npDay, clock: clock, money: money, age: age, sx: sx, chip: chip, flash: flash, fail: fail, has: has, app: app, loading: loading, printHtml: printHtml, openPdf: openPdf, go: function (v) { go(v); }, drawNav: drawNav, mins: mins, tube: tube, spark: spark };
+  window.NikoLab = { S: S, V: V, A: A, F: F, IN: IN, NAV: NAV, api: api, esc: esc, opt: opt, bs: bs, when: when, npDay: npDay, clock: clock, money: money, age: age, sx: sx, chip: chip, flash: flash, fail: fail, has: has, app: app, loading: loading, printHtml: printHtml, openPdf: openPdf, go: function (v) { go(v); }, drawNav: drawNav, markNav: markNav, mins: mins, tube: tube, spark: spark, H: H, drawOrder: function () { drawOrder(); }, reloadOrder: reloadOrder };
   document.addEventListener('DOMContentLoaded', start);
 }());

@@ -14,12 +14,13 @@
 <header class="top" id="top">
   <a class="brand" href="/" title="Website"><img src="img/logo.png" alt="" width="34" height="34"><span><b>NIKO Hospital</b><small>Lab portal</small></span></a>
   <form class="scan" data-form="scan" id="scanForm" hidden><input name="code" id="scan" class="inp" placeholder="Scan / type lab no. or sample ID  ( / )" autocomplete="off" aria-label="Scan a barcode or type a lab number"></form>
-  <nav class="nav" id="nav" hidden></nav>
+  <button type="button" class="menuBtn" id="menuBtn" data-a="l10-menu" aria-controls="nav" aria-expanded="false" hidden>Menu</button>
   <a class="helpLink" href="/#/help/lab" target="_blank" rel="noopener" title="User manual">Help</a>
   <div class="who" id="who"></div>
 </header>
 <div class="net" id="net" role="alert" hidden></div>
-<main id="app" class="wrap"><p class="muted">Loading…</p></main>
+<div class="lshell" id="lshell"><nav class="nav lnav" id="nav" aria-label="Lab menu" hidden></nav>
+<main id="app" class="wrap"><p class="muted">Loading…</p></main></div>
 <div id="printArea" aria-hidden="true"></div>
 <noscript><p class="wrap">Please enable JavaScript to use the lab portal.</p></noscript>
 <script src="assets/feature-gates.js" defer></script>
@@ -34,6 +35,9 @@
 <script src="assets/lab5.js" defer></script>
 <script src="assets/lab6.js" defer></script>
 <script src="assets/lab7.js" defer></script>
+<script src="assets/lab8.js" defer></script>
+<script src="assets/lab9.js" defer></script>
+<script src="assets/lab10.js" defer></script>
 <script src="assets/passkey.js" defer></script>
 </body>
 </html>

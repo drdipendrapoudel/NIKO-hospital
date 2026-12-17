@@ -122,6 +122,8 @@ Railway’s Hobby plan blocks SMTP, so emails go through Brevo’s HTTPS API. Pr
 
 The hospital's own laboratory system at **`/lab.html`** (or `/lab`; Dashboard → **Lab portal**). Dates are Nepali (BS), Nepal time; money is in rupees.
 
+**Laid out like MediMaster (Dec 2026, `public/assets/lab10.js`, `lib/lis-inv.js`).** The left menu uses MediMaster's groups and names (Pathology Lab: Lab Dashboard, Sample Collection, Investigation, Quick Report, TestWise Inv, Special Report, To Do List, Print Report, Day Register; Lab desk; Outsource; Home Collection; Clients; Analysis; Setup: Test Setup, Test Group, Test Package, Signature / Approver Setup, Print Design, Reference, LIS Mapping …); on a phone it opens from **Menu**. Feature switches still hide entries (and empty groups). **Lab Dashboard** (`GET /api/l/x/dash?period=today|yesterday|week|month|fy`, feature `labTools`): counts, test trend, tests by group, recent samples, pending tests. **Investigation** (`GET /api/l/inv?tab=&approval=&client=&ref=&from=&to=&q=`): tabs All / Pending / Partial / Completed / Dispatched, approval / client / referred-by filters, dates, search; per bill View, ✎ Results (opens Quick Report), Print (print design) and More (report PDF, sample label, WhatsApp / email / SMS, cancel); bulk print and send. Quick Report's grid reads Sn, Particular, Finding, Flag, Ref-Range, Unit, S, Print, with **Expand columns**; Print Report has **Print worklist**; tests have a **test group**. What matches MediMaster and what is left: `docs/lab-medimaster-parity.md`.
+
 | Feature | Where it is |
 |---|---|
 | Who uses it | Active **Lab** staff, the Director and owner. The Director gives each lab account its lab roles in Dashboard → **People & access**: *reception*, *phlebotomy*, *technician*, *verifier* (pathologist), *lab-admin*, *rider*. A lab account with no roles chosen has reception + phlebotomy + technician. Two new staff types sign up on the website and are approved by the Director: **Lab client / collection centre** (sees only its own centre's desk) and **Rider** (sees only their own pickups). |
@@ -171,6 +173,64 @@ Rules: our prices win — MediMaster's rate is only shown (and kept in `t.mm.rat
 - **Keys:** Enter or Tab next box, Shift + Enter back, **Alt + N** *All normal* (fills empty boxes that have a default or normal answer), **Ctrl + Enter** save, **Ctrl + Shift + Enter** save, approve (verify) and open the report PDF; then the open box is back for the next bill, with Print buttons for the one just approved.
 - **Rules:** saving goes through the normal result entry and verification (`L.enterResult`, `L.verifyOrder` in `lib/lis-results.js`, `POST /api/l/quick/:id/save` with `{ items: { itemId: { values, narrative } }, verify }`), so the checks, the critical-value note, the audit log and the history are the same. A test with every number / choice box filled is saved as complete, otherwise as partial. **Typing results here marks the sample collected and received** (written in the order history); the order page still asks for the sample first. Approved tests are not changed here (use Amend on the order page).
 - **Self-verification:** the owner allows one person to enter and approve a report, so *Allow the same person to complete and verify* (`allowSelfVerify`) is now on by default, and was switched on once for existing data (`selfVerifyDefaultApplied`). The lab admin can switch it off in Masters → Settings, and it then stays off.
+
+## 1f-3. Lab printing and report extras (Dec 2026, phases 2 and 4 of the lab upgrade plan)
+
+Five switches in **Features on / off** (group Lab portal). Server: `lib/lis-pad.js` (routes), `lib/pdfmerge.js` (joins PDFs, no extra packages), report drawing in `lib/lis-report.js`. Screens: `public/assets/lab8.js`.
+
+### Print designs and pad printing (`labPad`)
+- **Lab portal → Print designs** (lab admin): "With letterhead" (the usual PDF) and "Without letterhead (pre-printed pad)", plus your own designs. A pad design keeps blank space at the top, bottom, left and right (mm) and can change the font size. The report is moved into that box and shrunk evenly only if the box is narrower than usual.
+- **Print calibration page**: millimetre rulers along the top and left edges, the printable box with its offsets, and a 100 mm check line. Print it at 100 % on a pad sheet, read off where the pad's header and footer are, adjust, and print it again.
+- Every print button (order page, Quick Report, print list, combined report, old MediMaster reports) has a **Print design** choice. Each computer remembers its last choice (browser storage). Otherwise the lab default applies. Links sent to patients always use the letterhead.
+- Margin limits are the same everywhere: top and bottom up to 100 mm, left and right up to 50 mm (`MARGIN_MAX` in `lib/lis-pad.js`, also used by Lab settings).
+- Routes: `GET/POST /api/l/pad/designs`, `GET /api/l/pad/calibration.pdf`, `GET /api/l/pad/preview.pdf`. Report PDF routes accept `?design=<id>`. Store: `lisDesigns.json`.
+
+### Report row controls (`labRowCtl`)
+- On the order page and in Quick Report, untick **On report** to leave a row off the printed report. Per test, you can also tick **New page** (the test starts on a new page) or **No comments on report** (its note, result notes and culture comment are not printed).
+- Saved on the order item as `hide`, `pageBreak` and `noInterp` through `POST /api/l/orders/:id/items/:itemId/rowctl` (technician or verifier; only a verifier can change an approved test). The change is recorded in the order history and the audit log. With the switch off, every row prints again.
+
+### Combined report (`labCombined`)
+- On the order page, **Combined report…** lists the patient's orders that have approved tests. Tick two or more to get one report: one patient header with every approved test, grouped by department (with the date when the orders were on different days).
+- Routes: `GET /api/l/combined/:orderId` and `GET /api/l/combined.pdf?ids=a,b&design=`. Downloads are logged on each order.
+
+### PDF as the report (`labPdfReport`)
+- Under a test on the order page, **Upload a PDF as the report** takes an outside lab's report or a scan (PDF, up to 10 MB). The file must start with `%PDF`, must open, and must not be password-protected. Choose **After our report page** or **Alone (no page of ours)**.
+- The upload counts as the result, so the test is complete and ready to approve. Once approved, the PDF goes out with the report on every copy: print, link, patient account and combined report. Taking it off, or replacing it, keeps the old file in the test's files.
+- Files are kept private like the other lab uploads (`lis-*.pdf` in the private uploads folder). Routes: `POST/DELETE/GET /api/l/orders/:id/items/:itemId/report-pdf`.
+
+### Finding templates (`labFindings`)
+- **Lab portal → Finding templates** (lab admin): for each test, save named texts with an optional short code. Each one goes into the test's note, a narrative field (gross, microscopy, impression) or a text result.
+- On the order page and in Quick Report, **Insert a template…** puts the text in. You can also type `.code` and press Tab in any box of that test (for example `.nad`).
+- Stored in masters (`M.findings`). Routes: `GET /api/l/findings`, `POST /api/l/findings`, `DELETE /api/l/findings/:id`.
+
+## 1f-4. Lab approvals, permissions, analysis and day register (Dec 2026, phases 5 and 7 of the lab upgrade plan)
+
+Four switches in **Features on / off** (group Lab portal). Server: `lib/lis-approve.js`, `lib/lis-perms.js`, `lib/lis-analysis.js`; screens: `public/assets/lab9.js`. Approving is still the usual verify (`L.verifyOrder` in `lib/lis-results.js`); nothing approves another way. One person may still enter and approve (`allowSelfVerify`, on by default).
+
+### Approvals: hold, send back, release, signature ticks (`labApproval`)
+- **Lab portal → Approvals**: tests waiting for approval, on hold, sent back and approved, with filters for dates, department, test group and a search box. A verifier can **Approve**, **Hold…**, **Send back…** and **Release** from the list. The same buttons are under each test on the order page.
+- **Hold** needs a reason. A held test cannot be approved, and if it was approved already it is left off the PDF, links and patient copy (listed as "pending") until it is released.
+- **Send back** (MediMaster's Reject) needs a reason. The test goes back to result entry with its results kept, and the technician sees "Sent back to you: …" on the order page and in Approvals until they complete it again. The reasons stay in the test's approval history.
+- **Signatures on the report** (order page, approved orders): for each signatory of the report's departments, **Sign** (the signature picture prints) and **Print** (the name prints at all). By default both are ticked, as before.
+- Every step is written to the order history and the lab audit log (`hold`, `release`, `send-back`, `approver-ticks`). With the switch off, holds are ignored and every signatory prints again; the saved holds and ticks stay.
+- Routes: `POST /api/l/orders/:id/items/:itemId/hold | release | sendback`, `GET/POST /api/l/orders/:id/approvers`, `GET /api/l/approvals`.
+
+### Permissions (`labPerms`)
+- **Lab portal → Permissions** (lab admin): lab roles (reception, sample collection, technician, verifier, lab admin) against actions (see, enter results, approve / hold / send back, amend, print and send, cancel, settings, masters). The ticks start as the usual role rules, so nothing changes until the lab admin changes a tick. Changed cells are marked with what the usual rule was. **Back to the usual rules** undoes all changes.
+- One gate in front of every `/api/l` route checks the matrix. It refuses an action taken away from all of a person's roles and lets through an action the matrix gives. The Director and owner are never limited, and the Permissions screen always stays with the lab admin.
+- Stored in masters (`M.perms`, only the differences, plus `M.permsHistory`). Routes: `GET/POST /api/l/perms`, `POST /api/l/perms/reset`.
+
+### Analysis (`labAnalysis`)
+- **Lab portal → Analysis**, three tabs:
+  - **Test-wise**: orders, tests, patients, test value and billed totals; a bar chart of tests by day and of the top tests; tables by test, department, test group, referring doctor and day.
+  - **Abnormal results**: every value flagged L / H / LL / HH / A, with counts by test.
+  - **Search results**: find a word or phrase in results, notes, culture and narrative reports, for example "positive" with the test Widal. Results show counts by test and by day.
+- Each table has a CSV button. The value of a test is its share of the bill, the same figure as Reports → Tests, so the totals match that report.
+- Routes: `GET /api/l/analysis/summary`, `/abnormal`, `/search` (`?from=&to=`, filters, `&format=csv`).
+
+### Day register (`labRegister`)
+- **Lab portal → Day register**: the paper log book for one day. It lists every order with lab no., time, patient, NH no., age / sex, referring doctor, tests, sample status and a short result summary (up to four values per test; for longer tests, the values outside the range). The day can be printed as an A4 landscape PDF with "Entered by" and "Checked by" lines, or downloaded as CSV.
+- Routes: `GET /api/l/register?date=`, `/api/l/register.pdf?date=`, `/api/l/register.csv?date=`.
 
 ## 1g. Phase 7 (Dec 2026) — switches, doctor share, staff & HR, app, queue, OT, certificates, passkeys, manual
 

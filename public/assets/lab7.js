@@ -16,6 +16,18 @@
   // find: the finder's list and chosen row; order: the open order (fullView); dirty: typed but not saved;
   // done: the order just approved (offered for print above the finder); msg: the last message.
   var Q = { list: [], sel: 0, q: '', order: null, dirty: false, done: null, msg: null };
+  // lab8.js (row controls, templates, print designs) works on the open order through these
+  var H = L.H || {};
+  L.quickOrder = function () { return S.view === 'quick' ? Q.order : null; };
+  L.quickDirty = function () { Q.dirty = true; };
+  var withDesign = function (u) { return H.withDesign ? H.withDesign(u) : u; };
+  // the grid reads like MediMaster's pen page: Sn, Particular, Finding, Flag, Ref-Range, Unit, then S (show the row on the
+  // report) and Print (print the test at all) from the row controls (lab8.js, feature labRowCtl)
+  var rc = function () { return !!(H.quickRowHead && H.quickRowHead()); };
+  var ncol = function () { return rc() ? 8 : 6; };
+  var sn = 0;
+  var WIDE = 'niko.lab.qrWide';
+  function wide() { try { return localStorage.getItem(WIDE) === '1'; } catch (_) { return false; } }
   L.NAV.push({ k: 'quick', label: 'Quick Report', show: allowed });
 
   var DONE = ['verified', 'sent'];
@@ -31,12 +43,13 @@
   // ------------------------------------------------------------- the open box (finder)
   V.quick = function (parts) {
     if (parts && parts[0]) return openOrder(parts[0]);
+    $('#app').classList.remove('qr-full');
     Q.order = null; Q.dirty = false;
     var d = Q.done, m = Q.msg; Q.msg = null;
     L.app('<h1>Quick Report <span class="small muted">type the whole bill in one grid</span></h1>' +
       (d ? '<div class="alert ok qr-done"><b>Approved: ' + esc(d.patient) + ' · ' + esc(d.labNo) + '</b> (' + esc(d.tests) + ')' +
         '<div class="row" style="margin-top:6px"><button class="btn blue" type="button" data-a="q-print" data-id="' + esc(d.id) + '">Print report</button>' +
-        '<button class="btn ghost" type="button" data-a="q-print" data-id="' + esc(d.id) + '" data-lh="0">Print on the letter pad (no letterhead)</button>' +
+        (H.designSelect ? H.designSelect() : '<button class="btn ghost" type="button" data-a="q-print" data-id="' + esc(d.id) + '" data-lh="0">Print on the letter pad (no letterhead)</button>') +
         '<a class="btn ghost" href="#ord/' + esc(d.id) + '">Open the order (send the report)</a></div></div>' : '') + msgHtml(m) +
       '<form class="card" data-form="qfind" autocomplete="off"><label class="f" for="qfind">Lab no., bill no., patient name or phone' +
       '<input class="inp qr-find" id="qfind" data-c="qfind" value="' + esc(Q.q) + '" placeholder="e.g. 12, L-8384-000012, NA/01079/B, Ram, 98…" aria-controls="qlist" aria-describedby="qhelp"></label>' +
@@ -106,26 +119,26 @@
   }
   function itemRows(i) {
     var o = Q.order, st = chip(i.status), who = i.verifiedBy ? 'approved by ' + i.verifiedBy : i.completedBy ? 'completed by ' + i.completedBy : '';
-    var head = '<tr class="qr-test"><th colspan="5"><span class="qr-tname">' + esc(i.name) + '</span>' + (i.testGroup ? ' <span class="small muted">' + esc(i.testGroup) + '</span>' : '') +
-      (i.panelName ? ' <span class="small muted">· ' + esc(i.panelName) + '</span>' : '') + ' ' + st + (who ? ' <span class="small muted">' + esc(who) + '</span>' : '') + '</th></tr>';
+    var head = '<tr class="qr-test"><th colspan="' + (ncol() - (rc() && H.quickTestPrint ? 1 : 0)) + '"><span class="qr-tname">' + esc(i.name) + '</span>' + (i.testGroup ? ' <span class="small muted">' + esc(i.testGroup) + '</span>' : '') +
+      (i.panelName ? ' <span class="small muted">· ' + esc(i.panelName) + '</span>' : '') + ' ' + st + (who ? ' <span class="small muted">' + esc(who) + '</span>' : '') + (H.quickTestTools && i.status !== 'cancelled' ? H.quickTestTools(i, canType(i)) : '') + '</th>' + (rc() && H.quickTestPrint ? H.quickTestPrint(i) : '') + '</tr>';
     if (i.status === 'cancelled') return '';
     var write = canType(i);
-    if (i.layout === 'culture') return head + '<tr><td colspan="5" class="small">Culture and sensitivity is entered on the order page. <a href="#ord/' + esc(o.id) + '" tabindex="-1">Open the order</a></td></tr>';
+    if (i.layout === 'culture') return head + '<tr><td colspan="' + ncol() + '" class="small">Culture and sensitivity is entered on the order page. <a href="#ord/' + esc(o.id) + '" tabindex="-1">Open the order</a></td></tr>';
     if (i.layout === 'narrative') {
       var n = i.narrative || {};
       return head + [['gross', 'Specimen / gross'], ['micro', 'Microscopy'], ['impression', 'Impression / diagnosis']].map(function (x) {
-        return '<tr><td>' + x[1] + '</td><td colspan="4">' + (write ? '<textarea class="qv qn" rows="' + (x[0] === 'micro' ? 3 : 2) + '" data-c="qn" data-item="' + esc(i.id) + '" data-k="' + x[0] + '" aria-label="' + esc(i.name + ' ' + x[1]) + '">' + esc(n[x[0]] || '') + '</textarea>' : esc(n[x[0]] || '—')) + '</td></tr>';
+        return '<tr><td class="qsn"></td><td>' + x[1] + '</td><td colspan="' + (ncol() - 2) + '">' + (write ? '<textarea class="qv qn" rows="' + (x[0] === 'micro' ? 3 : 2) + '" data-c="qn" data-item="' + esc(i.id) + '" data-k="' + x[0] + '" aria-label="' + esc(i.name + ' ' + x[1]) + '">' + esc(n[x[0]] || '') + '</textarea>' : esc(n[x[0]] || '—')) + '</td></tr>';
       }).join('');
     }
     var grp = '';
     var rows = (i.params || []).filter(function (pp) { return !pp.hidden; }).map(function (pp) {
       var r = (i.results || {})[pp.code] || {}, g = '';
-      if (pp.group && pp.group !== grp) { grp = pp.group; g = '<tr class="grp"><td colspan="5">' + esc(pp.group) + '</td></tr>'; }
+      if (pp.group && pp.group !== grp) { grp = pp.group; g = '<tr class="grp"><td colspan="' + ncol() + '">' + esc(pp.group) + '</td></tr>'; }
       var cell = write ? inputFor(i, pp, r.v || '') : '<b class="' + (r.flag ? 'flag ' + esc(r.flag) : '') + '">' + esc(r.v || '') + '</b>';
-      return g + '<tr data-item="' + esc(i.id) + '" data-code="' + esc(pp.code) + '" class="' + (LIS.isCritical(r.flag) ? 'cr' : r.flag ? 'ab' : '') + '">' +
-        '<td>' + esc(pp.name) + (pp.reviewNeeded ? ' <span class="chip urgent qr-rev" title="This reference range came from the old system or the starter list. The pathologist has not checked it yet.">range under review</span>' : '') + '</td>' +
+      return g + '<tr data-item="' + esc(i.id) + '" data-code="' + esc(pp.code) + '" class="' + (LIS.isCritical(r.flag) ? 'cr' : r.flag ? 'ab' : '') + (H.rowOff && H.rowOff(i, pp) ? ' rc-off' : '') + '">' +
+        '<td class="qsn">' + (++sn) + '</td><td>' + esc(pp.name) + (pp.reviewNeeded ? ' <span class="chip urgent qr-rev" title="This reference range came from the old system or the starter list. The pathologist has not checked it yet.">range under review</span>' : '') + '</td>' +
         '<td>' + cell + '</td><td class="fl"><span class="flag ' + esc(r.flag || '') + '">' + esc(r.flag || '') + '</span></td>' +
-        '<td class="small">' + esc(pp.unit || '') + '</td><td class="small rng">' + esc(r.range || pp.range || '') + '</td></tr>';
+        '<td class="small rng">' + esc(r.range || pp.range || '') + '</td><td class="small">' + esc(pp.unit || '') + '</td>' + (H.quickRowCell ? H.quickRowCell(i, pp) : '') + '</tr>';
     }).join('');
     return head + rows;
   }
@@ -145,15 +158,19 @@
       '<div class="row qr-btns">' + (open ? '<button class="btn ghost" type="button" data-a="q-normal" title="Fill the empty boxes that have a normal value (Alt+N)">All normal <span class="kbd">Alt+N</span></button>' +
         '<button class="btn" type="button" data-a="q-save">Save <span class="kbd">Ctrl+Enter</span></button>' +
         (verifier ? '<button class="btn green" type="button" data-a="q-approve">Save, approve &amp; print <span class="kbd">Ctrl+Shift+Enter</span></button>' : '') : '') +
-      (o.items.some(locked) ? '<button class="btn blue" type="button" data-a="q-print" data-id="' + esc(o.id) + '">Print report</button>' : '') +
+      (o.items.some(locked) ? '<button class="btn blue" type="button" data-a="q-print" data-id="' + esc(o.id) + '">Print report</button>' : '') + (H.designSelect ? H.designSelect() : '') +
       '<a class="btn ghost" href="#ord/' + esc(o.id) + '">Order page</a><button class="btn ghost" type="button" data-a="q-next">Another bill <span class="kbd">Ctrl+.</span></button></div></div>' +
       '<div id="qmsg" aria-live="polite">' + msgHtml(m) + '</div>' + critForms() + '</div>';
     var help = open ? '<p class="small muted qr-help"><span class="kbd">Enter</span> or <span class="kbd">Tab</span> next box · <span class="kbd">Shift+Enter</span> back · ' +
-      '<span class="kbd">Ctrl+Enter</span> save · ' + (verifier ? '<span class="kbd">Ctrl+Shift+Enter</span> save, approve and print · ' : '') + 'A test with every box filled is saved as complete; the rest as partial. Grey boxes are worked out by a formula.</p>' :
+      '<span class="kbd">Ctrl+Enter</span> save · ' + (verifier ? '<span class="kbd">Ctrl+Shift+Enter</span> save, approve and print · ' : '') + 'A test with every box filled is saved as complete; the rest as partial. Grey boxes are worked out by a formula.' +
+      (rc() ? ' <b>S</b>: untick to leave the row off the report; <b>Print</b>: untick to leave the whole test off.' : '') + '</p>' :
       (!o.can.enter ? '<p class="alert warn">Your lab role cannot enter results. Ask the lab admin for the technician role.</p>' : '');
-    var table = '<div class="card"><div class="tw"><table class="rg qr"><thead><tr><th>Parameter</th><th>Result</th><th>Flag</th><th>Unit</th><th>Reference range</th></tr></thead><tbody>' +
+    sn = 0;
+    var table = '<div class="card"><div class="row" style="justify-content:flex-end;margin-bottom:4px"><button class="btn sm ghost" type="button" data-a="q-wide" aria-pressed="' + wide() + '" title="Use the whole width of the screen for the grid">' + (wide() ? 'Normal columns' : 'Expand columns') + '</button></div>' +
+      '<div class="tw"><table class="rg qr' + (wide() ? ' qr-wide' : '') + '"><thead><tr><th class="qsn">Sn</th><th>Particular</th><th>Finding</th><th>Flag</th><th>Ref-Range</th><th>Unit</th>' + (H.quickRowHead ? H.quickRowHead() : '') + '</tr></thead><tbody>' +
       o.items.map(itemRows).join('') + '</tbody></table></div>' + help + '</div>';
     L.app(head + table);
+    $('#app').classList.toggle('qr-full', wide());
     calc();
     if (focus) { var first = $$('.qv:not([readonly])').filter(function (x) { return !x.value; })[0] || $('.qv:not([readonly])'); if (first) first.focus(); else { var b = $('[data-a=q-print]') || $('[data-a=q-next]'); if (b) b.focus(); } }
   }
@@ -173,7 +190,7 @@
         var f = el.value.trim() === '' ? '' : LIS.flagOf({ type: pp.type, critLow: pp.critLow, critHigh: pp.critHigh, normal: pp.normal }, el.value.trim(), rangeOf(pp));
         var fl = $('.fl', row); fl.innerHTML = '<span class="flag ' + esc(f) + '">' + esc(f) + '</span>';
         fl.title = f === 'HH' || f === 'LL' ? 'Critical value' : f === 'H' ? 'High' : f === 'L' ? 'Low' : f === 'A' ? 'Not a normal answer' : '';
-        row.className = LIS.isCritical(f) ? 'cr' : f ? 'ab' : '';
+        row.classList.toggle('cr', LIS.isCritical(f)); row.classList.toggle('ab', !!f && !LIS.isCritical(f));
       });
     });
   }
@@ -224,7 +241,7 @@
         var o = r.order;
         Q.done = { id: o.id, labNo: o.labNo, patient: o.patient.name, tests: r.verified.join(', ') };
         Q.msg = lines.length ? { kind: r.errors.length || r.verifyErrors.length ? 'warn' : 'ok', title: 'Notes on this bill:', lines: lines } : null;
-        L.openPdf('/api/l/orders/' + encodeURIComponent(o.id) + '/pdf');
+        L.openPdf(withDesign('/api/l/orders/' + encodeURIComponent(o.id) + '/pdf'));
         Q.q = ''; Q.order = null; L.go('quick');
         return;
       }
@@ -242,7 +259,13 @@
   A['q-save'] = function () { save(false); };
   A['q-approve'] = function () { save(true); };
   A['q-next'] = function () { openBox(); };
-  A['q-print'] = function (el) { L.openPdf('/api/l/orders/' + encodeURIComponent(el.getAttribute('data-id')) + '/pdf' + (el.getAttribute('data-lh') === '0' ? '?lh=0' : '')); };
+  A['q-wide'] = function () {
+    try { localStorage.setItem(WIDE, wide() ? '0' : '1'); } catch (_) { /* private window: not remembered */ }
+    var on2 = wide(), t = $('table.rg.qr'), b = $('[data-a=q-wide]');
+    if (t) t.classList.toggle('qr-wide', on2); $('#app').classList.toggle('qr-full', on2);
+    if (b) { b.textContent = on2 ? 'Normal columns' : 'Expand columns'; b.setAttribute('aria-pressed', String(on2)); }
+  };
+  A['q-print'] = function (el) { L.openPdf(el.getAttribute('data-lh') === '0' ? '/api/l/orders/' + encodeURIComponent(el.getAttribute('data-id')) + '/pdf?lh=0' : withDesign('/api/l/orders/' + encodeURIComponent(el.getAttribute('data-id')) + '/pdf')); };
   F.qcrit = function (f) {
     var id = f.getAttribute('data-id');
     api('POST', '/api/l/orders/' + encodeURIComponent(Q.order.id) + '/items/' + encodeURIComponent(id) + '/critical', { to: f.to.value, note: f.note.value }).then(function () {
