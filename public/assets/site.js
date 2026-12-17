@@ -922,6 +922,8 @@
   function renderPage(scrollTop) {
     var r = parseHash();
     var fn = PAGES[r.page] || (r.page === 'facilities' ? PAGES.facilities : null);
+    // an account the Director made must choose its own password before anything else (portal.js draws that page)
+    if (window.NIKO_ACCT && window.NIKO_ACCT.mustChangePassword && PAGES.newpw && r.page !== 'newpw') { r = { page: 'newpw', id: '', q: {} }; fn = PAGES.newpw; }
     var main = $('#main');
     // Phase 7: a switched-off service says so (the server refuses it too); the other page scripts see page "off"
     var NF = window.NikoFeatures, offId = NF && C && NF.pageOff(r.page);

@@ -28,6 +28,7 @@
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (j) {
           if (r.status === 401 && j.login) { P.me = null; window.NIKO_ACCT = null; var e1 = new Error(t('Please sign in first.', 'कृपया पहिले साइन इन गर्नुहोस् ।')); e1.login = true; throw e1; }
+          if (r.status === 403 && j.mustChangePassword && P.me) { P.me.mustChangePassword = true; if (N.parseHash().page !== 'newpw') location.hash = '#/newpw'; }
           if (!r.ok) { var e = new Error(j.error || ('Error ' + r.status)); e.status = r.status; e.data = j; throw e; }
           return j;
         });
@@ -37,6 +38,7 @@
     return fetch('api/acct/me', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
       var before = JSON.stringify([P.me && P.me.id, P.me && P.me.unread, P.me && P.me.status, P.me && P.me.type]);
       P.me = j.account; window.NIKO_ACCT = P.me; P.loaded = true;
+      if (P.me && P.me.mustChangePassword && N.parseHash().page !== 'newpw') { P.pwNext = P.pwNext || location.hash; location.hash = '#/newpw'; }
       if (JSON.stringify([P.me && P.me.id, P.me && P.me.unread, P.me && P.me.status, P.me && P.me.type]) !== before) refreshChrome();
       return P.me;
     }).catch(function () { P.loaded = true; return P.me; });
@@ -97,10 +99,27 @@
       var next = P.authNext || '';
       if (next.charAt(0) === '/' && P.me && !P.me.needsProfile) { location.href = next; return; }
       if (N.afterMe) N.afterMe();
+      if (P.me && P.me.mustChangePassword) { P.pwNext = next || '#/dashboard'; location.hash = '#/newpw'; N.renderAll(); return; }
       location.hash = P.me && P.me.needsProfile ? '#/account' + (next ? '?next=' + encodeURIComponent(next) : '') : P.me && P.me.needsSetup ? '#/setup' : (next || '#/dashboard');
       N.renderAll();
     });
   }
+
+  // ------------------------------------------- first sign-in: choose your own password
+  // An account the Director made (or whose password the Director reset) must replace that password before anything else;
+  // site.js shows this page for every address while the flag is set, and the server refuses everything else meanwhile.
+  N.PAGES.newpw = function () {
+    if (!P.loaded) return head(t('Choose your own password', 'आफ्नै पासवर्ड राख्नुहोस्')) + section('<p>' + esc(T('loading')) + '</p>');
+    if (!P.me) { setTimeout(function () { location.hash = '#/login'; }, 0); return ''; }
+    if (!P.me.mustChangePassword) { setTimeout(function () { location.hash = P.pwNext && P.pwNext !== '#/newpw' ? P.pwNext : '#/dashboard'; P.pwNext = ''; }, 0); return ''; }
+    return head(t('Choose your own password', 'आफ्नै पासवर्ड राख्नुहोस्'), P.me.email) + section('<form class="card form-grid" data-pform="firstpw">' +
+      '<p class="alert info" style="margin:0">' + esc(t('The Director gave you this first password. Before you continue, choose your own — only you should know it.', 'यो पहिलो पासवर्ड निर्देशकले दिनुभएको हो । अगाडि बढ्नुअघि आफ्नै पासवर्ड राख्नुहोस् ।')) + '</p>' +
+      '<label class="f">' + esc(t('Password the Director gave you', 'निर्देशकले दिएको पासवर्ड')) + '<input type="password" name="current" autocomplete="current-password" required></label>' +
+      '<label class="f">' + esc(t('New password (at least 8 characters)', 'नयाँ पासवर्ड (कम्तीमा ८ अक्षर)')) + '<input type="password" name="next" autocomplete="new-password" minlength="8" required></label>' +
+      '<label class="f">' + esc(t('Type it again', 'फेरि लेख्नुहोस्')) + '<input type="password" name="next2" autocomplete="new-password" minlength="8" required></label>' +
+      '<button class="btn" type="submit">' + esc(t('Save my password', 'मेरो पासवर्ड सेभ गर्नुहोस्')) + '</button><div class="msg" role="status"></div>' +
+      '<button type="button" class="btn ghost sm" data-pact="logout">' + esc(t('Sign out', 'साइन आउट')) + '</button></form>', 480);
+  };
 
   // ------------------------------------------------------- profile (who are you)
   N.PAGES.account = function (_, q) {
@@ -430,22 +449,80 @@
       P.cache.people = list;
       var f = P.peopleFilter || { q: '', type: 'staff' };
       var docs = N.doctors();
+      var nsOld = $('#newStaff'), nsVals = nsOld ? $$('input,select', nsOld).map(function (x) { return x.type === 'checkbox' ? x.checked : x.value; }) : null;
       var shown = list.filter(function (a) { return (!f.type || a.type === f.type || (f.type === 'pending' && a.status === 'pending')) && (!f.q || (a.email + ' ' + (a.profile.name || '')).toLowerCase().indexOf(f.q.toLowerCase()) >= 0); });
       D('<h2 style="font-size:1.3rem">' + esc(t('People & access', 'व्यक्ति तथा पहुँच')) + '</h2><p class="muted small">' + esc(t('Give roles: Owner (sees everything, checks payments), Payment checker, or another Director. For OPD, choose which doctors’ OPD cards a person may open.', 'भूमिका र ओपीडी पहुँच दिनुहोस् ।')) + '</p>' +
+        '<p style="margin:0 0 12px"><button class="btn sm" data-pact="ns-open" aria-expanded="' + (P.newStaff ? 'true' : 'false') + '">+ ' + esc(t('Create staff account', 'कर्मचारी खाता बनाउनुहोस्')) + '</button></p>' + (P.newStaff ? newStaffHTML(list) : '') + (P.newStaffDone ? newStaffDoneHTML() : '') +
         '<div class="filters" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)"><input type="search" data-pf="q" placeholder="' + esc(t('Search', 'खोज्नुहोस्')) + '" value="' + esc(f.q) + '"><select data-pf="type">' + opt('staff', t('Staff', 'कर्मचारी'), f.type) + opt('patient', t('Patients', 'बिरामी'), f.type) + opt('pending', t('Waiting approval', 'स्वीकृति बाँकी'), f.type) + opt('', t('Everyone', 'सबै'), f.type) + '</select></div>' +
         '<div class="list">' + shown.slice(0, 200).map(function (a) {
           var isDoc = a.staffRole === 'doctor', d = isDoc ? docs.find(function (x) { return x.id === a.doctorId; }) : null;
-          return '<details class="item"><summary style="cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>' + esc(a.profile.name || a.email) + '</b> <span class="small muted">' + esc(a.email) + '</span> ' + status(a.status) + ' <span class="tag">' + esc(a.type === 'staff' ? roleName(a.staffRole) : a.type || '—') + '</span>' + a.roles.map(function (r) { return ' <span class="tag orange">' + esc(r) + '</span>'; }).join('') + '</summary>' +
+          return '<details class="item"><summary style="cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>' + esc(a.profile.name || a.email) + '</b> <span class="small muted">' + esc(a.email) + '</span> ' + status(a.status) + ' <span class="tag">' + esc(a.type === 'staff' ? roleName(a.staffRole) : a.type || '—') + '</span>' + (a.mustChangePassword ? ' <span class="tag amber">' + esc(t('must choose own password', 'आफ्नै पासवर्ड राख्न बाँकी')) + '</span>' : '') + a.roles.map(function (r) { return ' <span class="tag orange">' + esc(r) + '</span>'; }).join('') + '</summary>' +
             '<div class="form-grid" style="margin-top:12px" data-acct="' + esc(a.id) + '"><div class="two"><label class="f">' + esc(t('Status', 'स्थिति')) + '<select data-k="status">' + ['active', 'pending', 'rejected', 'disabled'].map(function (s) { return opt(s, s, a.status); }).join('') + '</select></label>' +
             (a.type === 'staff' ? '<label class="f">' + esc(t('Staff type', 'प्रकार')) + '<select data-k="staffRole">' + ['doctor', 'nursing', 'lab', 'pharmacy', 'management', 'counter', 'radiology', 'labclient', 'rider'].map(function (r) { return opt(r, roleName(r), a.staffRole); }).join('') + '</select></label>' : '<span></span>') + '</div>' +
             (a.type === 'staff' && a.staffRole === 'lab' ? '<label class="f">' + esc(t('Lab portal roles (none chosen = reception, phlebotomy, technician)', 'ल्याब पोर्टल भूमिका')) + '<select data-k="labRoles" multiple size="6">' + [['reception', 'Reception'], ['phlebotomy', 'Phlebotomy'], ['technician', 'Technician'], ['verifier', 'Verifier / pathologist'], ['lab-admin', 'Lab admin (masters, clients, money)'], ['rider', 'Rider']].map(function (r) { return '<option value="' + r[0] + '"' + ((a.labRoles || []).indexOf(r[0]) >= 0 ? ' selected' : '') + '>' + esc(r[1]) + '</option>'; }).join('') + '</select><span class="hint">Ctrl/⌘-click ' + esc(t('to choose more than one', 'धेरै छान्न')) + '</span></label>' : '') +
             (isDoc ? '<p class="small" style="margin:0">' + esc(t('Doctor profile', 'डाक्टर प्रोफाइल')) + ': <b>' + esc(d ? L(d.name) : a.doctorId || '—') + '</b></p>' : '') +
             '<div class="picker">' + [['owner', 'Owner'], ['verifier', 'Payment checker'], ['director', 'Director']].map(function (r) { return '<label><input type="checkbox" data-role="' + r[0] + '"' + (a.roles.indexOf(r[0]) >= 0 ? ' checked' : '') + '>' + esc(r[1]) + '</label>'; }).join('') + '</div>' +
             (a.type === 'staff' ? '<label class="f">' + esc(t('Can also open the OPD of', 'यिनको ओपीडी पनि खोल्न सक्ने')) + '<select data-k="opdAccess" multiple size="5">' + opt('all', t('All doctors', 'सबै डाक्टर'), (a.opdAccess || []).indexOf('all') >= 0 ? 'all' : '') + docs.map(function (x) { return '<option value="' + esc(x.id) + '"' + ((a.opdAccess || []).indexOf(x.id) >= 0 ? ' selected' : '') + '>' + esc(L(x.name)) + '</option>'; }).join('') + '</select><span class="hint">Ctrl/⌘-click ' + esc(t('to choose more than one', 'धेरै छान्न')) + '</span></label>' : '') +
-            '<div class="acts"><button class="btn sm" data-pact="acct-save" data-id="' + esc(a.id) + '">' + esc(t('Save', 'सेभ')) + '</button><span class="small muted">' + esc(t('Joined', 'खोलिएको')) + ' ' + esc(fmt(a.createdAt)) + (a.lastLoginAt ? ' · ' + esc(t('last sign-in', 'पछिल्लो साइन इन')) + ' ' + esc(when(a.lastLoginAt)) : '') + '</span></div></div></details>';
+            '<div class="acts"><button class="btn sm" data-pact="acct-save" data-id="' + esc(a.id) + '">' + esc(t('Save', 'सेभ')) + '</button>' + pwAction(a) + '<span class="small muted">' + esc(t('Joined', 'खोलिएको')) + ' ' + esc(fmt(a.createdAt)) + (a.lastLoginAt ? ' · ' + esc(t('last sign-in', 'पछिल्लो साइन इन')) + ' ' + esc(when(a.lastLoginAt)) : '') + '</span></div>' + pwBox(a) + '</div></details>';
         }).join('') + '</div>' + (shown.length > 200 ? '<p class="small muted">' + esc(t('Showing first 200 — search to find others.', 'पहिलो २०० मात्र ।')) + '</p>' : ''));
+      var nsNew = $('#newStaff');
+      if (nsNew && nsVals) { var els = $$('input,select', nsNew); if (els.length === nsVals.length) { els.forEach(function (x, i) { if (x.type === 'checkbox') x.checked = nsVals[i]; else x.value = nsVals[i]; }); $$('[data-ns]', nsNew).forEach(function (x) { x.hidden = x.getAttribute('data-ns') !== nsNew.staffRole.value; }); } }
     }).catch(fail);
   };
+
+  // Director: create a staff account / set a new password. The password is typed or generated here, copied for the
+  // Director to hand over, and the person must choose their own at first sign-in.
+  var NS_ROLES = ['doctor', 'nursing', 'lab', 'pharmacy', 'management', 'counter', 'radiology', 'labclient', 'rider'];
+  var NS_LAB = [['reception', 'Reception'], ['phlebotomy', 'Phlebotomy'], ['technician', 'Technician'], ['verifier', 'Verifier / pathologist'], ['lab-admin', 'Lab admin (masters, clients, money)'], ['rider', 'Rider']];
+  function genPassword() {
+    var abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789', out = '', b = new Uint8Array(1);
+    while (out.length < 12 || !/\d/.test(out) || !/[A-Za-z]/.test(out)) {
+      if (out.length >= 12) out = '';
+      window.crypto.getRandomValues(b); if (b[0] < 216) out += abc.charAt(b[0] % 54); // 216 = 4 × 54: no bias
+    }
+    return out;
+  }
+  function signInUrl(role) { return location.origin + (['lab', 'labclient', 'rider'].indexOf(role) >= 0 ? '/lab.html' : role === 'counter' ? '/counter.html' : '/#/login'); }
+  function copyText(txt, okMsg) { (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast(okMsg); }).catch(function () { window.prompt(t('Copy these details', 'यो विवरण कपी गर्नुहोस्'), txt); }); }
+  function loginText(url, email, pw) { return t('NIKO Hospital sign-in', 'निको अस्पताल साइन इन') + '\n' + t('Address', 'ठेगाना') + ': ' + url + '\n' + t('Email', 'इमेल') + ': ' + email + '\n' + t('First password', 'पहिलो पासवर्ड') + ': ' + pw + '\n' + t('You will choose your own password when you sign in.', 'साइन इन गर्दा आफ्नै पासवर्ड राख्नुहुनेछ ।'); }
+  function pwField(name) {
+    return '<label class="f">' + esc(t('First password (at least 8 characters)', 'पहिलो पासवर्ड (कम्तीमा ८ अक्षर)')) + '<span style="display:flex;gap:6px;flex-wrap:wrap"><input name="' + name + '" type="password" autocomplete="new-password" minlength="8" maxlength="72" required style="flex:1;min-width:150px">' +
+      '<button type="button" class="btn sm ghost" data-pact="ns-gen">' + esc(t('Generate', 'बनाउनुहोस्')) + '</button><button type="button" class="btn sm ghost" data-pact="ns-eye" aria-pressed="false">' + esc(t('Show', 'देखाउनुहोस्')) + '</button></span>' +
+      '<span class="hint">' + esc(t('Not the same as the email or the name. The person chooses their own at first sign-in.', 'इमेल वा नाम जस्तो होइन । पहिलो साइन इनमा आफ्नै राख्नुहुन्छ ।')) + '</span></label>';
+  }
+  function newStaffHTML(list) {
+    var used = {}; list.forEach(function (a) { if (a.doctorId && a.status !== 'rejected' && a.status !== 'disabled') used[a.doctorId] = 1; });
+    var docs = N.doctors().filter(function (d) { return !used[d.id]; }).sort(function (x, y) { return L(x.name).localeCompare(L(y.name)); });
+    return '<form class="card form-grid" data-pform="staffnew" id="newStaff" style="margin-bottom:16px"><h3 style="margin:0">' + esc(t('Create staff account', 'कर्मचारी खाता बनाउनुहोस्')) + '</h3>' +
+      '<p class="small muted" style="margin:0">' + esc(t('The account is active at once: the person can sign in straight away with this email and password, and must then choose their own password.', 'खाता तुरुन्तै सक्रिय हुन्छ । पहिलो साइन इनमा आफ्नै पासवर्ड राख्नुपर्छ ।')) + '</p>' +
+      '<div class="two"><label class="f">' + esc(t('Full name', 'पूरा नाम')) + '<input name="name" autocomplete="off" required minlength="2" maxlength="80"></label>' +
+      '<label class="f">' + esc(t('Email (used to sign in)', 'इमेल (साइन इनका लागि)')) + '<input name="email" type="email" autocomplete="off" required></label></div>' +
+      '<div class="two"><label class="f">' + esc(t('Staff type', 'कर्मचारीको प्रकार')) + '<select name="staffRole" data-pchange="ns-role" required>' + opt('', '— ' + t('choose', 'छान्नुहोस्') + ' —', '') + NS_ROLES.map(function (r) { return opt(r, roleName(r), ''); }).join('') + '</select></label>' +
+      '<label class="f">' + esc(t('Mobile number (optional)', 'मोबाइल नम्बर (ऐच्छिक)')) + '<input name="phone" type="tel" inputmode="tel" autocomplete="off" maxlength="20"></label></div>' +
+      '<label class="f" data-ns="doctor" hidden>' + esc(t('Doctor profile', 'डाक्टर प्रोफाइल')) + '<select name="doctorId">' + opt('', '— ' + t('choose', 'छान्नुहोस्') + ' —', '') + docs.map(function (d) { return opt(d.id, L(d.name) + (L(d.title) ? ' — ' + L(d.title) : ''), ''); }).join('') + '</select><span class="hint">' + esc(docs.length ? t('Only doctors not yet linked to an account are listed.', 'खाता नजोडिएका डाक्टर मात्र देखिन्छन् ।') : t('Every doctor on the list already has an account.', 'सबै डाक्टरको खाता छ ।')) + '</span></label>' +
+      '<div class="f" data-ns="lab" hidden><span style="font-weight:600;font-size:.88rem">' + esc(t('Lab portal roles (none chosen = reception, phlebotomy, technician)', 'ल्याब पोर्टल भूमिका')) + '</span><div class="picker" style="margin-top:6px">' + NS_LAB.map(function (r) { return '<label><input type="checkbox" name="labRoles" value="' + r[0] + '">' + esc(r[1]) + '</label>'; }).join('') + '</div></div>' +
+      '<p class="small muted" data-ns="labclient" hidden style="margin:0">' + esc(t('After saving, the lab-admin links this account to its client record in the lab portal (Clients → accounts).', 'सेभ गरेपछि ल्याब-एडमिनले ल्याब पोर्टलमा क्लाइन्टसँग जोड्नुहुन्छ ।')) + '</p>' +
+      pwField('password') +
+      '<div class="picker"><label><input type="checkbox" name="roles" value="verifier">' + esc(t('Payment checker', 'भुक्तानी जाँचकर्ता')) + '</label></div>' +
+      '<div class="acts"><button class="btn" type="submit">' + esc(t('Create account', 'खाता बनाउनुहोस्')) + '</button><button type="button" class="btn ghost sm" data-pact="ns-copy">' + esc(t('Copy sign-in details', 'साइन इन विवरण कपी')) + '</button><button type="button" class="btn ghost sm" data-pact="ns-open">' + esc(t('Cancel', 'रद्द')) + '</button></div><div class="msg" role="status"></div></form>';
+  }
+  function newStaffDoneHTML() {
+    var d = P.newStaffDone;
+    return '<div class="alert info" style="margin-bottom:16px" id="newStaffDone"><b>' + esc(t('Account created', 'खाता बन्यो')) + ':</b> ' + esc(d.name) + ' · ' + esc(d.email) + ' · ' + esc(roleName(d.role)) +
+      '<div class="acts" style="margin-top:8px"><button class="btn sm" data-pact="ns-copy-done">' + esc(t('Copy sign-in details', 'साइन इन विवरण कपी')) + '</button><button class="btn sm ghost" data-pact="ns-done-close">' + esc(t('Done', 'सकियो')) + '</button></div>' +
+      '<p class="small muted" style="margin:6px 0 0">' + esc(t('Give the details to the person privately. The password is not shown again after you close this.', 'विवरण व्यक्तिलाई गोप्य रूपमा दिनुहोस् । बन्द गरेपछि पासवर्ड फेरि देखिँदैन ।')) + '</p></div>';
+  }
+  function pwAction(a) {
+    if (a.type !== 'staff') return '';
+    if (P.me && a.id === P.me.id) return '<a class="btn sm ghost" href="#/dashboard/account">' + esc(t('Change my password in Settings', 'सेटिङमा पासवर्ड बदल्नुहोस्')) + '</a>';
+    if (a.roles.indexOf('director') >= 0 || a.roles.indexOf('owner') >= 0) return '';
+    return '<button class="btn sm ghost" data-pact="acct-pw" data-id="' + esc(a.id) + '">' + esc(t('Set new password', 'नयाँ पासवर्ड राख्नुहोस्')) + '</button>';
+  }
+  function pwBox(a) {
+    if (a.type !== 'staff' || (P.me && a.id === P.me.id) || a.roles.indexOf('director') >= 0 || a.roles.indexOf('owner') >= 0) return '';
+    return '<div class="form-grid" data-pwbox="' + esc(a.id) + '" hidden>' + pwField('pw') +
+      '<div class="acts"><button class="btn sm" data-pact="acct-pw-save" data-id="' + esc(a.id) + '">' + esc(t('Save new password', 'नयाँ पासवर्ड सेभ')) + '</button><button type="button" class="btn sm ghost" data-pact="acct-pw-copy" data-id="' + esc(a.id) + '">' + esc(t('Copy sign-in details', 'साइन इन विवरण कपी')) + '</button></div><p class="small muted" style="margin:0">' + esc(t('This signs the person out everywhere; they must choose their own password at the next sign-in.', 'यसले सबै ठाउँबाट साइन आउट गर्छ; अर्को साइन इनमा आफ्नै पासवर्ड राख्नुपर्छ ।')) + '</p></div>';
+  }
 
   // account
   TABS.account = function () {
@@ -934,6 +1011,16 @@
       case 'req-reply': var ta = $('[data-reply="' + id + '"]'); if (!ta.value.trim()) break; api('POST', 'api/p/requests/' + id, { reply: ta.value, status: 'in-progress' }).then(function () { done(t('Reply sent', 'जवाफ पठाइयो')); }).catch(err); break;
       case 'to-add': if (!P.sendTo.some(function (p) { return p.id === id; })) P.sendTo.push({ id: id, name: el.getAttribute('data-n') }); drawSendTo(); break;
       case 'to-remove': P.sendTo = P.sendTo.filter(function (p) { return p.id !== id; }); drawSendTo(); break;
+      case 'ns-open': P.newStaff = !P.newStaff; TABS.people(); if (P.newStaff) setTimeout(function () { var i = $('#newStaff [name=name]'); if (i) i.focus(); }, 50); break;
+      case 'ns-gen': var gi = $('input', el.parentNode); if (gi) { gi.value = genPassword(); gi.type = 'text'; gi.setAttribute('data-shown', '1'); var eb = $('[data-pact=ns-eye]', el.parentNode); if (eb) { eb.textContent = t('Hide', 'लुकाउनुहोस्'); eb.setAttribute('aria-pressed', 'true'); } } break;
+      case 'ns-eye': var ei = $('input', el.parentNode), show = ei.type === 'password'; ei.type = show ? 'text' : 'password'; if (show) ei.setAttribute('data-shown', '1'); else ei.removeAttribute('data-shown'); el.textContent = show ? t('Hide', 'लुकाउनुहोस्') : t('Show', 'देखाउनुहोस्'); el.setAttribute('aria-pressed', show ? 'true' : 'false'); break;
+      case 'ns-copy': var nf = $('#newStaff'); if (!nf.email.value.trim() || nf.password.value.length < 8) { msgBox(nf, t('Fill in the email and a password first', 'पहिले इमेल र पासवर्ड लेख्नुहोस्')); break; } copyText(loginText(signInUrl(nf.staffRole.value), nf.email.value.trim().toLowerCase(), nf.password.value), t('Sign-in details copied', 'साइन इन विवरण कपी भयो')); break;
+      case 'ns-copy-done': var dn = P.newStaffDone; if (dn) copyText(loginText(signInUrl(dn.role), dn.email, dn.pw), t('Sign-in details copied', 'साइन इन विवरण कपी भयो')); break;
+      case 'ns-done-close': P.newStaffDone = null; var nd = $('#newStaffDone'); if (nd) nd.remove(); break;
+      case 'acct-pw': var pb = $('[data-pwbox="' + id + '"]'); pb.hidden = !pb.hidden; if (!pb.hidden) $('input', pb).focus(); break;
+      case 'acct-pw-copy': var pc = $('[data-pwbox="' + id + '"] input'), pa = (P.cache.people || []).find(function (x) { return x.id === id; }); if (pc.value.length < 8) { toast(t('Type or generate a password first', 'पहिले पासवर्ड लेख्नुहोस्')); break; } copyText(loginText(signInUrl(pa.staffRole), pa.email, pc.value), t('Sign-in details copied', 'साइन इन विवरण कपी भयो')); break;
+      case 'acct-pw-save': var pi = $('[data-pwbox="' + id + '"] input'); if (pi.value.length < 8) { toast(t('Password must be at least 8 characters', 'पासवर्ड कम्तीमा ८ अक्षर')); pi.focus(); break; }
+        el.disabled = true; api('POST', 'api/acct/admin/accounts/' + id + '/password', { password: pi.value }).then(function () { done(t('New password saved — the person was signed out everywhere', 'नयाँ पासवर्ड सेभ भयो')); }).catch(function (x) { el.disabled = false; err(x); }); break;
       case 'acct-set': api('PATCH', 'api/acct/admin/accounts/' + id, { status: el.getAttribute('data-s') }).then(function () { done(); fetchMe(); }).catch(err); break;
       case 'acct-save':
         var f = $('[data-acct="' + id + '"]'), body2 = { roles: $$('[data-role]', f).filter(function (c) { return c.checked; }).map(function (c) { return c.getAttribute('data-role'); }) };
@@ -957,6 +1044,7 @@
     var el = e.target, a = el.getAttribute('data-pchange');
     if (el.closest('[data-pform=profile]') && el.name === 'type') { $('#fRole').hidden = el.value !== 'staff'; $('#fDoc').hidden = !(el.value === 'staff' && $('[name=staffRole]').value === 'doctor'); }
     if (a === 'prole') $('#fDoc').hidden = el.value !== 'doctor';
+    if (a === 'ns-role') $$('[data-ns]', el.form).forEach(function (x) { x.hidden = x.getAttribute('data-ns') !== el.value; });
     if (a === 'lab-pick') { P.lab.sel[el.value] = el.checked; var y = window.scrollY; N.renderPage(false); window.scrollTo(0, y); }
     if (a === 'lab-pay') { var lp = $('#labPay'); if (lp) lp.hidden = el.value !== 'online'; }
     if (a === 'lo-status') api('PATCH', 'api/p/lab/orders/' + el.getAttribute('data-id'), { status: el.value }).then(function () { toast(t('Saved', 'सेभ भयो')); if (el.value === 'done') reload(); }).catch(function (x) { toast(x.message); reload(); });
@@ -994,6 +1082,25 @@
       var next = P.acctNext; if (next && next.charAt(0) === '/') { location.href = next; return; } toast(j.account.status === 'pending' ? t('Saved — waiting for the Director’s approval', 'सेभ भयो — स्वीकृतिको पर्खाइमा') : t('Saved', 'सेभ भयो'));
       location.hash = P.me.needsSetup ? '#/setup' : next || '#/dashboard'; N.renderAll();
     }).catch(fail);
+    else if (kind === 'firstpw') {
+      if (data.next !== data.next2) return fail(t('The two new passwords are different', 'दुई नयाँ पासवर्ड फरक छन्'));
+      if (data.next === data.current) return fail(t('Choose a password that is different from the one the Director gave you', 'निर्देशकले दिएको भन्दा फरक पासवर्ड राख्नुहोस्'));
+      api('POST', 'api/acct/change-password', { current: data.current, next: data.next }).then(function () { return fetchMe(); }).then(function () {
+        toast(t('Password saved', 'पासवर्ड सेभ भयो'));
+        var nx = P.pwNext && P.pwNext !== '#/newpw' ? P.pwNext : '#/dashboard'; P.pwNext = '';
+        if (nx.charAt(0) === '/') { location.href = nx; return; }
+        location.hash = P.me && P.me.needsProfile ? '#/account' : P.me && P.me.needsSetup ? '#/setup' : nx; N.renderAll();
+      }).catch(fail);
+    }
+    else if (kind === 'staffnew') {
+      var nb = { name: data.name, email: data.email, staffRole: data.staffRole, phone: data.phone, password: data.password, roles: [].concat(data.roles || []) };
+      if (data.staffRole === 'doctor') nb.doctorId = data.doctorId;
+      if (data.staffRole === 'lab') nb.labRoles = [].concat(data.labRoles || []);
+      api('POST', 'api/acct/admin/accounts', nb).then(function (j) {
+        P.newStaff = false; P.newStaffDone = { name: j.account.profile.name, email: j.account.email, role: j.account.staffRole, pw: data.password };
+        P.peopleFilter = { q: '', type: 'staff' }; toast(t('Account created', 'खाता बन्यो')); TABS.people();
+      }).catch(fail);
+    }
     else if (kind === 'changepw') api('POST', 'api/acct/change-password', data).then(function () { f.reset(); ok(t('Password changed', 'पासवर्ड बदलियो')); }).catch(fail);
     else if (kind === 'docprofile') {
       var b = { title: { en: data.title_en, ne: data.title_ne }, bio: { en: data.bio_en, ne: data.bio_ne }, scheduleNote: { en: data.scheduleNote_en, ne: data.scheduleNote_ne }, degrees: data.degrees, nmc: data.nmc, affiliation: data.affiliation, website: data.website, gender: data.gender, languages: data.languages, focus: data.focus, hours: data.hours, photo: data.photo };
