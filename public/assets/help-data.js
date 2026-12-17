@@ -105,6 +105,11 @@ window.NikoHelpData = {
     { id: 'director', t: ['Director / owner', 'सञ्चालक / मालिक'], open: 'Dashboard (all tabs), Website admin (admin.html)', sections: [
       { h: ['Approve staff', 'कर्मचारी स्वीकृति'], steps: [
         'Dashboard → People & access: new staff accounts wait as “pending”. Check the person and approve, or turn off an account that should not be used.' ] },
+      { h: ['Create a staff account', 'कर्मचारी खाता बनाउने'], steps: [
+        'Dashboard → People & access → “Create staff account”: type the name, email, staff type (a doctor is picked from the doctors not yet linked to an account; lab staff get their lab roles) and a first password — or press “Generate”.',
+        'Press “Copy sign-in details” and give the address, email and password to the person privately. The account is active at once: they can sign in straight away (counter staff at /counter.html, lab staff at /lab.html, others on the website).',
+        'At the first sign-in they must choose their own password before anything else; until then the list shows “must choose own password”.',
+        'Forgotten password: open the person in the list → “Set new password”. They are signed out everywhere and choose their own again at the next sign-in. Your own password is changed in Settings. Both actions are in the Activity log (never the password).' ] },
       { h: ['Switch services on and off', 'सेवा खोल्ने / बन्द गर्ने'], f: 'features', steps: [
         'Dashboard → Features on / off: each service can be switched off. Its screens close and the server refuses it; saved data stays and comes back when switched on.' ] },
       { h: ['Waiting-hall TV', 'प्रतीक्षा कक्षको टिभी'], f: 'queue', steps: [

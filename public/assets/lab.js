@@ -64,9 +64,19 @@
       '<div class="grid"><label class="f">Email<input name="email" type="email" autocomplete="username" required></label><label class="f">Password<input name="password" type="password" autocomplete="current-password" required></label>' +
       '<button class="btn blue" type="submit">Sign in</button><div class="msg"></div><p class="small" style="margin:0"><a href="/#/login">Forgot password / first time? Create or reset it on the website</a></p></div></form>';
   }
+  // An account the Director made must choose its own password first (the server refuses everything else until then).
+  function showNewPassword(email) {
+    $('#nav').hidden = true; $('#scanForm').hidden = true;
+    $('#who').innerHTML = '<button type="button" data-a="logout">Sign out</button>';
+    $('#app').innerHTML = '<form class="card login" data-form="newpw"><h1>Choose your own password</h1><p class="muted small">Signed in as <b>' + esc(email) + '</b>. The Director gave you this first password. Before you continue, choose your own — only you should know it.</p>' +
+      '<div class="grid"><label class="f">Password the Director gave you<input name="current" type="password" autocomplete="current-password" required></label><label class="f">New password (at least 8 characters)<input name="next" type="password" autocomplete="new-password" minlength="8" required></label><label class="f">Type it again<input name="next2" type="password" autocomplete="new-password" minlength="8" required></label>' +
+      '<button class="btn blue" type="submit">Save my password</button><div class="msg"></div></div></form>';
+    var i = $('#app [name=current]'); if (i) i.focus();
+  }
   function start() {
     api('GET', '/api/acct/me').then(function (j) {
       if (!j.account) return showLogin('');
+      if (j.account.mustChangePassword) return showNewPassword(j.account.email);
       return api('GET', '/api/l/me').then(function (me) {
         S.me = me;
         $('#who').innerHTML = '<span>' + esc(me.me.name) + (me.client ? ' · ' + esc(me.client.name) : '') + '</span><button type="button" data-a="logout">Sign out</button>';
@@ -671,6 +681,11 @@
       fetch('/api/acct/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'niko-app' }, credentials: 'same-origin', body: JSON.stringify({ email: f.email.value, password: f.password.value }) })
         .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Could not sign in'); return j; }); }, function () { throw new Error('No connection — check the internet.'); })
         .then(function () { start(); }).catch(function (er) { flash(m, er.message); });
+    } else if (k === 'newpw') {
+      var pm = $('.msg', f); flash(pm, '');
+      if (f.next.value !== f.next2.value) return flash(pm, 'The two new passwords are different');
+      if (f.next.value === f.current.value) return flash(pm, 'Choose a password that is different from the one the Director gave you');
+      api('POST', '/api/acct/change-password', { current: f.current.value, next: f.next.value }).then(function () { start(); }).catch(function (er) { if (!er.login) flash(pm, er.message); });
     } else if (k === 'scan') {
       var code = f.code.value.trim(); if (!code) return;
       api('GET', '/api/l/find?code=' + encodeURIComponent(code)).then(function (j) { f.code.value = ''; f.code.blur(); go('ord/' + j.id); }).catch(function (er) { if (!er.login) { f.code.select(); net(er.message); setTimeout(function () { net(''); }, 2500); } });
