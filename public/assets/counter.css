@@ -1,9 +1,16 @@
 /* NIKO Hospital — counter desk (counter.html). Screen styles first, then the three print layouts. */
+/* Type: Mulish, as the lab's old software MediMaster uses (owner, 17 Dec 2026) */
+@font-face{font-family:"Mulish";font-weight:400;font-display:swap;src:url(../fonts/mulish-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Mulish";font-weight:600;font-display:swap;src:url(../fonts/mulish-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Mulish";font-weight:700;font-display:swap;src:url(../fonts/mulish-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Mulish";font-weight:800;font-display:swap;src:url(../fonts/mulish-latin-800-normal.woff2) format("woff2")}
 :root{--p:#1a5bb0;--pd:#0e3a73;--acc:#f26b1d;--bg:#f4f7fb;--line:#dbe3ef;--muted:#5b6b82;--ok:#17603a;--okb:#e3f4ea;--warn:#7a4500;--warnb:#fff1d6;--bad:#9b1c1c;--badb:#fde8e8;--tint:#eaf1fb}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;color:#18243a;background:var(--bg)}
+body{margin:0;font:14px/1.5 "Mulish","Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;color:#18243a;background:var(--bg)}
 button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3,h4{font-weight:700;letter-spacing:-.005em}
+@media(max-width:759px){input,select,textarea{font-size:16px}}
 a{color:var(--p)}
 .wrap{max-width:1180px;margin:0 auto;padding:14px}
 .muted{color:var(--muted)}.small{font-size:.85rem}

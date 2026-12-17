@@ -1,6 +1,10 @@
 /* NIKO Hospital — public site and dashboard styles (mobile first).
    Look inspired by modern hospital sites: bold headings, glassy hero tabs, soft cards. Blue theme, orange buttons.
    Colours and sizes come from Admin → Colours & sizes. */
+@font-face{font-family:"Mulish";font-weight:400;font-display:swap;src:url(../fonts/mulish-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Mulish";font-weight:600;font-display:swap;src:url(../fonts/mulish-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Mulish";font-weight:700;font-display:swap;src:url(../fonts/mulish-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Mulish";font-weight:800;font-display:swap;src:url(../fonts/mulish-latin-800-normal.woff2) format("woff2")}
 @font-face{font-family:"Poppins";font-weight:400;font-display:swap;src:url(../fonts/poppins-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"Poppins";font-weight:500;font-display:swap;src:url(../fonts/poppins-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"Poppins";font-weight:600;font-display:swap;src:url(../fonts/poppins-latin-600-normal.woff2) format("woff2")}
@@ -15,7 +19,7 @@
   --tint:#eaf2fd;--tint2:#f3f7fd;--line:#dfe7f2;--navy:#0b2347;--sky:#3d9be9;
   --radius:16px;--btn-radius:999px;--container:1200px;--section:72px;--card-min:260px;--doc-photo:250px;
   --slide-h:600px;--slide-h-m:470px;--fs:16px;--h-scale:1;--table-fs:15px;--logo:52px;
-  --font:"Poppins","Mukta",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;
+  --font:"Mulish","Mukta",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;
   --shadow:0 1px 2px rgba(14,58,115,.05),0 10px 30px rgba(14,58,115,.08);
   --shadow-lg:0 20px 50px rgba(14,58,115,.16);
   --grad:linear-gradient(90deg,var(--primary) 0%,var(--sky) 100%);

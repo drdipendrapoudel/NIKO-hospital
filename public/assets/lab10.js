@@ -107,9 +107,10 @@
     var rest = NAV.filter(function (x) { return !used[x.k] && x.show(); }).map(function (x) { return [x.k, x.label, '', '']; });
     if (rest.length) groups.push([lab() ? 'More' : 'My desk', rest]);
     n.innerHTML = groups.map(function (g, gi) {
-      return '<div class="navg" data-navg="' + gi + '"><div class="navh">' + esc(g[0]) + '</div>' + g[1].map(function (it) {
+      // MediMaster-style: a group heading opens and closes its items; one group is open at a time
+      return '<div class="navg" data-navg="' + gi + '"><button type="button" class="navh" aria-expanded="false" aria-controls="navi' + gi + '" data-navt="' + gi + '"><span>' + esc(g[0]) + '</span><i aria-hidden="true">›</i></button><div class="navi" id="navi' + gi + '" hidden>' + g[1].map(function (it) {
         return '<button type="button" data-go="' + esc(it[0]) + '"' + (it[3] ? ' title="' + esc(it[3]) + '"' : '') + '>' + esc(lbl(it[1])) + '</button>';
-      }).join('') + '</div>';
+      }).join('') + '</div></div>';
     }).join('');
     n.hidden = !groups.length;
     var mb = $('#menuBtn'); if (mb) mb.hidden = !groups.length;
@@ -123,8 +124,43 @@
         var any = $$('button[data-go]', g).some(function (b) { return getComputedStyle(b).display !== 'none'; });
         g.hidden = !any;
       });
+      syncOpen();
     }, 60);
   }
+  // open / close groups: the group of the screen on show opens by itself; a heading click opens that group and folds the others
+  var NAVKEY = 'nikoLabNavOpen';
+  function openGroup(gi, keep) {
+    $$('#nav .navg').forEach(function (g) {
+      var t = $('.navh', g), it = $('.navi', g), on = g.getAttribute('data-navg') === String(gi);
+      if (!t || !it) return;
+      if (!on && keep) return;
+      t.setAttribute('aria-expanded', on ? 'true' : 'false'); it.hidden = !on; g.classList.toggle('open', on);
+    });
+    try { localStorage.setItem(NAVKEY, String(gi)); } catch (e) { /* private mode */ }
+  }
+  function syncOpen() {
+    setTimeout(function () {
+      var cur = $('#nav .navi [aria-current=page]'), g = cur && cur.closest('.navg');
+      $$('#nav .navg').forEach(function (x) { x.classList.toggle('has-cur', x === g); });
+      if (g) { var t = $('.navh', g); if (t && t.getAttribute('aria-expanded') !== 'true') openGroup(g.getAttribute('data-navg')); return; }
+      if (!$('#nav .navh[aria-expanded=true]')) { var k = null; try { k = localStorage.getItem(NAVKEY); } catch (e) { /* */ } openGroup(k != null ? k : '0'); }
+    }, 80);
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('#nav .navh[data-navt]');
+    if (!t) return;
+    e.preventDefault();
+    var gi = t.getAttribute('data-navt');
+    if (t.getAttribute('aria-expanded') === 'true') { t.setAttribute('aria-expanded', 'false'); $('#navi' + gi).hidden = true; t.parentNode.classList.remove('open'); }
+    else openGroup(gi);
+  });
+  window.addEventListener('hashchange', syncOpen);
+  // the lab portal marks the screen on show (aria-current) after it draws: follow that mark
+  (function watch() {
+    var nav = document.getElementById('nav');
+    if (!nav || !window.MutationObserver) return;
+    new MutationObserver(function (m) { if (m.some(function (x) { return x.attributeName === 'aria-current'; })) syncOpen(); }).observe(nav, { attributes: true, subtree: true, attributeFilter: ['aria-current'] });
+  }());
   if (NF && NF.onChange) NF.onChange(function () { if (S.me) { L.drawNav(); } });
   function closeMenu() { document.body.classList.remove('navopen'); var mb = $('#menuBtn'); if (mb) mb.setAttribute('aria-expanded', 'false'); }
   A['l10-menu'] = function (el) { var open = !document.body.classList.contains('navopen'); document.body.classList.toggle('navopen', open); el.setAttribute('aria-expanded', open ? 'true' : 'false'); };

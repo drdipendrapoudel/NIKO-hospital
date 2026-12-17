@@ -1,6 +1,10 @@
-:root{--p:#1f487c;--pd:#163559;--line:#d7e0ec;--bg:#eef2f7;--muted:#5a6880;--red:#c62828;--green:#17603a;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",sans-serif}
+@font-face{font-family:"Mulish";font-weight:400;font-display:swap;src:url(../fonts/mulish-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Mulish";font-weight:600;font-display:swap;src:url(../fonts/mulish-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Mulish";font-weight:700;font-display:swap;src:url(../fonts/mulish-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Mulish";font-weight:800;font-display:swap;src:url(../fonts/mulish-latin-800-normal.woff2) format("woff2")}
+:root{--p:#1f487c;--pd:#163559;--line:#d7e0ec;--bg:#eef2f7;--muted:#5a6880;--red:#c62828;--green:#17603a;font-family:"Mulish",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",sans-serif}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:#14213a;font-size:15px;line-height:1.45}
+body{margin:0;background:var(--bg);color:#14213a;font-size:14px;line-height:1.5}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--p)}
 :focus-visible{outline:3px solid #ffbf47;outline-offset:1px}
