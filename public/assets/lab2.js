@@ -11,7 +11,7 @@
   var lab = function () { return S.me && S.me.lab; };
   L.NAV.push({ k: 'masters', label: 'Masters', show: lab }, { k: 'analyzers', label: 'Analyzers', show: function () { return lab() && (has('technician') || has('verifier') || has('lab-admin')); } });
   var admin = function () { return has('lab-admin'); };
-  var TABS = [['tests', 'Tests'], ['panels', 'Profiles & packages'], ['lists', 'Lists & test groups'], ['doctors', 'Referring doctors'], ['signatories', 'Signatories'], ['settings', 'Report settings'], ['csv', 'Import / export'], ['prices', 'Bulk prices']];
+  var TABS = [['tests', 'Tests'], ['panels', 'Profiles & packages'], ['lists', 'Lists & test groups'], ['doctors', 'Referring doctors'], ['signatories', 'Signatures'], ['settings', 'Report settings'], ['csv', 'Import / export'], ['prices', 'Bulk prices']];
   function tabs(cur) { return '<h1>Masters</h1>' + (admin() ? '' : '<div class="alert">Read only — the lab admin (or the Director) changes the masters.</div>') + '<div class="tabs2">' + TABS.map(function (t) { return '<button type="button" data-go="masters/' + t[0] + '"' + (t[0] === cur ? ' aria-current="page"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div>'; }
 
   V.masters = function (parts) {
@@ -223,26 +223,147 @@
   };
   A['ih-save'] = function () { var v = {}; $$('[data-ihc]').forEach(function (x) { if (Number(x.value) > 0) v[x.getAttribute('data-ihc')] = Number(x.value); }); putMaster('inhouseCommission', v, $('#ihmsg')); };
 
-  // -------------------------------------------------------------- signatories
+  // -------------------------------------------------------------- lab personnel signatures
+  // Signature / Approver Setup, as MediMaster's Master → Signature List: one person per card (name, designation,
+  // reg. no., role on the report, signature picture) with the two defaults "Show on reports by default" and "Print
+  // signature image by default"; Edit opens the person's form (signature upload or draw pad, duty hours, linked
+  // NIKO staff account, departments). Import from MediMaster adds the people who signed the copied MediMaster reports.
+  var SG2 = { list: null, edit: null, staff: null, msg: null, byTest: {} };
+  var ROLE_OPTS = [['approved', 'Approved by'], ['verified', 'Verified by'], ['performed', 'Performed by']];
+  function roleFor(d) { d = String(d || '').toLowerCase(); return /assistant|helper|phlebotom|aide/.test(d) ? 'performed' : /technician|tech\.?\s*officer/.test(d) ? 'verified' : 'approved'; }
+  function roleLabel(r) { var x = ROLE_OPTS.filter(function (o) { return o[0] === r; })[0]; return x ? x[1] : ''; }
+  function sigImg(s, h) { return s.signature && s.id ? '<img class="sg-img" alt="Signature of ' + esc(s.name) + '" style="max-height:' + (h || 34) + 'px;max-width:160px" src="/api/l/signatories/' + encodeURIComponent(s.id) + '/signature?v=' + encodeURIComponent(s.signature.at || '1') + '">' : '<span class="small muted">No signature picture</span>'; }
   function mSigs() {
     getMasters(function (m) {
-      var rows = m.signatories.concat([{ id: '', name: '', qualification: '', regNo: '', designation: '', depts: [] }]);
-      var byTest = {}; (S.mtests || []).forEach(function (t) { (t.approvers || []).forEach(function (id) { (byTest[id] = byTest[id] || []).push(t.code); }); });
-      var fresh = S.sigFresh; S.sigFresh = false;
-      if (!fresh) api('GET', '/api/l/tests').then(function (l) { S.mtests = l; if (location.hash === '#masters/signatories') { S.sigFresh = true; mSigs(); } }).catch(function () {});
-      L.app(tabs('signatories') + '<div class="card"><p class="small muted">Printed at the end of each report for the departments on it (no department = every report). Signature pictures are private files. <b>Approver per test:</b> in Test Setup, open a test and tick its approvers; that test is then signed by them instead of its department’s signatories.</p>' + rows.map(function (s, i) {
-        return '<div class="item" data-sg="' + i + '" data-id="' + esc(s.id) + '"><div class="grid g4"><label class="f">Name<input class="inp" data-k="name" value="' + esc(s.name) + '"></label><label class="f">Qualification<input class="inp" data-k="qualification" value="' + esc(s.qualification) + '"></label><label class="f">Designation<input class="inp" data-k="designation" value="' + esc(s.designation || '') + '"></label><label class="f">NMC / NHPC reg. no.<input class="inp" data-k="regNo" value="' + esc(s.regNo || '') + '"></label></div>' +
-          '<div class="row small">' + S.meta.departments.map(function (d) { return '<label class="row"><input type="checkbox" data-dept="' + esc(d) + '"' + ((s.depts || []).indexOf(d) >= 0 ? ' checked' : '') + '> ' + esc(d) + '</label>'; }).join(' ') + '</div>' +
-          (s.id && byTest[s.id] ? '<div class="small">Approver of the tests: <b>' + esc(byTest[s.id].join(', ')) + '</b></div>' : '') +
-          (s.id ? '<div class="row small">' + (s.signature ? '✓ signature on file · <a href="/api/l/signatories/' + esc(s.id) + '/signature" target="_blank" rel="noopener">view</a>' : 'No signature picture') + (admin() ? ' <label class="btn sm ghost" style="cursor:pointer">Upload signature (PNG/JPG)<input type="file" accept="image/png,image/jpeg" data-c="sigfile" data-id="' + esc(s.id) + '" hidden></label>' : '') + '</div>' : '') + '</div>';
-      }).join('') + '<div class="msg" id="sgmsg"></div>' + (admin() ? '<button class="btn" type="button" data-a="sg-save">Save</button>' : '') + '</div>');
+      SG2.list = (m.signatories || []).slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+      api('GET', '/api/l/tests').then(function (l) { S.mtests = l; SG2.byTest = {}; l.forEach(function (t) { (t.approvers || []).forEach(function (id) { (SG2.byTest[id] = SG2.byTest[id] || []).push(t.code); }); }); if (location.hash === '#masters/signatories' && !SG2.edit) drawSigs(); }).catch(function () {});
+      if (admin() && !SG2.staff) api('GET', '/api/l/signatories/staff').then(function (r) { SG2.staff = r.list; }).catch(function () { SG2.staff = []; });
+      SG2.edit = null; drawSigs();
     });
   }
-  A['sg-save'] = function () {
-    var out = $$('[data-sg]').map(function (box, i) { var s = { id: box.getAttribute('data-id'), order: i }; $$('[data-k]', box).forEach(function (x) { s[x.getAttribute('data-k')] = x.value; }); s.depts = $$('[data-dept]', box).filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-dept'); }); return s; }).filter(function (s) { return s.name.trim(); });
-    putMaster('signatories', out, $('#sgmsg')).then(function () { mSigs(); });
+  function sgToggle(s, k, label) { return '<label class="row"><input type="checkbox" data-c="sgtog" data-k="' + k + '" data-id="' + esc(s.id) + '"' + (s[k] !== false ? ' checked' : '') + (admin() ? '' : ' disabled') + '> ' + label + '</label>'; }
+  function drawSigs() {
+    var m = SG2.msg; SG2.msg = null;
+    var list = SG2.list, on = list.filter(function (s) { return s.active !== false && s.onReport !== false; }).length;
+    L.app(tabs('signatories') + '<div class="card"><h2 style="margin-top:0">Lab personnel signatures</h2>' +
+      '<p class="small muted">Who is printed at the bottom of each report. <b>Show on reports by default</b>: the person is put on every report of their departments (no department = every report) when it is approved — only while on duty, if duty hours are set. <b>Print signature image by default</b>: their signature picture prints above the line. A person linked to a NIKO staff account is also put on any report they entered or approved. On the order page and in Quick Report, “Signatures on this report” changes this for one report. A test with its own approvers (Test Setup → Approvers of this test) is signed by those instead of its department’s people.</p>' +
+      '<div class="row">' + (admin() ? '<button class="btn" type="button" data-a="sg-add">Add person</button><button class="btn ghost" type="button" data-a="sg-import">Import from MediMaster</button>' : '') + '<span class="small muted">' + list.length + ' people · ' + on + ' shown on reports by default</span></div><div id="sgmsg">' + (m ? '<div class="alert ' + (m.kind || 'ok') + '">' + esc(m.text) + '</div>' : '') + '</div></div>' +
+      (list.length ? list.map(function (s) {
+        var off = s.active === false;
+        return '<div class="item sg-card' + (off ? ' muted' : '') + '" data-id="' + esc(s.id) + '"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0;flex:1 1 220px">' +
+          '<div><span class="small muted">' + esc(s.order || '') + '.</span> <b>' + esc(s.name) + '</b> ' + chip(s.role === 'approved' ? 'verified' : s.role === 'verified' ? 'resulted' : 'running', roleLabel(s.role || roleFor(s.designation))) + (off ? ' ' + chip('cancelled', 'not active') : '') + '</div>' +
+          '<div class="small">' + esc([s.qualification, s.designation, s.regNo ? 'Reg. no. ' + s.regNo : ''].filter(Boolean).join(' · ') || '—') + '</div>' +
+          '<div class="small muted">' + esc([(s.depts || []).length ? 'Departments: ' + s.depts.join(', ') : 'All departments', s.dutyFrom && s.dutyTo ? 'Duty ' + s.dutyFrom + '–' + s.dutyTo : '', s.acctId ? 'Linked to a staff account' : '', s.email, s.note].filter(Boolean).join(' · ')) + '</div>' +
+          (SG2.byTest[s.id] ? '<div class="small">Approver of the tests: <b>' + esc(SG2.byTest[s.id].join(', ')) + '</b></div>' : '') +
+          '</div><div>' + sigImg(s) + '</div></div>' +
+          '<div class="row small" style="margin-top:6px;gap:12px">' + sgToggle(s, 'onReport', 'Show on reports by default') + sgToggle(s, 'signDefault', 'Print signature image by default') + sgToggle(s, 'active', 'Active') +
+          '<button class="btn sm ghost" type="button" data-a="sg-edit" data-id="' + esc(s.id) + '">' + (admin() ? 'Edit' : 'Open') + '</button></div></div>';
+      }).join('') : '<div class="card muted">No one yet. Add the lab personnel, or import them from the copied MediMaster reports.</div>'));
+  }
+  function sgPut(list, after) {
+    return api('PUT', '/api/l/masters/signatories', { value: list }).then(function (j) {
+      SG2.list = j.value.map(function (s) { return Object.assign({}, s, { signature: s.signature ? { has: true, at: s.signature.at || '' } : null }); }).sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+      api('GET', '/api/l/meta').then(function (mm) { S.meta = mm; }).catch(function () {});
+      if (after) after(j);
+    });
+  }
+  IN['ch:sgtog'] = function (el) {
+    var id = el.getAttribute('data-id'), k = el.getAttribute('data-k');
+    var list = SG2.list.map(function (s) { return s.id === id ? Object.assign({}, s, (function () { var o = {}; o[k] = el.checked; return o; })()) : s; });
+    sgPut(list, function () { SG2.msg = { text: 'Saved.' }; drawSigs(); }).catch(fail($('#sgmsg')));
   };
-  IN['ch:sigfile'] = function (el) { var fd = new FormData(); fd.append('file', el.files[0]); api('POST', '/api/l/signatories/' + el.getAttribute('data-id') + '/signature', fd).then(function () { mSigs(); }).catch(fail($('#sgmsg'))); };
+  A['sg-add'] = function () { SG2.roleTouched = false; var max = SG2.list.reduce(function (n, s) { return Math.max(n, Number(s.order) || 0); }, 0); SG2.edit = { id: '', name: '', qualification: '', designation: '', regNo: '', email: '', note: '', order: max + 1, role: '', active: true, onReport: true, signDefault: true, acctId: '', dutyFrom: '', dutyTo: '', depts: [] }; drawSigEdit(); };
+  A['sg-edit'] = function (el) { SG2.roleTouched = false; var s = SG2.list.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (!s) return; SG2.edit = JSON.parse(JSON.stringify(s)); drawSigEdit(); };
+  IN['ch:sgrole'] = function () { SG2.roleTouched = true; };
+  A['sg-cancel'] = function () { SG2.edit = null; drawSigs(); };
+  A['sg-import'] = function (el) {
+    el.disabled = true;
+    api('POST', '/api/l/signatories/import-mm', {}).then(function (r) {
+      SG2.msg = { text: r.added.length ? 'Added ' + r.added.length + ' from MediMaster: ' + r.added.join(', ') + '.' + (r.skipped.length ? ' Already in the list: ' + r.skipped.join(', ') + '.' : '') : 'Everyone on the MediMaster reports is already in the list.' };
+      mSigs();
+    }).catch(function (e) { el.disabled = false; flash($('#sgmsg'), e.message); });
+  };
+  function drawSigEdit() {
+    var s = SG2.edit, ro = admin() ? '' : ' disabled', f = function (k, label, type, extra) { return '<label class="f">' + label + '<input class="inp" data-sk="' + k + '"' + (type ? ' type="' + type + '"' : '') + ' value="' + esc(s[k] == null ? '' : s[k]) + '"' + (extra || '') + ro + '></label>'; };
+    var cb = function (k, label) { return '<label class="row"><input type="checkbox" data-sk="' + k + '"' + (s[k] !== false ? ' checked' : '') + ro + '> ' + label + '</label>'; };
+    var staff = SG2.staff || [], role = s.role || roleFor(s.designation);
+    L.app(tabs('signatories') + '<div class="card"><h2 style="margin-top:0">' + (s.id ? esc(s.name) : 'Add a person') + '</h2>' +
+      '<div class="grid g3">' + f('name', 'Name') + f('designation', 'Designation (e.g. Medical Lab Technologist)') + f('regNo', 'Registration no. (NHPC / NMC)') + f('qualification', 'Qualification') + f('email', 'Email', 'email') + f('order', 'Print order', 'number', ' min="0" step="1"') +
+      '<label class="f">Role on the report<select class="inp" data-sk="role" data-c="sgrole"' + ro + '>' + ROLE_OPTS.map(function (o) { return opt(o[0], o[1], role); }).join('') + '</select></label>' +
+      '<label class="f">NIKO staff account (optional)<select class="inp" data-sk="acctId"' + ro + '>' + opt('', '— not linked —', s.acctId || '') + staff.map(function (a) { return opt(a.id, a.name + (a.email && a.email !== a.name ? ' · ' + a.email : ''), s.acctId || ''); }).join('') + (s.acctId && !staff.some(function (a) { return a.id === s.acctId; }) ? opt(s.acctId, '(linked account)', s.acctId) : '') + '</select></label>' +
+      f('note', 'Note') + f('dutyFrom', 'On duty from (optional)', 'time') + f('dutyTo', 'On duty to', 'time') + '</div>' +
+      '<p class="small muted">Role: Technologist / Pathologist → Approved by, Technician → Verified by, Assistant → Performed by, as suggested from the designation; change it if needed. With duty hours, “show by default” puts the person only on reports approved in those hours (a night shift such as 20:00–08:00 works).</p>' +
+      '<div class="row small" style="gap:14px">' + cb('onReport', '<b>Show on reports by default</b>') + cb('signDefault', '<b>Print signature image by default</b>') + cb('active', 'Active') + '</div>' +
+      '<div class="small" style="margin-top:6px">Departments (none ticked = every report):</div><div class="row small">' + (S.meta.departments || []).map(function (d) { return '<label class="row"><input type="checkbox" data-sgdept="' + esc(d) + '"' + ((s.depts || []).indexOf(d) >= 0 ? ' checked' : '') + ro + '> ' + esc(d) + '</label>'; }).join(' ') + '</div>' +
+      '<div id="sgmsg"></div>' +
+      (admin() ? '<div class="row" style="margin-top:8px"><button class="btn" type="button" data-a="sg-save">Save</button><button class="btn ghost" type="button" data-a="sg-cancel">Back to the list</button>' + (s.id ? '<button class="btn ghost" type="button" data-a="sg-del" style="margin-left:auto">Remove ' + esc(s.name) + '…</button>' : '') + '</div>' : '<button class="btn ghost" type="button" data-a="sg-cancel">Back to the list</button>') + '</div>' +
+      '<div class="card"><h2 style="margin-top:0">Signature picture</h2>' + (s.id ? '<div class="row" style="align-items:center;gap:12px"><div class="sg-prev">' + sigImg(s, 60) + '</div>' +
+        (admin() ? '<label class="btn sm ghost" style="cursor:pointer">Upload PNG / JPG (up to 200 KB)<input type="file" accept="image/png,image/jpeg" data-c="sgfile" hidden></label>' : '') + '</div>' +
+        (admin() ? '<p class="small muted">Or sign here with the mouse or a finger:</p><canvas class="sg-pad" data-sgpad width="600" height="180" style="width:100%;max-width:420px;height:auto;aspect-ratio:10/3;border:1px dashed #9aa9bd;border-radius:8px;background:#fff;touch-action:none;display:block"></canvas>' +
+          '<div class="row" style="margin-top:6px"><button class="btn sm ghost" type="button" data-a="sg-padclear">Clear</button><button class="btn sm" type="button" data-a="sg-padsave">Save drawn signature</button></div>' : '') +
+        '<div id="sgpmsg"></div>' : '<p class="small muted">Save the person first, then upload or draw the signature.</p>') + '</div>');
+  }
+  function readSigForm() {
+    var s = Object.assign({}, SG2.edit);
+    $$('[data-sk]').forEach(function (x) { var k = x.getAttribute('data-sk'); s[k] = x.type === 'checkbox' ? x.checked : x.value; });
+    s.order = Number(s.order) || 0;
+    if (!SG2.roleTouched && !SG2.edit.role) s.role = roleFor(s.designation); // not chosen: suggested from the designation
+    s.depts = $$('[data-sgdept]').filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-sgdept'); });
+    return s;
+  }
+  A['sg-save'] = function () {
+    var s = readSigForm();
+    if (String(s.name || '').trim().length < 2) return flash($('#sgmsg'), 'Write the person’s name.');
+    var list = s.id ? SG2.list.map(function (x) { return x.id === s.id ? s : x; }) : SG2.list.concat([s]);
+    var before = SG2.list.map(function (x) { return x.id; });
+    sgPut(list, function (j) {
+      var mine = s.id ? s.id : (j.value.filter(function (x) { return before.indexOf(x.id) < 0; }).pop() || {}).id;
+      var saved = SG2.list.filter(function (x) { return x.id === mine; })[0];
+      if (saved && !s.id) { SG2.edit = JSON.parse(JSON.stringify(saved)); drawSigEdit(); flash($('#sgmsg'), 'Saved. Now upload or draw the signature.', 'ok'); }
+      else { SG2.edit = null; SG2.msg = { text: 'Saved ' + s.name + '.' }; drawSigs(); }
+    }).catch(fail($('#sgmsg')));
+  };
+  A['sg-del'] = function () {
+    var s = SG2.edit; if (!s || !confirm('Remove ' + s.name + ' from the signature list? Reports already printed are not changed; new reports no longer show this person.')) return;
+    sgPut(SG2.list.filter(function (x) { return x.id !== s.id; }), function () { SG2.edit = null; SG2.msg = { text: 'Removed ' + s.name + '.' }; drawSigs(); }).catch(fail($('#sgmsg')));
+  };
+  function sgUpload(blob, name) {
+    var s = SG2.edit, fd = new FormData(); fd.append('file', blob, name);
+    return api('POST', '/api/l/signatories/' + encodeURIComponent(s.id) + '/signature', fd).then(function () {
+      return api('GET', '/api/l/masters').then(function (m) {
+        S.mm = m; SG2.list = m.signatories.slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+        var cur = SG2.list.filter(function (x) { return x.id === s.id; })[0]; if (cur) { SG2.edit = Object.assign(readSigForm(), { signature: cur.signature }); }
+        drawSigEdit(); flash($('#sgpmsg'), 'Signature saved.', 'ok');
+      });
+    }).catch(fail($('#sgpmsg')));
+  }
+  IN['ch:sgfile'] = function (el) {
+    var f = el.files[0]; if (!f) return;
+    if (!/^image\/(png|jpeg)$/.test(f.type)) return flash($('#sgpmsg'), 'Choose a PNG or JPG picture.');
+    if (f.size > 200 * 1024) return flash($('#sgpmsg'), 'The picture is over 200 KB. Crop it to the signature and save it smaller.');
+    sgUpload(f, f.name);
+  };
+  // the draw pad: pointer strokes on a 600 × 180 canvas, saved as a PNG through the same upload
+  var PAD = { down: false, drawn: false, last: null };
+  function padPt(c, e) { var r = c.getBoundingClientRect(); return { x: (e.clientX - r.left) * c.width / r.width, y: (e.clientY - r.top) * c.height / r.height }; }
+  document.addEventListener('pointerdown', function (e) {
+    var c = e.target; if (!c || !c.hasAttribute || !c.hasAttribute('data-sgpad')) return;
+    e.preventDefault(); PAD.down = true; PAD.last = padPt(c, e); if (c.setPointerCapture) try { c.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+  });
+  document.addEventListener('pointermove', function (e) {
+    var c = e.target; if (!PAD.down || !c || !c.hasAttribute || !c.hasAttribute('data-sgpad')) return;
+    var g = c.getContext('2d'), p = padPt(c, e);
+    g.strokeStyle = '#0b2a6f'; g.lineWidth = 3.2; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(PAD.last.x, PAD.last.y); g.lineTo(p.x, p.y); g.stroke(); PAD.last = p; PAD.drawn = true;
+  });
+  document.addEventListener('pointerup', function () { PAD.down = false; });
+  document.addEventListener('pointercancel', function () { PAD.down = false; });
+  A['sg-padclear'] = function () { var c = $('[data-sgpad]'); if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height); PAD.drawn = false; };
+  A['sg-padsave'] = function () {
+    var c = $('[data-sgpad]'); if (!c) return;
+    if (!PAD.drawn) return flash($('#sgpmsg'), 'Sign in the box first.');
+    c.toBlob(function (b) { if (b) { PAD.drawn = false; sgUpload(b, 'signature.png'); } }, 'image/png');
+  };
 
   // ------------------------------------------------------------- settings
   function mSettings() {

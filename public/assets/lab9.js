@@ -2,7 +2,8 @@
    Analysis (test-wise, abnormal report, keyword search) and the paper log book, each behind its own feature switch:
      labApproval  "Approvals" screen (waiting, on hold, sent back, approved; filters by department, test group and
                   dates), and on the order page per test: Hold… / Send back… / Release, the reason shown to the
-                  technician, and "Signatures on the report" (sign / print ticks per signatory).
+                  technician, and "Signatures on this report" (on report / signature ticks per person,
+                  also in Quick Report through L.sigPicker).
      labPerms     "Permissions" screen for the lab admin: lab roles × actions, ticks that differ from the usual rule
                   are marked, back to the defaults in one press.
      labAnalysis  "Analysis": test-wise counts and value with bar charts (SVG) by day and by test, departments, test
@@ -195,29 +196,33 @@
     var note = prompt('Release this test from hold. Note (optional):', ''); if (note === null) return;
     api('POST', '/api/l/orders/' + encodeURIComponent(S.order.id) + '/items/' + encodeURIComponent(el.getAttribute('data-id')) + '/release', { note: note }).then(function (r) { L.reloadOrder(r.order); }).catch(L.fail());
   };
-  // signatures on the report (sign / print ticks)
+  // signatures on this report (sign / print ticks per person) — on the order page and in Quick Report
   var orderBox0 = H.orderBox;
   H.orderBox = function (o) {
     var out = orderBox0 ? orderBox0(o) : '';
-    if (!on('labApproval') || !o.items.some(function (i) { return i.locked; })) return out;
-    setTimeout(function () { loadSigs(o.id); }, 0);
-    return out + '<div id="l9sig" data-feature="labApproval"></div>';
+    return out + L.sigPicker(o);
   };
-  var SG = { open: false };
+  var SG = { open: false, order: null };
+  L.sigPicker = function (o) {
+    if (!on('labApproval') || !o || !o.items.some(function (i) { return ['verified', 'sent'].indexOf(i.status) >= 0; })) return '';
+    SG.order = o;
+    setTimeout(function () { loadSigs(o.id); }, 0);
+    return '<div id="l9sig" data-feature="labApproval"></div>';
+  };
   function loadSigs(oid) {
     var box = $('#l9sig'); if (!box) return;
     api('GET', '/api/l/orders/' + encodeURIComponent(oid) + '/approvers').then(function (d) {
-      box = $('#l9sig'); if (!box || !S.order || S.order.id !== oid) return;
-      var canA = S.order.can && S.order.can.verify, list = d.list.filter(function (x) { return x.applies; });
-      var off = list.filter(function (x) { return !x.print || !x.sign; }).length;
-      if (!list.length) { box.innerHTML = '<div class="card small muted">No signatory is set up for these departments (Masters → Signatories).</div>'; return; }
-      box.innerHTML = '<div class="card l9-sig"><details' + (SG.open ? ' open' : '') + ' data-l9-sigdet><summary><b>Signatures on the report</b> <span class="small muted">' + (off ? off + ' changed from the usual' : 'everyone signs and is printed') + (d.verifiedBy.length ? ' · approved by ' + esc(d.verifiedBy.join(', ')) : '') + '</span></summary>' +
-        '<p class="small muted">“Sign” prints the signature picture; “Print” puts the name on the PDF at all. Untick for someone who did not see this report.</p>' +
-        table(['Signatory', 'Sign', 'Print'], list.map(function (x) {
-          var dis = canA ? '' : ' disabled';
-          return '<tr><td><b>' + esc(x.name) + '</b><div class="small muted">' + esc([x.qualification, x.designation, x.regNo ? 'Reg. ' + x.regNo : ''].filter(Boolean).join(', ')) + (x.hasSignature ? '' : ' · no signature picture') + '</div></td>' +
-            '<td><input type="checkbox" data-l9sig="sign" value="' + esc(x.id) + '"' + (x.sign ? ' checked' : '') + dis + ' aria-label="Signature of ' + esc(x.name) + '"></td><td><input type="checkbox" data-l9sig="print" value="' + esc(x.id) + '"' + (x.print ? ' checked' : '') + dis + ' aria-label="Print ' + esc(x.name) + '"></td></tr>';
-        })) + (canA ? '<div class="row" style="margin-top:6px"><button class="btn sm" type="button" data-a="l9-sigsave">Save the ticks</button><span class="msg" id="l9sigmsg"></span></div>' : '') + '</details></div>';
+      box = $('#l9sig'); if (!box || !SG.order || SG.order.id !== oid) return;
+      var canA = SG.order.can && SG.order.can.verify, list = d.list;
+      var shown = list.filter(function (x) { return x.print; }), changed = list.filter(function (x) { return x.chosen; }).length;
+      if (!list.length) { box.innerHTML = '<div class="card small muted">No lab personnel in the signature list yet (Masters → Signatures).</div>'; return; }
+      var dis = canA ? '' : ' disabled';
+      box.innerHTML = '<div class="card l9-sig"><details' + (SG.open ? ' open' : '') + ' data-l9-sigdet><summary><b>Signatures on this report</b> <span class="small muted">' + shown.length + ' of ' + list.length + ' printed' + (shown.length ? ': ' + esc(shown.map(function (x) { return x.name; }).join(', ')) : '') + (changed ? ' · changed for this report' : ' · the defaults') + (d.verifiedBy.length ? ' · approved by ' + esc(d.verifiedBy.join(', ')) : '') + '</span></summary>' +
+        '<p class="small muted">“On report” puts the name block on the PDF; “Signature” prints the signature picture above it. Ticked at approval from each person’s defaults (Masters → Signatures). Untick someone who did not see this report, or tick someone to add them.</p>' +
+        table(['Person', 'On report', 'Signature'], list.map(function (x) {
+          return '<tr><td><b>' + esc(x.name) + '</b>' + (x.roleLabel ? ' <span class="small muted">' + esc(x.roleLabel) + '</span>' : '') + '<div class="small muted">' + esc([x.designation, x.regNo ? 'Reg. ' + x.regNo : ''].filter(Boolean).join(', ')) + (x.hasSignature ? '' : ' · no signature picture') + (x.chosen ? ' · set for this report' : x.why ? ' · ' + esc(x.why) : '') + '</div></td>' +
+            '<td><input type="checkbox" data-l9sig="print" value="' + esc(x.id) + '"' + (x.print ? ' checked' : '') + dis + ' aria-label="Put ' + esc(x.name) + ' on this report"></td><td><input type="checkbox" data-l9sig="sign" value="' + esc(x.id) + '"' + (x.sign && x.hasSignature ? ' checked' : '') + (x.hasSignature ? dis : ' disabled') + ' aria-label="Signature picture of ' + esc(x.name) + '"></td></tr>';
+        })) + (canA ? '<div class="row" style="margin-top:6px"><button class="btn sm" type="button" data-a="l9-sigsave">Save for this report</button>' + (changed ? '<button class="btn sm ghost" type="button" data-a="l9-sigreset">Back to the defaults</button>' : '') + '<span class="msg" id="l9sigmsg"></span></div>' : '') + '</details></div>';
     }).catch(function () { var b2 = $('#l9sig'); if (b2) b2.innerHTML = ''; });
   }
   document.addEventListener('toggle', function (e) { if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-l9-sigdet')) SG.open = e.target.open; }, true);
@@ -229,9 +234,13 @@
   A['l9-sigsave'] = function () {
     var ticks = {};
     $$('[data-l9sig=print]').forEach(function (p) { var s = $('[data-l9sig=sign][value="' + p.value + '"]'); ticks[p.value] = { print: p.checked, sign: !!(s && s.checked) }; });
-    api('POST', '/api/l/orders/' + encodeURIComponent(S.order.id) + '/approvers', { ticks: ticks }).then(function (r) {
-      flash('#l9sigmsg', r.unchanged ? 'Nothing changed.' : 'Saved. The report PDF uses these ticks now.', 'ok');
+    api('POST', '/api/l/orders/' + encodeURIComponent(SG.order.id) + '/approvers', { ticks: ticks }).then(function (r) {
+      loadSigs(SG.order.id);
+      setTimeout(function () { flash('#l9sigmsg', r.unchanged ? 'Nothing changed.' : 'Saved. The report PDF uses these now.', 'ok'); }, 300);
     }).catch(L.fail($('#l9sigmsg')));
+  };
+  A['l9-sigreset'] = function () {
+    api('POST', '/api/l/orders/' + encodeURIComponent(SG.order.id) + '/approvers', { reset: true }).then(function () { loadSigs(SG.order.id); }).catch(L.fail($('#l9sigmsg')));
   };
 
   // ================================================================ permissions (labPerms)

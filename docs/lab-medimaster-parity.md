@@ -48,7 +48,7 @@ be done but something MediMaster has is missing (said in the row); **not planned
 | General tab: upload a PDF as the report | PDF as the report (order page, `labPdfReport`) | have |
 | Options: close after save, auto calc | Save, approve & print returns to the open box; formulas always auto | have |
 | Options: reorder, auto approve | — | not planned (approval stays a deliberate step by the pathologist) |
-| Approval details: verifier / approver with sign and print ticks | Order page → signature ticks (`labApproval`) | have |
+| Approval details: verifier / approver with sign and print ticks (ReportApproverDetails: IncludeInReport, IncludeSign, duty hours) | Order page and Quick Report → “Signatures on this report” (`labApproval`): on report / signature ticks per person, chosen at approval from each person's defaults (show by default, print signature by default, on duty, or the linked person who entered / approved); “Back to the defaults” | built now |
 | Notification tab: WhatsApp / email for patient and client | Order page → Send (account, email, WhatsApp, SMS, doctor, client) | have |
 | TestWise Inv | TestWise Inv (`#tests2`, `/api/l/x/testwise`) | have |
 | Special Report (narrative, histopathology) | Special Report (`#special`, `/api/l/x/special?all=1`): waiting and last 60 days approved, pen and print | built now (list); narrative entry have |
@@ -60,7 +60,7 @@ be done but something MediMaster has is missing (said in the row); **not planned
 | Setup: Test Group | Setup → Test Group & lists (`#masters/lists`, "Test groups" list) + group per test | built now |
 | Setup: Test Package (title, discount, tests with rate, net) | Setup → Test Package: title, "Rate and discount per test" lines, package discount and the net worked out live; saved, the net becomes the package's price (billing price list), and an order shares it among the tests by their line nets | built now |
 | Setup: Test Approver Setup | Test Setup → Approvers of this test (up to 4 signatories): when ticked they sign that test's report instead of its department's signatories (report PDF and the order's signature ticks); Signature / Approver Setup lists each signatory's tests | built now |
-| Setup: Signature (name, designation, NHPC no., image, order) | Setup → Signature / Approver Setup | have |
+| Setup: Signature (name, email, designation, NHPC no., note, print order, active, image) | Masters → Signatures (Signature / Approver Setup): one card per person with role on the report (Performed / Verified / Approved by, suggested from the designation), “Show on reports by default”, “Print signature image by default”, duty hours, link to a NIKO staff account, departments, signature upload (PNG/JPG ≤ 200 KB) or draw pad; **Import from MediMaster** adds the approvers of the copied MediMaster reports. The PDF prints every included person (caption, signature, name, designation, reg. no.), up to 5 per row, wrapping (7 = 4 + 3), on print and view alike | built now |
 | Setup: Outsource Test Rate | Outsource → Dispatch / Receive (`#outsource`, partner labs as clients with rates) | have |
 | Setup: LIS Mapping | Setup → LIS Mapping (analyzers) | have |
 | Setup: Species | — | not planned (veterinary; off at the lab) |

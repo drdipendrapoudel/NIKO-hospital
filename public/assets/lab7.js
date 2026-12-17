@@ -172,7 +172,7 @@
         (verifier ? '<button class="btn green" type="button" data-a="q-approve">Save, approve &amp; print <span class="kbd">Ctrl+Shift+Enter</span></button>' : '') : '') +
       (o.items.some(locked) ? '<button class="btn blue" type="button" data-a="q-print" data-id="' + esc(o.id) + '">Print report</button>' : '') + (H.designSelect ? H.designSelect() : '') +
       '<a class="btn ghost" href="#ord/' + esc(o.id) + '">Order page</a><button class="btn ghost" type="button" data-a="q-next">Another bill <span class="kbd">Ctrl+.</span></button></div></div>' +
-      '<div id="qmsg" aria-live="polite">' + msgHtml(m) + '</div>' + critForms() + '</div>';
+      '<div id="qmsg" aria-live="polite">' + msgHtml(m) + '</div>' + critForms() + '</div>' + (L.sigPicker ? L.sigPicker(o) : '');
     var help = open ? '<p class="small muted qr-help"><span class="kbd">Enter</span> or <span class="kbd">Tab</span> next box · <span class="kbd">Shift+Enter</span> back · ' +
       '<span class="kbd">Ctrl+Enter</span> save · ' + (verifier ? '<span class="kbd">Ctrl+Shift+Enter</span> save, approve and print · ' : '') + 'A test with every box filled is saved as complete; the rest as partial. Grey boxes are worked out by a formula.' +
       (rc() ? ' <b>S</b>: untick to leave the row off the report; <b>Print</b>: untick to leave the whole test off.' : '') + '</p>' :
