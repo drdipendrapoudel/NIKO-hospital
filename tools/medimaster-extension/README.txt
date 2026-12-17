@@ -1,7 +1,7 @@
 NIKO lab — MediMaster live sync (Chrome extension)
 
 What it does: in Chrome's background, whatever page is open (it reads through a MediMaster tab and opens a small pinned one if none is open), it looks at MediMaster's newest lab bills and sends each bill (pending, completed or
-dispatched) to the NIKO website, where it shows in Lab portal → Investigation and Old reports, in the patient record and in
+dispatched) to the NIKO website, where it shows in Lab portal → Investigation and Old reports, in the patient record (and, every hour, MediMaster's doctors and newest registered patients, shown in Lab portal → MediMaster data) and in
 the doctor's clinic site. It only READS MediMaster. Nothing there is changed.
 
 Install on the lab computer (once):

@@ -93,7 +93,28 @@ async function run(forceFull) {
       await chrome.storage.local.set({ seen: c.seen });
     }
     if (full) await chrome.storage.local.set({ lastFull: Date.now() });
-    await setStatus(Object.assign({ ok: true, text: sent ? `Sent ${sent} (${added} new, ${updated} changed). NIKO has ${total}.` : `Up to date. NIKO has ${total}.`, checked: rows.length }, extra), site, key);
+    // MediMaster's doctors and newest registered patients, every people.everyMin minutes (settings from NIKO)
+    let ppl = '';
+    const P = A.people, lastPeople = (await chrome.storage.local.get({ lastPeople: 0 })).lastPeople;
+    if (P && (forceFull || Date.now() - lastPeople > (P.everyMin || 60) * 60e3)) {
+      const send = async (body) => {
+        const res = await fetch(`${site}/api/l/mm/people`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Sync-Key': key }, body: JSON.stringify(body) });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(j.error || `NIKO ${res.status}`);
+        return j;
+      };
+      let docs = P.doctors ? await mm(P.doctors.path, P.doctors.params || {}) : [];
+      if (!Array.isArray(docs)) docs = docs.data || docs.aaData || [];
+      let out = docs.length ? await send({ doctors: docs.slice(0, 200) }) : null;
+      if (P.patients) {
+        const pl = await mm(P.patients.path, Object.assign({}, P.patients.params, { [P.patients.rowsParam || 'iDisplayLength']: String(Math.min(500, P.patients.rows || 200)) }));
+        const pr = pl.aaData || [];
+        if (pr.length) out = await send({ patients: pr, page: 0, total: pl.iTotalRecords });
+      }
+      await chrome.storage.local.set({ lastPeople: Date.now() });
+      if (out && out.totals) ppl = ` Doctors ${out.totals.doctors}, patients ${out.totals.patients}.`;
+    }
+    await setStatus(Object.assign({ ok: true, text: (sent ? `Sent ${sent} (${added} new, ${updated} changed). NIKO has ${total}.` : `Up to date. NIKO has ${total}.`) + ppl, checked: rows.length }, extra), site, key);
   } catch (e) {
     await setStatus({ ok: false, text: String(e.message || e) }, site, key);
   } finally { busy = false; }
