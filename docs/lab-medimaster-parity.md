@@ -24,6 +24,7 @@ be done but something MediMaster has is missing (said in the row); **not planned
 | Investigation: approval status filter | Investigation → Approval status (not entered / waiting / on hold / sent back / approved) | built now |
 | Investigation: agent / client, referred by | Investigation → Client / agent, Referred by | built now |
 | Investigation: today / all dates, search | Investigation → Today / Yesterday / Last 7 days / This month / All dates, From–To, search (searches every date) | built now |
+| Bills still made in MediMaster (during the changeover) | Investigation and Lab Dashboard list and count every bill copied by the lab PC sync, pending ones included, on its MediMaster date, with a "MediMaster" chip; View opens the copied report, Print uses the print design; "copied up to …" line | built now (read only; results, approval, sending and cancelling stay in MediMaster; Tests by group / department count our bills only) |
 | Investigation columns (Sn, bill / lab no., patient id, date, patient, age / sex, referred by, tests, status) | Investigation table (BS date with AD below; tests coloured by state) | built now |
 | Row: view tests, test list, info | Investigation → View (order page `#ord/…`) | have (new list, old page) |
 | Row: edit / perform report (pen) | Investigation → ✎ Results opens Quick Report for that bill (`#quick/<id>`; order page if Quick Report is off) | built now |
