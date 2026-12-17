@@ -43,7 +43,7 @@
   function syncCard(st) {
     return '<div class="card"><h2>Copy from MediMaster</h2>' +
       '<p class="small">The copy runs in the lab computer’s browser, in a tab where MediMaster is signed in. It only <b>reads</b> MediMaster: nothing there is changed. Each run copies new and changed reports; running it again is safe.</p>' +
-      '<ol class="small"><li>Make a sync key here (shown once). Making a new one stops the old one.</li><li>On the lab computer, open MediMaster in Chrome and sign in.</li><li>Press F12 → Console, paste the <a href="/tools/medimaster-sync.js" target="_blank" rel="noopener">copy script</a>, press Enter, then type <span class="mono">NikoMMSync({ key: \'your key\' })</span> and press Enter.</li></ol>' +
+      '<ol class="small"><li>Stay signed in here (lab admin, Director or owner).</li><li>On the same computer, open MediMaster in Chrome and sign in.</li><li>Press F12 → Console, paste the <a href="/tools/medimaster-sync.js" target="_blank" rel="noopener">copy script</a>, press Enter, then type <span class="mono">NikoMMSync()</span> and press Enter. A NIKO “Copy reports” tab opens and fills (allow pop-ups if Chrome asks).</li><li>Another computer without a NIKO sign-in can use a sync key instead: <span class="mono">NikoMMSync({ key: \'…\' })</span>.</li></ol>' +
       '<p class="small">Sync key: ' + (st.key ? 'made ' + esc(L.when(st.key.at)) + ' by ' + esc(st.key.by) : '<b>none yet</b>') + '</p>' +
       '<div class="row"><button class="btn" type="button" data-a="mm-key">' + (st.key ? 'Make a new sync key' : 'Make the sync key') + '</button><a class="btn ghost" href="/tools/medimaster-sync.js" target="_blank" rel="noopener">Copy script</a></div><div id="mmKey"></div></div>';
   }
