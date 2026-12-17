@@ -325,3 +325,17 @@ a.l10-tile:hover,a.l10-tile:focus-visible{background:var(--tint)}
 table.t th.num,table.t td.num{text-align:right;font-variant-numeric:tabular-nums}
 table.mmd-cmp td{vertical-align:top}
 @media (max-width:480px){table.mmd-cmp td .small.muted{display:none}table.mmd-cmp .chip{white-space:normal}table.mmd-cmp th,table.mmd-cmp td{padding-left:4px;padding-right:4px}}
+/* Print options panel (lab13.js, feature labPrintOpts) */
+.po-back{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;background:rgba(10,20,40,.45);overflow:auto}
+.po{background:#fff;border-radius:14px;border-top:5px solid var(--p);box-shadow:0 10px 40px rgba(10,20,40,.25);width:100%;max-width:560px;padding:16px 18px}
+.po h2{margin:0 0 6px;font-size:1.15rem;color:var(--pd)}
+.po-f{border:1px solid var(--line);border-radius:10px;padding:6px 10px 8px;margin:0 0 10px}
+.po-f legend{font-weight:700;font-size:.9rem;color:var(--pd);padding:0 4px}
+.po-t{width:100%}.po-t th:nth-child(n+2),.po-t td:nth-child(n+2){text-align:center;width:84px}
+.po input[type=checkbox]{width:18px;height:18px;vertical-align:middle;accent-color:var(--p)}
+.po-r{display:flex;gap:8px;align-items:flex-start;padding:4px 0;cursor:pointer}.po-r.muted{cursor:default}
+.po-all{border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:4px}
+.po-list{max-height:34vh;overflow:auto}
+.po-ord{margin:6px 0 2px;color:var(--pd)}
+.po-paper{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:4px 0 6px}
+.po-btns{margin-top:8px;align-items:center}
