@@ -298,3 +298,18 @@ a.l10-tile:hover,a.l10-tile:focus-visible{background:var(--tint)}
 .l10-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .l10-val{flex:0 0 auto;font-size:.85rem;color:var(--muted)}
 .l10-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;margin:4px 2px 0}
+/* parity (Dec 2026): Collect Sample dialog, Quick Report filters, To Do bill-wise, pickups board, overdue chips */
+.lmodal{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(14,30,60,.45)}
+.lmodal-box{width:min(460px,100%);max-height:92vh;overflow:auto;margin:0}
+.lmodal-box h2{margin-top:0}
+.qr-filt{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;flex:1;min-width:0}
+.qr-filt .f{min-width:0;flex:1 1 150px;max-width:240px}
+.qr-hide{display:none}
+.l12-seg{display:inline-flex;border:1px solid #c9d5e6;border-radius:8px;overflow:hidden}
+.l12-seg button{border:0;background:#fff;padding:6px 12px;cursor:pointer;font:inherit}
+.l12-seg button[aria-pressed=true]{background:#0e3a73;color:#fff}
+.l12-cfg{display:flex;flex-wrap:wrap;gap:4px 14px}
+.l12-tests{display:flex;flex-wrap:wrap;gap:4px}
+.l12-over{color:#b42318;font-weight:600}
+.l12-unit{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+.l12-unit .inp{flex:1 1 140px;max-width:220px}
