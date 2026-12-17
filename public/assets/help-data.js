@@ -70,8 +70,23 @@ window.NikoHelpData = {
         'A wrong certificate is voided (with a reason), never edited. The number is not reused.' ] },
       { h: ['OT schedule', 'शल्यक्रिया तालिका'], f: 'ot', steps: [
         'You can plan your cases and fill the checklist exactly as the nurses do (see Nursing).' ] },
+      { h: ['USG, Echo and other reports', 'USG, इको र अन्य रिपोर्ट'], f: 'imaging', steps: [
+        'Dashboard → USG & Echo reports (the tab is called “Reports (USG, Echo…)” once the Director has added other kinds, such as X-ray or ECG).',
+        '“New report” lists only the kinds you write: USG — USG / Echo staff and radiology doctors; Echo — cardiology and medicine doctors; other kinds as the Director sets them. Ask the Director (People & access) if a kind you need is missing.',
+        'Find the patient in the register (or type a walk-in), choose the format → Start the report. Fill the fields, Save draft, then Finalise. A final report can only be changed with “Amend” and a reason (printed on the report). A draft you no longer need: “Delete draft”.',
+        'Every doctor and nurse can open and print final reports; drafts are seen only by the people who write that kind. If your access was changed, you can still finish or delete your own drafts.' ] },
       { h: ['Leave', 'बिदा'], f: 'leave', steps: [
         'Dashboard → Staff & HR → Leave → ask. If you have OPD days in the leave, the system warns; tell the desk — the schedule is not changed by itself.' ] },
+    ] },
+    { id: 'radiology', t: ['USG / Echo / scan staff', 'USG / इको / स्क्यान कर्मचारी'], open: 'Dashboard → USG & Echo reports', sections: [
+      { h: ['USG, Echo and other reports', 'USG, इको र अन्य रिपोर्ट'], f: 'imaging', steps: [
+        'Dashboard → USG & Echo reports (the tab is called “Reports (USG, Echo…)” once the Director has added other kinds, such as X-ray or ECG).',
+        '“New report” lists only the kinds you write: USG — USG / Echo staff and radiology doctors; Echo — cardiology and medicine doctors; other kinds as the Director sets them. Ask the Director (People & access) if a kind you need is missing.',
+        'Find the patient in the register (or type a walk-in), choose the format → Start the report. Fill the fields, Save draft, then Finalise. A final report can only be changed with “Amend” and a reason (printed on the report). A draft you no longer need: “Delete draft”.',
+        'Every doctor and nurse can open and print final reports; drafts are seen only by the people who write that kind. If your access was changed, you can still finish or delete your own drafts.' ] },
+      { h: ['Formulas and copied formats', 'सूत्र र प्रतिलिपि ढाँचा'], f: 'reportFormats', steps: [
+        'Some fields of the Director’s own formats work themselves out (a formula, e.g. FEV1/FVC): they are grey and fill in as you type.',
+        'The echo format and its copies work out FS, E/A and E/e′. The impression is never written for you.' ] },
     ] },
     { id: 'lab', t: ['Laboratory staff', 'ल्याब कर्मचारी'], open: 'Lab portal: nikoaspatal.com.np/lab.html', sections: [
       { h: ['Orders and samples', 'अर्डर र नमुना'], f: 'lab', steps: [
@@ -110,6 +125,16 @@ window.NikoHelpData = {
         'Press “Copy sign-in details” and give the address, email and password to the person privately. The account is active at once: they can sign in straight away (counter staff at /counter.html, lab staff at /lab.html, others on the website).',
         'At the first sign-in they must choose their own password before anything else; until then the list shows “must choose own password”.',
         'Forgotten password: open the person in the list → “Set new password”. They are signed out everywhere and choose their own again at the next sign-in. Your own password is changed in Settings. Both actions are in the Activity log (never the password).' ] },
+      { h: ['Who writes which report', 'कसले कुन रिपोर्ट लेख्ने'], f: 'imaging', steps: [
+        'Each kind of report has default writers: USG — USG / Echo staff and doctors of Radiology; Echo — doctors of Cardiology and Internal Medicine. Change the defaults in Report formats → Edit the kind (staff types and departments).',
+        'For one person: People & access → open the person → “Reports this person may write”: untick “Use the defaults” and tick the kinds (none ticked = cannot write any). Tick “Use the defaults” again to go back. Each change is in the Activity log.',
+        'The Create staff account form has the same boxes. You (Director / owner) can always write every kind.',
+        'Every doctor and nurse can still read and print final reports; only writers of a kind see its drafts.' ] },
+      { h: ['Report formats', 'रिपोर्ट ढाँचा'], f: 'reportFormats', steps: [
+        'Dashboard → Report formats. Add a kind of report (X-ray, ECG, CT, Endoscopy …): the quick-start buttons make the kind and one simple format with neutral starting text. Set its name, short code, PDF heading and who writes it by default.',
+        'Formats: “New format”, or “Copy to customise” a built-in one (the echo copy still works out FS, E/A, E/e′). Add measurement fields (unit, reference, optional formula), choice fields, sections with starting text, impression and advice. “Preview PDF” shows a sample report without saving anything.',
+        'Hide a built-in format you do not use; switch off or remove your own (removed formats are kept for the reports written on them). Editing or removing a format never changes a report already written.',
+        'A kind with reports can be switched off but not removed. Switching off the feature “Report formats” hides this section and your own kinds and formats; reports already written stay readable.' ] },
       { h: ['Switch services on and off', 'सेवा खोल्ने / बन्द गर्ने'], f: 'features', steps: [
         'Dashboard → Features on / off: each service can be switched off. Its screens close and the server refuses it; saved data stays and comes back when switched on.' ] },
       { h: ['Waiting-hall TV', 'प्रतीक्षा कक्षको टिभी'], f: 'queue', steps: [
