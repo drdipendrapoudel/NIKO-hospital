@@ -5,7 +5,9 @@
    lab bills with the same read-only calls MediMaster's own pages make, and sends the finished reports to NIKO as
    MediMaster gave them. NIKO reads them on the server, so changes are made on the NIKO site, not on this computer.
    It never saves, edits or deletes anything in MediMaster: it only makes GET calls to MediMaster's /api/ paths. */
-const MM = 'https://app.medimastererp.com';
+// MediMaster moved to medimastererp.com in Dec 2026; a signed-in tab on either address is used
+const MM = 'https://medimastererp.com';
+const MM_URLS = [MM + '/*', 'https://app.medimastererp.com/*'];
 const VERSION = chrome.runtime.getManifest().version;
 const ST = { 1: 'pending', 2: 'completed', 3: 'cancelled', 4: 'dispatched' };
 const SAFE_PATH = /^\/api\/[A-Za-z0-9_]+\/[A-Za-z0-9_]+$/;
@@ -30,7 +32,8 @@ const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String
 // read runs inside a MediMaster tab (any page of it), as MediMaster's own pages do. If none is open, a small pinned
 // tab is opened in the background and kept for later runs.
 async function mmTab() {
-  const tabs = await chrome.tabs.query({ url: MM + '/*' });
+  const tabs = await chrome.tabs.query({ url: MM_URLS });
+  tabs.sort((x, y) => Number(!String(x.url).startsWith(MM)) - Number(!String(y.url).startsWith(MM))); // the new address first
   const t = tabs.find((x) => x.status === 'complete' && !x.discarded) || tabs[0];
   if (t) { if (t.discarded) await chrome.tabs.reload(t.id); return t.id; }
   const n = await chrome.tabs.create({ url: MM + '/hospital/investigation', active: false, pinned: true });

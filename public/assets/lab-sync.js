@@ -1,10 +1,10 @@
 /* NIKO Hospital — the receiving end of the MediMaster copy (lab-sync.html).
    MediMaster's tab opens this page and sends reports with postMessage; this page saves them with the signed-in lab
-   admin's own session (POST /api/l/mm/import). Only messages from https://app.medimastererp.com are accepted, and only
+   admin's own session (POST /api/l/mm/import). Only messages from MediMaster (medimastererp.com or app.medimastererp.com) are accepted, and only
    while the person here is signed in as lab admin, Director or owner. No sync key is needed this way. */
 (function () {
   'use strict';
-  var MM = 'https://app.medimastererp.com';
+  var MMS = ['https://medimastererp.com', 'https://app.medimastererp.com'];
   var st = document.getElementById('st'), log = document.getElementById('log');
   var ok = false, total = 0, got = 0;
   function show(html) { st.innerHTML = html; }
@@ -14,10 +14,10 @@
     if (!x.r.ok || !x.j.canAdmin) return show('<div class="alert err">Only the lab admin, the Director or the owner can copy reports.</div>');
     ok = true; total = x.j.total;
     show('<p><b>Ready.</b> NIKO has ' + total + ' old reports. Waiting for MediMaster…</p>');
-    if (window.opener) { try { window.opener.postMessage({ mmBridgeReady: true }, MM); } catch (e) { /* the opener may be another site */ } }
+    if (window.opener) { MMS.forEach(function (o) { try { window.opener.postMessage({ mmBridgeReady: true }, o); } catch (e) { /* the opener may be another site */ } }); }
   }).catch(function () { show('<div class="alert err">No connection.</div>'); });
   window.addEventListener('message', function (e) {
-    if (e.origin !== MM || !e.data || !e.data.mm) return;
+    if (MMS.indexOf(e.origin) < 0 || !e.data || !e.data.mm) return;
     var d = e.data, reply = function (out) { e.source.postMessage({ mmReply: d.id, out: out }, e.origin); };
     if (!ok) return reply({ error: 'Not signed in as lab admin on the NIKO tab' });
     if (d.mm === 'hello') return reply({ ok: true, total: total });
