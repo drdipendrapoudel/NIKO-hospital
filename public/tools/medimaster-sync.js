@@ -26,8 +26,8 @@
   function s(v) { return v == null ? '' : String(v).trim(); }
   function approvers(d) {
     var a = d.ReportApproverDetails; if (typeof a === 'string') { try { a = JSON.parse(a); } catch (e) { a = []; } }
-    return (Array.isArray(a) ? a : []).filter(function (x) { return x && (x.IsSign || x.Sign || x.IsPrint || x.Print || x.IsSign === undefined); }).map(function (x) {
-      return { name: s(x.FullName || x.Full_Name || x.Name || x.UserName || x.ApproverName), designation: s(x.Designation || x.DesignationName), reg: s(x.RegNo || x.NhpcNo || x.RegistrationNo || x.Nhpc), role: s(x.Role || x.RoleName || x.ActionType) };
+    return (Array.isArray(a) ? a : []).filter(function (x) { return x && (x.IncludeInReport || x.IncludeSign); }).map(function (x) {
+      return { name: s(x.Full_Name || x.FullName || x.Name), designation: s(x.Degination || x.Designation), reg: s(x.RegNo), role: s(x.ActionType) };
     });
   }
   function shape(row, d) {
