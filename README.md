@@ -172,6 +172,35 @@ Rules: our prices win — MediMaster's rate is only shown (and kept in `t.mm.rat
 - **Rules:** saving goes through the normal result entry and verification (`L.enterResult`, `L.verifyOrder` in `lib/lis-results.js`, `POST /api/l/quick/:id/save` with `{ items: { itemId: { values, narrative } }, verify }`), so the checks, the critical-value note, the audit log and the history are the same. A test with every number / choice box filled is saved as complete, otherwise as partial. **Typing results here marks the sample collected and received** (written in the order history); the order page still asks for the sample first. Approved tests are not changed here (use Amend on the order page).
 - **Self-verification:** the owner allows one person to enter and approve a report, so *Allow the same person to complete and verify* (`allowSelfVerify`) is now on by default, and was switched on once for existing data (`selfVerifyDefaultApplied`). The lab admin can switch it off in Masters → Settings, and it then stays off.
 
+## 1f-3. Lab printing and report extras (Dec 2026, phases 2 and 4 of the lab upgrade plan)
+
+Five switches in **Features on / off** (group Lab portal). Server: `lib/lis-pad.js` (routes), `lib/pdfmerge.js` (joins PDFs, no extra packages), report drawing in `lib/lis-report.js`. Screens: `public/assets/lab8.js`.
+
+### Print designs and pad printing (`labPad`)
+- **Lab portal → Print designs** (lab admin): "With letterhead" (the usual PDF) and "Without letterhead (pre-printed pad)", plus your own designs. A pad design keeps blank space at the top, bottom, left and right (mm) and can change the font size. The report is moved into that box and shrunk evenly only if the box is narrower than usual.
+- **Print calibration page**: millimetre rulers along the top and left edges, the printable box with its offsets, and a 100 mm check line. Print it at 100 % on a pad sheet, read off where the pad's header and footer are, adjust, and print it again.
+- Every print button (order page, Quick Report, print list, combined report, old MediMaster reports) has a **Print design** choice. Each computer remembers its last choice (browser storage). Otherwise the lab default applies. Links sent to patients always use the letterhead.
+- Margin limits are the same everywhere: top and bottom up to 100 mm, left and right up to 50 mm (`MARGIN_MAX` in `lib/lis-pad.js`, also used by Lab settings).
+- Routes: `GET/POST /api/l/pad/designs`, `GET /api/l/pad/calibration.pdf`, `GET /api/l/pad/preview.pdf`. Report PDF routes accept `?design=<id>`. Store: `lisDesigns.json`.
+
+### Report row controls (`labRowCtl`)
+- On the order page and in Quick Report, untick **On report** to leave a row off the printed report. Per test, you can also tick **New page** (the test starts on a new page) or **No comments on report** (its note, result notes and culture comment are not printed).
+- Saved on the order item as `hide`, `pageBreak` and `noInterp` through `POST /api/l/orders/:id/items/:itemId/rowctl` (technician or verifier; only a verifier can change an approved test). The change is recorded in the order history and the audit log. With the switch off, every row prints again.
+
+### Combined report (`labCombined`)
+- On the order page, **Combined report…** lists the patient's orders that have approved tests. Tick two or more to get one report: one patient header with every approved test, grouped by department (with the date when the orders were on different days).
+- Routes: `GET /api/l/combined/:orderId` and `GET /api/l/combined.pdf?ids=a,b&design=`. Downloads are logged on each order.
+
+### PDF as the report (`labPdfReport`)
+- Under a test on the order page, **Upload a PDF as the report** takes an outside lab's report or a scan (PDF, up to 10 MB). The file must start with `%PDF`, must open, and must not be password-protected. Choose **After our report page** or **Alone (no page of ours)**.
+- The upload counts as the result, so the test is complete and ready to approve. Once approved, the PDF goes out with the report on every copy: print, link, patient account and combined report. Taking it off, or replacing it, keeps the old file in the test's files.
+- Files are kept private like the other lab uploads (`lis-*.pdf` in the private uploads folder). Routes: `POST/DELETE/GET /api/l/orders/:id/items/:itemId/report-pdf`.
+
+### Finding templates (`labFindings`)
+- **Lab portal → Finding templates** (lab admin): for each test, save named texts with an optional short code. Each one goes into the test's note, a narrative field (gross, microscopy, impression) or a text result.
+- On the order page and in Quick Report, **Insert a template…** puts the text in. You can also type `.code` and press Tab in any box of that test (for example `.nad`).
+- Stored in masters (`M.findings`). Routes: `GET /api/l/findings`, `POST /api/l/findings`, `DELETE /api/l/findings/:id`.
+
 ## 1g. Phase 7 (Dec 2026) — switches, doctor share, staff & HR, app, queue, OT, certificates, passkeys, manual
 
 | Feature | Where it is |

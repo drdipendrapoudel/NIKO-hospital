@@ -83,3 +83,34 @@ table.rg.qr tr.qr-test .qr-tname{font-weight:800}
 .qr-rev{font-size:.68rem;padding:1px 6px;white-space:nowrap}
 .qr-help{margin:8px 0 0}
 @media(max-width:600px){table.rg.qr td:nth-child(4),table.rg.qr th:nth-child(4){display:none}}
+/* lab8.js: print designs, row controls, templates, PDF as the report, combined report */
+.pd-pick{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pd-pick select{width:auto;min-height:34px;max-width:260px}
+.pd-list{display:grid;gap:6px}
+.pd-item{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:#fff}
+.pd-item.sel{border-color:var(--p);box-shadow:0 0 0 2px #dbe7f7}
+.pd-name{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:none;border:0;padding:4px;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.pd-def{white-space:nowrap}
+.pd-kind{border:0;padding:0;margin:0}
+.pd-diagram{display:flex;justify-content:center;background:#f4f6fa;border-radius:10px;padding:10px}
+.pd-frame{width:100%;height:640px;border:1px solid #dbe3ee;border-radius:8px;background:#fff}
+th.rc-col,td.rc-col{width:1%;text-align:center;white-space:nowrap}
+tr.rc-off td{color:#8a94a6;text-decoration:line-through;text-decoration-color:#b8c0cc}
+tr.rc-off td.rc-col,tr.rc-off input,tr.rc-off select,tr.rc-off textarea{text-decoration:none}
+.item-tools{gap:12px;margin-top:6px;align-items:center}
+.rc-tools{display:inline-flex;gap:12px;align-items:center;flex-wrap:wrap}
+.rc-tools label{display:inline-flex;gap:4px;align-items:center;cursor:pointer}
+.rc-n{color:#8a5a00;font-weight:600}
+.qr-tools{display:inline-flex;gap:12px;align-items:center;flex-wrap:wrap;float:right;font-weight:400;font-size:.85rem}
+.rc-tools.on-dark .rc-n{color:#ffe7a3}
+.tpl-menu{width:auto;max-width:240px;min-height:32px;font-size:.85rem}
+.qr-tools .tpl-menu{color:#0e3a73}
+.pdfrep{margin-top:8px;padding:8px;border:1px dashed #b9c7da;border-radius:10px;background:#f7f9fc}
+.cmb-list{display:grid;gap:4px;margin:6px 0}
+.ft-text{white-space:pre-wrap;max-width:360px}
+td.rc-col input[type=checkbox],.rc-tools input[type=checkbox]{width:18px;height:18px;min-height:0;margin:0;flex:none}
+.rc-tools label{white-space:nowrap}
+.tpl-menu{min-width:180px}
+.qr-pdf{font-size:.8rem;background:#fff;color:#0e3a73;border-radius:6px;padding:1px 6px}
+table.rg td.rc-col input[type=checkbox],table.rg .rc-tools input[type=checkbox]{width:18px;height:18px;min-height:0;max-width:none;padding:0;border-radius:3px;margin:0}
+table.rg .tpl-menu{width:auto;max-width:240px;min-height:30px;font-size:.85rem;padding:2px 6px}
