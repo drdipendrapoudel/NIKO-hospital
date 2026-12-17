@@ -1,5 +1,6 @@
 /* USG and 2D Echo report templates, shared by the server (PDF) and the dashboard (editor).
- * Each template: id, kind ('usg' | 'echo'), title, measures (numeric / short fields with unit and adult reference),
+ * Each template: id, kind ('usg' | 'echo'; the Director can add more kinds and formats of this same shape),
+ * title, measures (numeric / short fields with unit and adult reference),
  * selects (fixed choices), sections (headed text with short default wording the reporting doctor edits), impression.
  * The default text is a starting point to edit, not a conclusion. calc() only fills derived numbers (FS, E/A, E/e′);
  * it never writes the impression.
@@ -146,14 +147,31 @@
     if (e !== null && ep) out.eePrime = r(e / ep, 1);
     return out;
   }
-  // Starting values for a new report from a template.
-  function blank(id) {
-    var t = BY[id]; if (!t) return null;
+  // Starting values for a new report from a template (a built-in one by id, or any template object of the same shape:
+  // the Director's own formats from the "Report formats" section use it too).
+  function blankOf(t) {
+    if (!t) return null;
     var f = {};
-    (t.sections || []).forEach(function (x) { f['s_' + x.k] = x.t; });
+    (t.sections || []).forEach(function (x) { f['s_' + x.k] = x.t || ''; });
     (t.selects || []).forEach(function (x) { f[x.k] = x.d || ''; });
     (t.valves || []).forEach(function (v) { f[v.k + '_morph'] = 'Normal'; f[v.k + '_sten'] = 'None'; f[v.k + '_regur'] = 'None'; });
-    return { fields: f, impression: t.impression || '' };
+    return { fields: f, impression: t.impression || '', advice: t.advice || '' };
   }
-  return { templates: T, byId: function (id) { return BY[id] || null; }, calc: calc, blank: blank, GRADES: GRADES };
+  function blank(id) { var b = blankOf(BY[id]); if (b) delete b.advice; return b; }
+  // The derived numbers a template fills by itself: the echo ones (built-in echo and its copies, calc 'echo'), and a
+  // numeric field with a formula (fx) over other numeric fields of the same format, worked out by the lab's safe
+  // formula evaluator (lis-core.js; no eval). Only keys the template has are returned; a formula with an input
+  // missing gives ''.
+  function derived(t, f, LIS) {
+    var out = {}, list = (t.measures || []).concat(t.doppler || []), has = {};
+    list.forEach(function (m) { has[m.k] = 1; });
+    if (t.calc === 'echo' || (t.calc === undefined && t.kind === 'echo')) { var c = calc(f); Object.keys(c).forEach(function (k) { if (has[k]) out[k] = c[k]; }); }
+    if (LIS && LIS.evalFormula) {
+      var vars = {};
+      list.forEach(function (m) { if (!m.fx) { var v = n(f[m.k]); if (v !== null) vars[String(m.k).toUpperCase()] = v; } });
+      list.forEach(function (m) { if (m.fx) { var x = LIS.evalFormula(m.fx, vars); out[m.k] = x && x.value !== undefined ? r(x.value, 2) : ''; } });
+    }
+    return out;
+  }
+  return { templates: T, byId: function (id) { return BY[id] || null; }, calc: calc, blank: blank, blankOf: blankOf, derived: derived, GRADES: GRADES };
 }));
