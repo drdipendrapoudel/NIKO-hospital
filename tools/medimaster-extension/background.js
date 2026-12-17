@@ -1,5 +1,6 @@
 /* NIKO Lab — MediMaster live sync (Chrome extension, background).
-   Runs in Chrome's background whatever page is open: it only needs MediMaster signed in on this Chrome.
+   Runs in Chrome's background whatever page is open: it only needs MediMaster signed in on this Chrome (it reads
+   through a MediMaster tab, opening a small pinned one if none is open).
    Each run it asks the NIKO site for its settings (Lab portal → Old reports → Lab PC sync), reads MediMaster's newest
    lab bills with the same read-only calls MediMaster's own pages make, and sends the finished reports to NIKO as
    MediMaster gave them. NIKO reads them on the server, so changes are made on the NIKO site, not on this computer.
@@ -25,14 +26,28 @@ async function setStatus(st, site, key) {
 }
 const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 
+// MediMaster only answers with its sign-in cookie, which Chrome does not send from an extension's background. So each
+// read runs inside a MediMaster tab (any page of it), as MediMaster's own pages do. If none is open, a small pinned
+// tab is opened in the background and kept for later runs.
+async function mmTab() {
+  const tabs = await chrome.tabs.query({ url: MM + '/*' });
+  const t = tabs.find((x) => x.status === 'complete' && !x.discarded) || tabs[0];
+  if (t) { if (t.discarded) await chrome.tabs.reload(t.id); return t.id; }
+  const n = await chrome.tabs.create({ url: MM + '/hospital/investigation', active: false, pinned: true });
+  for (let i = 0; i < 60; i++) { const x = await chrome.tabs.get(n.id); if (x.status === 'complete') break; await new Promise((r) => setTimeout(r, 500)); }
+  return n.id;
+}
 async function mm(path, params) {
   if (!SAFE_PATH.test(path)) throw new Error('Refused a MediMaster path that is not a read call: ' + path);
-  const r = await fetch(`${MM}${path}?${new URLSearchParams(params)}`, { method: 'GET', credentials: 'include', redirect: 'manual' });
-  if (r.type === 'opaqueredirect' || r.status === 401 || r.status === 302) throw new Error('Sign in to MediMaster in this Chrome.');
-  if (!r.ok) throw new Error(`MediMaster ${r.status}`);
-  const t = await r.text();
-  if (/^\s*</.test(t)) throw new Error('Sign in to MediMaster in this Chrome.');
-  let j = JSON.parse(t); if (typeof j === 'string') j = JSON.parse(j);
+  const url = `${path}?${new URLSearchParams(params)}`;
+  const tabId = await mmTab();
+  const [res] = await chrome.scripting.executeScript({ target: { tabId }, func: (u) => fetch(u, { method: 'GET', credentials: 'same-origin', redirect: 'manual' }).then((r) => r.text().then((t) => ({ s: r.status, type: r.type, t, at: location.pathname }))).catch((e) => ({ s: 0, t: String(e) })), args: [url] });
+  const r = res && res.result;
+  if (!r) throw new Error('Could not read MediMaster in its tab. Reload the MediMaster tab.');
+  if (r.type === 'opaqueredirect' || r.s === 401 || r.s === 302 || /login/i.test(r.at || '')) throw new Error('Sign in to MediMaster in this Chrome.');
+  if (r.s !== 200) throw new Error(`MediMaster ${r.s}`);
+  if (/^\s*</.test(r.t)) throw new Error('Sign in to MediMaster in this Chrome.');
+  let j = JSON.parse(r.t); if (typeof j === 'string') j = JSON.parse(j);
   return j;
 }
 
@@ -54,7 +69,8 @@ async function run(forceFull) {
 
     const full = forceFull || Date.now() - c.lastFull > (A.fullEveryMin || 30) * 60e3;
     const lp = Object.assign({}, A.list.params, { [A.list.rowsParam || 'iDisplayLength']: String(full ? A.fullRows || 300 : A.recentRows || 100) });
-    const rows = (await mm(A.list.path, lp)).aaData || [];
+    const listed = await mm(A.list.path, lp), rows = listed.aaData || [];
+    if (!rows.length && !Number(listed.iTotalRecords)) throw new Error('MediMaster shows no bills. Is MediMaster signed in on this Chrome?');
     const since = Date.now() - (A.resendDays != null ? A.resendDays : 3) * 864e5, skip = A.skip || ['pending'];
     const todo = rows.filter((r) => {
       const st = ST[r.Status] || String(r.Status);
