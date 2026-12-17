@@ -81,7 +81,7 @@
       ['perms', 'Permissions', '', 'Who may do what'],
       ['mmsetup', 'Test setup from MediMaster', '', '']]],
     ['Quality & stock', [['qc', 'QC & logs', '', ''], ['stock', 'Reagents & equipment', '', '']]],
-    ['MediMaster', [['mm', 'Old reports', '', 'Reports carried over']]],
+    ['MediMaster', [['mm', 'Old reports', '', 'Reports carried over'], ['mmdata', 'MediMaster data', '', 'Patients, doctors, totals against its dashboard']]],
   ];
   function lbl(x) { return typeof x === 'function' ? x() : x; }
   H.menu = function (n, NAV) {

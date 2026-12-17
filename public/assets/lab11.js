@@ -34,7 +34,7 @@
     if (!N.p.sampleAt) N.p.sampleAt = nowLocal();
     draw(N.link ? '#qnq' : '#qn-name');
   };
-  function refOpts() { return (refs || []).map(function (r) { return '<option value="' + esc(r.name) + '">' + esc(r.kind === 'inhouse' ? 'Our doctor' : r.kind === 'outside' ? 'Outside doctor' : 'Typed before') + '</option>'; }).join(''); }
+  function refOpts() { return (refs || []).map(function (r) { return '<option value="' + esc(r.name) + '">' + esc(r.kind === 'inhouse' ? 'Our doctor' : r.kind === 'outside' ? 'Outside doctor' : r.kind === 'mm' ? 'MediMaster doctor' : 'Typed before') + '</option>'; }).join(''); }
   function field(k, label, attrs, req) {
     return '<label class="f"><span' + (req ? ' class="req"' : '') + '>' + label + '</span><input class="inp" id="qn-' + k + '" data-c="qnp" data-k="' + k + '" data-qn="f" value="' + esc(N.p[k]) + '" ' + (attrs || '') + '></label>';
   }
@@ -128,7 +128,18 @@
   A['qn-unlink'] = function () { N.link = null; draw('#qn-name'); };
   // type-ahead (typeahead.js): the patient name box suggests hospital patients; picking one uses them, as “Use” does
   if (window.NikoTypeahead) {
-    window.NikoTypeahead.auto('#qn-name', { source: window.NikoTypeahead.remote('patient'), fill: false, onPick: function (it) {
+    window.NikoTypeahead.auto('#qn-name', { source: window.NikoTypeahead.remote('patient,mmpatient'), fill: false, onPick: function (it) {
+      // a MediMaster patient (lis-mm-people.js) only fills the boxes: a walk-in as typed, unless a hospital patient matches
+      if (it.type === 'mmpatient') {
+        api('GET', '/api/l/mm/people/patients/' + encodeURIComponent(it.id)).then(function (p) {
+          if (N.link || S.view !== 'qnew') return;
+          N.p.name = p.name || ''; N.p.age = String(parseInt(p.age, 10) || ''); N.p.ageUnit = p.ageUnit || 'Y'; N.p.sex = p.sexName || '';
+          N.p.phone = p.mobile || p.phone || ''; N.p.address = p.address || '';
+          N.msg = { kind: 'ok', text: 'Filled from MediMaster patient ' + (p.code || '#' + p.id) + '. Check the details.' };
+          draw(N.p.sex ? '#qn-ref' : '#qn-sex'); match();
+        }).catch(function () {});
+        return;
+      }
       api('GET', '/api/l/patients/' + encodeURIComponent(it.id)).then(function (r) {
         var p = r.patient; if (!p || S.view !== 'qnew') return;
         link({ id: p.hpatientId, hn: p.hn, name: p.name, age: p.age, ageUnit: p.ageUnit || 'Y', sex: p.sex, phone: p.phone || '', address: p.address || '', provisional: false, why: 'name' });

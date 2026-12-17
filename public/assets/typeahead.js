@@ -15,7 +15,7 @@
 (function () {
   'use strict';
   var LIST_ID = 'nikoTa', list = null, live = null, cur = null, uid = 0, regs = [];
-  var TAGS = { patient: 'Patient', order: 'Lab order', mm: 'Old report', bill: 'Bill' };
+  var TAGS = { patient: 'Patient', mmpatient: 'MediMaster', order: 'Lab order', mm: 'Old report', bill: 'Bill' };
 
   function featureOn() { var F = window.NikoFeatures; return !(F && typeof F.on === 'function' && !F.on('typeahead')); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

@@ -25,6 +25,7 @@ be done but something MediMaster has is missing (said in the row); **not planned
 | Investigation: agent / client, referred by | Investigation → Client / agent, Referred by | built now |
 | Investigation: today / all dates, search | Investigation → Today / Yesterday / Last 7 days / This month / All dates, From–To, search (searches every date) | built now |
 | Bills still made in MediMaster (during the changeover) | Investigation and Lab Dashboard list and count every bill copied by the lab PC sync, pending ones included, on its MediMaster date, with a "MediMaster" chip; View opens the copied report, Print uses the print design; "copied up to …" line | built now (read only; results, approval, sending and cancelling stay in MediMaster; Tests by group / department count our bills only) |
+| MediMaster's patients (Patient master) and doctors (Doctor list); its dashboard totals | MediMaster → **MediMaster data** (`#mmdata`, `lib/lis-mm-people.js`, `public/assets/lab12.js`): patients and doctors copied read only from the signed-in MediMaster tab (`POST /api/l/mm/people`); Totals tab compares NIKO's copied patients / doctors / bills in all / this BS month / today / pending with the figures the lab admin types from MediMaster's dashboard (match, or differs by ±N); Doctors list; Patients search with each patient's copied bills. MediMaster doctors are offered as Referred-by names (New order, New report) and its patients in the patient boxes (type-ahead kind `mmpatient`); picking fills the form, no NH- record or account is made by the copy | built now (copy data only; the lab admin types MediMaster's dashboard figures) |
 | Investigation columns (Sn, bill / lab no., patient id, date, patient, age / sex, referred by, tests, status) | Investigation table (BS date with AD below; tests coloured by state) | built now |
 | Row: view tests, test list, info | Investigation → View (order page `#ord/…`) | have (new list, old page) |
 | Row: edit / perform report (pen) | Investigation → ✎ Results opens Quick Report for that bill (`#quick/<id>`; order page if Quick Report is off) | built now |
@@ -95,10 +96,10 @@ be done but something MediMaster has is missing (said in the row); **not planned
 
 ## Summary
 
-75 rows checked.
+76 rows checked.
 
 - **have**: 33
-- **built now**: 34 (Lab Dashboard, Investigation list with tabs / filters / row actions / bulk print and send,
+- **built now**: 35 (MediMaster data: patients, doctors and the dashboard check; Lab Dashboard, Investigation list with tabs / filters / row actions / bulk print and send,
   Special Report list, MediMaster-style Quick Report grid with S / Print, Expand columns, Print worklist, Test Group
   list and group per test, and the MediMaster-style left menu that ties them together; and, finishing the 13 rows that
   were partial: Collect Sample qty / labels / remarks, automatic WhatsApp on approval (once the keys are set), Quick
