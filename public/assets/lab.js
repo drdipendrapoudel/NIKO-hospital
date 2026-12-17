@@ -169,12 +169,13 @@
   function drawNew() {
     var n = S.no, m = S.meta;
     var pBlock = n.patient ? '<div class="res pick"><div><b>' + esc(n.patient.name) + '</b> <span class="hn">' + esc(n.patient.hn) + '</span><br><span class="small muted">' + esc(age(n.patient)) + ' / ' + esc(n.patient.sex || '') + (n.patient.phone ? ' · ' + esc(n.patient.phone) : '') + (n.patient.admission ? ' · admitted ' + esc(n.patient.admission.ipNo) + ' bed ' + esc(n.patient.admission.bedName) : '') + '</span></div><button class="btn sm ghost" type="button" data-a="no-unpick">Change</button></div>'
-      : '<label class="f">Find the patient (name, phone, NH-number)<input class="inp search" data-c="pq" id="pq" autocomplete="off" placeholder="Type 2+ letters…"></label><div class="results" id="pres"></div>' +
+      : (n.prefill && n.prefill.mm ? '<div class="alert">Filled from MediMaster patient <b>' + esc(n.prefill.mm) + '</b>. Check the details and press <b>Register</b> to make the hospital record.</div>' : '') + '<label class="f">Find the patient (name, phone, NH-number)<input class="inp search" data-c="pq" id="pq" autocomplete="off" placeholder="Type 2+ letters…"></label><div class="results" id="pres"></div>' +
         '<details id="regBox"><summary>Register a new patient</summary><form data-form="preg" class="grid g3" style="margin-top:8px"><label class="f req">Full name<input name="name" required maxlength="80" value="' + esc(n.prefill && n.prefill.name || '') + '"></label><label class="f req">Age<input name="age" required inputmode="numeric" maxlength="3" value="' + esc(n.prefill && n.prefill.age || '') + '"></label>' +
-        '<label class="f">Age in<select name="ageUnit">' + opt('Y', 'Years') + opt('M', 'Months') + opt('D', 'Days') + '</select></label><label class="f req">Sex<select name="sex" required>' + opt('', '—') + opt('Male', 'Male', n.prefill && /^m/i.test(n.prefill.sex || '') ? 'Male' : '') + opt('Female', 'Female', n.prefill && /^f/i.test(n.prefill.sex || '') ? 'Female' : '') + opt('Other', 'Other') + '</select></label>' +
+        '<label class="f">Age in<select name="ageUnit">' + opt('Y', 'Years', n.prefill && n.prefill.ageUnit) + opt('M', 'Months', n.prefill && n.prefill.ageUnit) + opt('D', 'Days', n.prefill && n.prefill.ageUnit) + '</select></label><label class="f req">Sex<select name="sex" required>' + opt('', '—') + opt('Male', 'Male', n.prefill && /^m/i.test(n.prefill.sex || '') ? 'Male' : '') + opt('Female', 'Female', n.prefill && /^f/i.test(n.prefill.sex || '') ? 'Female' : '') + opt('Other', 'Other') + '</select></label>' +
         '<label class="f">Mobile<input name="phone" inputmode="tel" maxlength="15" value="' + esc(n.prefill && n.prefill.phone || '') + '"></label><label class="f">Address<input name="address" maxlength="120" value="' + esc(n.prefill && n.prefill.address || '') + '"></label><div><button class="btn blue" type="submit">Register</button></div><div class="msg"></div></form></details>';
     var chips = n.items.map(function (x, i) { return '<span class="chip">' + esc(x.code) + ' · ' + esc(x.name) + (x.price != null ? ' · ' + money(x.price) : ' · no price') + ' <button type="button" data-a="no-del" data-i="' + i + '" aria-label="Remove">×</button></span>'; }).join('');
-    var docs = '<select class="inp" data-c="ref">' + opt('', 'Self / none') + '<optgroup label="Our doctors">' + m.doctors.map(function (d) { return opt('inhouse:' + d.id, d.name, n.refKind + ':' + n.refId); }).join('') + '</optgroup><optgroup label="Outside doctors">' + m.outsideDoctors.map(function (d) { return opt('outside:' + d.id, d.name, n.refKind + ':' + n.refId); }).join('') + '</optgroup>' + opt('other:', 'Other (type the name)…', n.refKind === 'other' ? 'other:' : '') + '</select>';
+    var docs = '<select class="inp" data-c="ref">' + opt('', 'Self / none') + '<optgroup label="Our doctors">' + m.doctors.map(function (d) { return opt('inhouse:' + d.id, d.name, n.refKind + ':' + n.refId); }).join('') + '</optgroup><optgroup label="Outside doctors">' + m.outsideDoctors.map(function (d) { return opt('outside:' + d.id, d.name, n.refKind + ':' + n.refId); }).join('') + '</optgroup>' +
+      ((m.mmDoctors || []).length ? '<optgroup label="From MediMaster (typed name)">' + m.mmDoctors.map(function (d, i) { return opt('mm:' + i, d, ''); }).join('') + '</optgroup>' : '') + opt('other:', 'Other (type the name)…', n.refKind === 'other' ? 'other:' : '') + '</select>';
     var clients = m.clients.filter(function (c) { return c.type !== 'outsource'; });
     var est = n.est;
     app('<h1>New lab order</h1>' + (n.source ? '<div class="alert">Accepting: <b>' + esc(n.sourceText) + '</b>. Results go back to it after verification. <button class="btn sm ghost" type="button" data-a="no-reset">Start over</button></div>' : '') +
@@ -691,7 +692,7 @@
   document.addEventListener('change', function (e) {
     var t = e.target, c = t.getAttribute && t.getAttribute('data-c'); if (!c) return;
     var n = S.no;
-    if (n && c === 'ref') { var v = t.value.split(':'); n.refKind = v[0]; n.refId = v[1] || ''; drawNew(); }
+    if (n && c === 'ref') { var v = t.value.split(':'); if (v[0] === 'mm') { n.refKind = 'other'; n.refId = ''; n.refName = (S.meta.mmDoctors || [])[+v[1]] || ''; } else { n.refKind = v[0]; n.refId = v[1] || ''; } drawNew(); }
     else if (n && c === 'client') { n.clientId = t.value; if (t.value && n.mode === 'cash') n.mode = 'credit'; drawNew(); refreshEst(); }
     else if (n && c === 'prio') n.priority = t.value;
     else if (n && c === 'coll') n.collection = t.value;
@@ -766,7 +767,16 @@
     TA.auto('[data-c=l9-aq]', { source: TA.remote('lab', ordersOnly) });
     TA.auto('[data-form=mm-find] [name=q]', { source: TA.remote('mm'), onPick: function (it, inp) { TA.submit(inp); } });
     // New order: picking a registered patient chooses them, as the Choose button does
-    TA.auto('#pq', { source: TA.remote('patient'), onPick: function (it) {
+    // a MediMaster patient (lis-mm-people.js) fills the Register form below; staff press Register to make the NH- record
+    TA.auto('#pq', { source: TA.remote('patient,mmpatient'), onPick: function (it) {
+      if (it.type === 'mmpatient') {
+        api('GET', '/api/l/mm/people/patients/' + encodeURIComponent(it.id)).then(function (p) {
+          if (!S.no || S.no.patient) return;
+          S.no.prefill = { name: p.name, age: parseInt(p.age, 10) || '', ageUnit: p.ageUnit, sex: p.sexName, phone: p.mobile || p.phone, address: p.address, mm: (p.code || '#' + p.id) + ' · ' + p.name };
+          drawNew(); var d = $('#regBox'); if (d) { d.open = true; var b = $('#regBox [type=submit]'); if (b) b.focus(); }
+        }).catch(fail());
+        return;
+      }
       api('GET', '/api/l/patients?q=' + encodeURIComponent(it.hn)).then(function (list) {
         var p = list.filter(function (x) { return x.id === it.id; })[0]; if (p && S.no) { S.no.results = list; noPatient(p); }
       }).catch(function () {});

@@ -313,3 +313,8 @@ a.l10-tile:hover,a.l10-tile:focus-visible{background:var(--tint)}
 .l12-over{color:#b42318;font-weight:600}
 .l12-unit{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
 .l12-unit .inp{flex:1 1 140px;max-width:220px}
+/* MediMaster data (lab12.js) and Old reports (lab5.js): label / value grid, right-aligned numbers */
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 16px}
+table.t th.num,table.t td.num{text-align:right;font-variant-numeric:tabular-nums}
+table.mmd-cmp td{vertical-align:top}
+@media (max-width:480px){table.mmd-cmp td .small.muted{display:none}table.mmd-cmp .chip{white-space:normal}table.mmd-cmp th,table.mmd-cmp td{padding-left:4px;padding-right:4px}}
