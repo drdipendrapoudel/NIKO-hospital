@@ -2,7 +2,8 @@
    Analysis (test-wise, abnormal report, keyword search) and the paper log book, each behind its own feature switch:
      labApproval  "Approvals" screen (waiting, on hold, sent back, approved; filters by department, test group and
                   dates), and on the order page per test: Hold… / Send back… / Release, the reason shown to the
-                  technician, and "Signatures on the report" (sign / print ticks per signatory).
+                  technician, and "Signatures on this report" (on report / signature ticks per person,
+                  also in Quick Report through L.sigPicker).
      labPerms     "Permissions" screen for the lab admin: lab roles × actions, ticks that differ from the usual rule
                   are marked, back to the defaults in one press.
      labAnalysis  "Analysis": test-wise counts and value with bar charts (SVG) by day and by test, departments, test
@@ -34,8 +35,18 @@
   var AP = { view: 'waiting', dept: '', group: '', from: '', to: '', q: '', act: null, data: null };
   L.NAV.push({ k: 'approvals', label: 'Approvals', show: function () { return lab() && on('labApproval'); } });
   var KINDS = [['waiting', 'Waiting for approval'], ['held', 'On hold'], ['sentback', 'Sent back'], ['approved', 'Approved'], ['all', 'All']];
+  // MediMaster's To Do List options, remembered on this computer: bill-wise or test-wise, and which lists to show
+  var TODO = 'niko.lab.todo';
+  function todoCfg() {
+    var c = null; try { c = JSON.parse(localStorage.getItem(TODO) || 'null'); } catch (_) { c = null; }
+    c = c && typeof c === 'object' ? c : {};
+    var show = Array.isArray(c.show) ? c.show.filter(function (k) { return KINDS.some(function (x) { return x[0] === k; }); }) : [];
+    return { mode: c.mode === 'bill' ? 'bill' : 'test', show: show.length ? show : KINDS.map(function (k) { return k[0]; }) };
+  }
+  function saveCfg(c) { try { localStorage.setItem(TODO, JSON.stringify(c)); } catch (_) { /* private mode: not remembered */ } }
   V.approvals = function (parts) {
     if (parts && parts[0] && KINDS.some(function (k) { return k[0] === parts[0]; })) AP.view = parts[0];
+    var cf = todoCfg(); if (cf.show.indexOf(AP.view) < 0) AP.view = cf.show[0];
     AP.from = AP.from || ago(30); AP.to = AP.to || today();
     if (!AP.data) L.loading();
     loadApprovals();
@@ -77,15 +88,50 @@
         '<td><b>' + esc(r.patient) + '</b><div class="small muted">' + esc(r.ageSex) + ' · ' + esc(r.hn) + '</div></td><td>' + esc(r.name) + '<div class="small muted">' + esc(r.dept) + (r.group ? ' · ' + esc(r.group) : '') + '</div></td>' +
         '<td class="small">' + esc(r.summary) + (r.flag ? ' <span class="flag ' + (r.flag === 'C' ? 'HH' : 'H') + '">' + (r.flag === 'C' ? 'critical' : 'abnormal') + '</span>' : '') + '</td><td class="small">' + esc(r.completedBy || (r.sentBack ? r.sentBack.completedBy : '')) + '</td><td>' + stateOf(r) + '</td><td class="row l9-btns">' + rowBtns(r, d) + '</td></tr>' + askRow(r, head.length);
     });
-    L.app('<h1>Approvals <span class="small muted">tests waiting for approval, on hold and sent back</span></h1>' + filters +
-      tabs(KINDS.map(function (k) { return [k[0], k[1], cnt[k[0]]]; }), AP.view, 'data-l9-view') +
-      '<div id="l9amsg"></div><div class="card">' + table(head, rows, 'l9-ap') + (d.more ? '<p class="small muted">The first 1000 are shown. Narrow the dates or filters.</p>' : '') +
+    var cf = todoCfg(), bill = cf.mode === 'bill';
+    var bar = '<div class="row" style="justify-content:space-between;margin:6px 0"><span class="l12-seg" role="group" aria-label="View">' + [['test', 'Test-wise'], ['bill', 'Bill-wise']].map(function (x) { return '<button type="button" data-a="l12-mode" data-m="' + x[0] + '" aria-pressed="' + (cf.mode === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</span>' +
+      '<details class="small"><summary>Config</summary><div class="card" style="margin-top:4px"><b>Lists to show</b> <span class="muted">(this computer)</span><div class="l12-cfg">' + KINDS.map(function (k) { return '<label class="row"><input type="checkbox" data-c="l12-show" value="' + k[0] + '"' + (cf.show.indexOf(k[0]) >= 0 ? ' checked' : '') + '> ' + esc(k[1]) + '</label>'; }).join('') + '</div></div></details></div>';
+    L.app('<h1>To Do List <span class="small muted">tests waiting for approval, on hold and sent back</span></h1>' + filters +
+      tabs(KINDS.filter(function (k) { return cf.show.indexOf(k[0]) >= 0; }).map(function (k) { return [k[0], k[1], cnt[k[0]]]; }), AP.view, 'data-l9-view') + bar +
+      '<div id="l9amsg"></div><div class="card">' + (bill ? billTable(d) : table(head, rows, 'l9-ap')) + (d.more ? '<p class="small muted">The first 1000 are shown. Narrow the dates or filters.</p>' : '') +
       (d.can.approve ? '<p class="small muted">Approve is the usual verification (the same checks for critical values and QC). A held test cannot be approved or printed until it is released; a sent-back test goes back to result entry and the technician sees the reason.</p>' : '<p class="small muted">Only a verifier (pathologist) can approve, hold or send back. Tests sent back to you show the reason here and on the order page.</p>') + '</div>');
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-l9-view]'); if (!b) return;
     AP.view = b.getAttribute('data-l9-view'); AP.act = null; loadApprovals();
   });
+  // bill-wise: one row per bill with its tests and their states; "Approve" approves every waiting test of the bill
+  function billTable(d) {
+    var by = {}, order = [];
+    d.rows.forEach(function (r) { if (!by[r.orderId]) { by[r.orderId] = []; order.push(r.orderId); } by[r.orderId].push(r); });
+    var mark = { waiting: ['resulted', 'waiting'], held: ['urgent', 'on hold'], sentback: ['rejected', 'sent back'], approved: ['verified', 'approved'] };
+    return table(['Lab no.', 'Patient', 'Tests', 'Entered by', ''], order.map(function (id) {
+      var rs = by[id], r = rs[0], wait = rs.filter(function (x) { return x.kind === 'waiting'; });
+      var who = rs.map(function (x) { return x.completedBy; }).filter(function (x, k, a) { return x && a.indexOf(x) === k; }).join(', ');
+      return '<tr><td class="mono"><b>' + esc(r.labNo) + '</b>' + (r.priority && r.priority !== 'routine' ? ' ' + chip(r.priority, r.priority.toUpperCase()) : '') + '<div class="small muted">' + esc(bsd(r.date)) + '</div></td>' +
+        '<td><b>' + esc(r.patient) + '</b><div class="small muted">' + esc(r.ageSex) + ' · ' + esc(r.hn) + '</div></td>' +
+        '<td><div class="l12-tests">' + rs.map(function (x) { var m = mark[x.kind] || ['', x.kind]; return '<span title="' + esc(x.name + ': ' + m[1] + (x.summary ? ' — ' + x.summary : '')) + '">' + chip(m[0], x.code || x.name) + '</span>'; }).join('') + '</div></td>' +
+        '<td class="small">' + esc(who) + '</td><td class="row l9-btns"><button class="btn sm ghost" type="button" data-go="ord/' + esc(id) + '">Open</button>' + (on('labQuick') ? '<button class="btn sm ghost" type="button" data-go="quick/' + esc(id) + '">✎ Results</button>' : '') +
+        (d.can.approve && wait.length ? '<button class="btn sm green" type="button" data-a="l12-approve-bill" data-id="' + esc(id) + '">Approve ' + wait.length + '</button>' : '') + '</td></tr>';
+    }), 'l9-ap');
+  }
+  A['l12-mode'] = function (el) { var c = todoCfg(); c.mode = el.getAttribute('data-m') === 'bill' ? 'bill' : 'test'; saveCfg(c); drawApprovals(); };
+  IN['ch:l12-show'] = function () {
+    var c = todoCfg(); c.show = $$('[data-c=l12-show]').filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
+    if (!c.show.length) c.show = ['waiting'];
+    saveCfg(c); c = todoCfg();
+    if (c.show.indexOf(AP.view) < 0) { AP.view = c.show[0]; loadApprovals(); } else drawApprovals();
+    var d = $('#app details'); if (d) d.open = true;
+  };
+  A['l12-approve-bill'] = function (el) {
+    var id = el.getAttribute('data-id'), ids = (AP.data.rows || []).filter(function (r) { return r.orderId === id && r.kind === 'waiting'; }).map(function (r) { return r.itemId; });
+    if (!ids.length) return;
+    el.disabled = true;
+    api('POST', '/api/l/orders/' + encodeURIComponent(id) + '/verify', { itemIds: ids }).then(function (j) {
+      loadApprovals();
+      setTimeout(function () { flash('#l9amsg', 'Approved: ' + j.verified.join(', ') + (j.errors && j.errors.length ? '. Not approved: ' + j.errors.join('; ') : '') + (j.warnings.length ? '. QC warning: ' + j.warnings.join('; ') : ''), j.warnings.length || (j.errors && j.errors.length) ? 'warn' : 'ok'); }, 300);
+    }).catch(function (e) { el.disabled = false; if (!e.login) flash('#l9amsg', e.message); });
+  };
   function rowOf(k) { return (AP.data.rows || []).filter(function (r) { return r.orderId + '|' + r.itemId === k; })[0]; }
   var aT = null;
   IN['l9-aq'] = function (el) { AP.q = el.value; clearTimeout(aT); aT = setTimeout(loadApprovals, 300); };
@@ -150,29 +196,33 @@
     var note = prompt('Release this test from hold. Note (optional):', ''); if (note === null) return;
     api('POST', '/api/l/orders/' + encodeURIComponent(S.order.id) + '/items/' + encodeURIComponent(el.getAttribute('data-id')) + '/release', { note: note }).then(function (r) { L.reloadOrder(r.order); }).catch(L.fail());
   };
-  // signatures on the report (sign / print ticks)
+  // signatures on this report (sign / print ticks per person) — on the order page and in Quick Report
   var orderBox0 = H.orderBox;
   H.orderBox = function (o) {
     var out = orderBox0 ? orderBox0(o) : '';
-    if (!on('labApproval') || !o.items.some(function (i) { return i.locked; })) return out;
-    setTimeout(function () { loadSigs(o.id); }, 0);
-    return out + '<div id="l9sig" data-feature="labApproval"></div>';
+    return out + L.sigPicker(o);
   };
-  var SG = { open: false };
+  var SG = { open: false, order: null };
+  L.sigPicker = function (o) {
+    if (!on('labApproval') || !o || !o.items.some(function (i) { return ['verified', 'sent'].indexOf(i.status) >= 0; })) return '';
+    SG.order = o;
+    setTimeout(function () { loadSigs(o.id); }, 0);
+    return '<div id="l9sig" data-feature="labApproval"></div>';
+  };
   function loadSigs(oid) {
     var box = $('#l9sig'); if (!box) return;
     api('GET', '/api/l/orders/' + encodeURIComponent(oid) + '/approvers').then(function (d) {
-      box = $('#l9sig'); if (!box || !S.order || S.order.id !== oid) return;
-      var canA = S.order.can && S.order.can.verify, list = d.list.filter(function (x) { return x.applies; });
-      var off = list.filter(function (x) { return !x.print || !x.sign; }).length;
-      if (!list.length) { box.innerHTML = '<div class="card small muted">No signatory is set up for these departments (Masters → Signatories).</div>'; return; }
-      box.innerHTML = '<div class="card l9-sig"><details' + (SG.open ? ' open' : '') + ' data-l9-sigdet><summary><b>Signatures on the report</b> <span class="small muted">' + (off ? off + ' changed from the usual' : 'everyone signs and is printed') + (d.verifiedBy.length ? ' · approved by ' + esc(d.verifiedBy.join(', ')) : '') + '</span></summary>' +
-        '<p class="small muted">“Sign” prints the signature picture; “Print” puts the name on the PDF at all. Untick for someone who did not see this report.</p>' +
-        table(['Signatory', 'Sign', 'Print'], list.map(function (x) {
-          var dis = canA ? '' : ' disabled';
-          return '<tr><td><b>' + esc(x.name) + '</b><div class="small muted">' + esc([x.qualification, x.designation, x.regNo ? 'Reg. ' + x.regNo : ''].filter(Boolean).join(', ')) + (x.hasSignature ? '' : ' · no signature picture') + '</div></td>' +
-            '<td><input type="checkbox" data-l9sig="sign" value="' + esc(x.id) + '"' + (x.sign ? ' checked' : '') + dis + ' aria-label="Signature of ' + esc(x.name) + '"></td><td><input type="checkbox" data-l9sig="print" value="' + esc(x.id) + '"' + (x.print ? ' checked' : '') + dis + ' aria-label="Print ' + esc(x.name) + '"></td></tr>';
-        })) + (canA ? '<div class="row" style="margin-top:6px"><button class="btn sm" type="button" data-a="l9-sigsave">Save the ticks</button><span class="msg" id="l9sigmsg"></span></div>' : '') + '</details></div>';
+      box = $('#l9sig'); if (!box || !SG.order || SG.order.id !== oid) return;
+      var canA = SG.order.can && SG.order.can.verify, list = d.list;
+      var shown = list.filter(function (x) { return x.print; }), changed = list.filter(function (x) { return x.chosen; }).length;
+      if (!list.length) { box.innerHTML = '<div class="card small muted">No lab personnel in the signature list yet (Masters → Signatures).</div>'; return; }
+      var dis = canA ? '' : ' disabled';
+      box.innerHTML = '<div class="card l9-sig"><details' + (SG.open ? ' open' : '') + ' data-l9-sigdet><summary><b>Signatures on this report</b> <span class="small muted">' + shown.length + ' of ' + list.length + ' printed' + (shown.length ? ': ' + esc(shown.map(function (x) { return x.name; }).join(', ')) : '') + (changed ? ' · changed for this report' : ' · the defaults') + (d.verifiedBy.length ? ' · approved by ' + esc(d.verifiedBy.join(', ')) : '') + '</span></summary>' +
+        '<p class="small muted">“On report” puts the name block on the PDF; “Signature” prints the signature picture above it. Ticked at approval from each person’s defaults (Masters → Signatures). Untick someone who did not see this report, or tick someone to add them.</p>' +
+        table(['Person', 'On report', 'Signature'], list.map(function (x) {
+          return '<tr><td><b>' + esc(x.name) + '</b>' + (x.roleLabel ? ' <span class="small muted">' + esc(x.roleLabel) + '</span>' : '') + '<div class="small muted">' + esc([x.designation, x.regNo ? 'Reg. ' + x.regNo : ''].filter(Boolean).join(', ')) + (x.hasSignature ? '' : ' · no signature picture') + (x.chosen ? ' · set for this report' : x.why ? ' · ' + esc(x.why) : '') + '</div></td>' +
+            '<td><input type="checkbox" data-l9sig="print" value="' + esc(x.id) + '"' + (x.print ? ' checked' : '') + dis + ' aria-label="Put ' + esc(x.name) + ' on this report"></td><td><input type="checkbox" data-l9sig="sign" value="' + esc(x.id) + '"' + (x.sign && x.hasSignature ? ' checked' : '') + (x.hasSignature ? dis : ' disabled') + ' aria-label="Signature picture of ' + esc(x.name) + '"></td></tr>';
+        })) + (canA ? '<div class="row" style="margin-top:6px"><button class="btn sm" type="button" data-a="l9-sigsave">Save for this report</button>' + (changed ? '<button class="btn sm ghost" type="button" data-a="l9-sigreset">Back to the defaults</button>' : '') + '<span class="msg" id="l9sigmsg"></span></div>' : '') + '</details></div>';
     }).catch(function () { var b2 = $('#l9sig'); if (b2) b2.innerHTML = ''; });
   }
   document.addEventListener('toggle', function (e) { if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-l9-sigdet')) SG.open = e.target.open; }, true);
@@ -184,9 +234,13 @@
   A['l9-sigsave'] = function () {
     var ticks = {};
     $$('[data-l9sig=print]').forEach(function (p) { var s = $('[data-l9sig=sign][value="' + p.value + '"]'); ticks[p.value] = { print: p.checked, sign: !!(s && s.checked) }; });
-    api('POST', '/api/l/orders/' + encodeURIComponent(S.order.id) + '/approvers', { ticks: ticks }).then(function (r) {
-      flash('#l9sigmsg', r.unchanged ? 'Nothing changed.' : 'Saved. The report PDF uses these ticks now.', 'ok');
+    api('POST', '/api/l/orders/' + encodeURIComponent(SG.order.id) + '/approvers', { ticks: ticks }).then(function (r) {
+      loadSigs(SG.order.id);
+      setTimeout(function () { flash('#l9sigmsg', r.unchanged ? 'Nothing changed.' : 'Saved. The report PDF uses these now.', 'ok'); }, 300);
     }).catch(L.fail($('#l9sigmsg')));
+  };
+  A['l9-sigreset'] = function () {
+    api('POST', '/api/l/orders/' + encodeURIComponent(SG.order.id) + '/approvers', { reset: true }).then(function () { loadSigs(SG.order.id); }).catch(L.fail($('#l9sigmsg')));
   };
 
   // ================================================================ permissions (labPerms)
@@ -306,12 +360,28 @@
     var sec = function (title, tbl, body) { return '<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">' + esc(title) + '</h2>' + csvBtn('summary', tbl) + '</div>' + body + '</div>'; };
     return '<div class="kpis">' + k(t.orders, 'orders') + k(t.tests, 'tests') + k(t.patients, 'patients') + k(money(t.value), 'value of the tests') + k(money(t.billed), 'billed (after discount)') + k(t.approved, 'approved') + k(t.abnormal, 'with an abnormal result') + '</div>' +
       '<div class="split"><div class="card"><h2>Tests by day</h2>' + vbars(byDay, 'Tests by day') + '<p class="small muted">Day of the BS month. Point at a bar for the numbers.</p></div><div class="card"><h2>Top tests</h2>' + (byTest.length ? hbars(byTest, 'Tests by count') : '<p class="muted">No tests.</p>') + '</div></div>' +
+      peakTat(d) +
       sec('Test-wise', 'tests', table(['Code', 'Test', 'Department', 'Test group', 'Tests', 'Approved', 'Abnormal', 'Share', 'Value', 'Average rate'], d.tests.map(function (x) { return '<tr><td class="mono">' + esc(x.code) + '</td><td>' + esc(x.name) + '</td><td class="small">' + esc(x.dept) + '</td><td class="small">' + esc(x.group || '—') + '</td><td><b>' + x.count + '</b></td><td>' + x.approved + '</td><td>' + x.abnormal + '</td><td>' + x.share + '%</td><td>' + money(x.value) + '</td><td>' + money(x.avg) + '</td></tr>'; }).concat(d.tests.length ? ['<tr class="l9-tot"><td></td><td><b>Total</b></td><td></td><td></td><td><b>' + t.tests + '</b></td><td>' + t.approved + '</td><td>' + t.abnormal + '</td><td>100%</td><td><b>' + money(t.value) + '</b></td><td></td></tr>'] : []))) +
       '<div class="split"><div>' + sec('Departments', 'depts', table(['Department', 'Tests', 'Share', 'Value'], d.depts.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td>' + x.count + '</td><td>' + x.share + '%</td><td>' + money(x.value) + '</td></tr>'; }))) +
       sec('Test groups', 'groups', table(['Test group', 'Tests', 'Share', 'Value'], d.groups.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td>' + x.count + '</td><td>' + x.share + '%</td><td>' + money(x.value) + '</td></tr>'; }))) + '</div><div>' +
       sec('Referred by', 'referrers', table(['Doctor', 'Orders', 'Tests', 'Value'], d.referrers.map(function (x) { return '<tr><td>' + esc(x.name) + (x.kind ? ' <span class="small muted">' + esc(x.kind === 'inhouse' ? 'in-house' : x.kind) + '</span>' : '') + '</td><td>' + x.orders + '</td><td>' + x.tests + '</td><td>' + money(x.value) + '</td></tr>'; }))) +
       sec('By day', 'days', table(['Date (BS)', 'Orders', 'Tests', 'Value'], d.days.filter(function (x) { return x.orders; }).map(function (x) { return '<tr><td>' + esc(bsd(x.date)) + '</td><td>' + x.orders + '</td><td>' + x.tests + '</td><td>' + money(x.value) + '</td></tr>'; }))) + '</div></div>' +
       '<p class="small muted">The value of a test is its share of the bill, as in Reports → Tests. “Billed” is what whole orders’ bills came to after discounts.</p>';
+  }
+  // peak hours (bills by hour of the day) and the TAT distribution (bill made → approved), as MediMaster's analysis
+  function hm(m) { if (m == null) return '—'; m = Math.round(m); return m < 60 ? m + ' min' : m < 1440 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : Math.floor(m / 1440) + ' d ' + Math.floor((m % 1440) / 60) + ' h'; }
+  function peakTat(d) {
+    if (!d.hours || !d.tat) return '';
+    var h = d.hours, busy = h.slice().sort(function (a, b) { return b.orders - a.orders; })[0], t = d.tat;
+    var lo = 24, hi = -1; h.forEach(function (x) { if (x.orders) { lo = Math.min(lo, x.hour); hi = Math.max(hi, x.hour); } });
+    if (hi < 0) { lo = 7; hi = 19; } lo = Math.max(0, Math.min(lo, 7)); hi = Math.min(23, Math.max(hi, 19));
+    var hrs = h.slice(lo, hi + 1).map(function (x) { return { label: (x.hour < 10 ? '0' : '') + x.hour, v: x.orders, title: (x.hour < 10 ? '0' : '') + x.hour + ':00–' + (x.hour < 10 ? '0' : '') + x.hour + ':59: ' + x.orders + ' bills, ' + x.tests + ' tests' }; });
+    var tb = t.buckets.map(function (x) { return { label: x.label, v: x.tests, title: x.label + ': ' + x.tests + ' tests (' + x.share + '%)' }; });
+    var head = function (title, tbl) { return '<div class="row" style="justify-content:space-between"><h2 style="margin:0">' + esc(title) + '</h2>' + csvBtn('summary', tbl) + '</div>'; };
+    return '<div class="split"><div class="card">' + head('Peak hours', 'hours') + vbars(hrs, 'Bills by hour of the day') +
+      '<p class="small muted">Bills by the hour they were made (Nepal time)' + (busy && busy.orders ? '. Busiest: <b>' + (busy.hour < 10 ? '0' : '') + busy.hour + ':00–' + (busy.hour < 10 ? '0' : '') + busy.hour + ':59</b> with ' + busy.orders + ' bills' : '') + '.</p></div>' +
+      '<div class="card">' + head('Turnaround time (TAT)', 'tat') + (t.approved ? hbars(tb, 'Tests by time from bill to approval') : '<p class="muted">No approved tests in these dates.</p>') +
+      '<p class="small muted">Bill made → test approved, ' + t.approved + ' approved tests. Median <b>' + esc(hm(t.median)) + '</b>, 9 in 10 within <b>' + esc(hm(t.p90)) + '</b>; <b>' + t.inTargetPct + '%</b> within the test’s own TAT (Test Setup).</p></div></div>';
   }
   function flagCell(f) { return '<span class="flag ' + esc(f) + '">' + esc(f) + '</span>'; }
   function drawAbnormal(d) {

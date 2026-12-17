@@ -26,8 +26,13 @@
     api('GET', '/api/l/clients').then(function (list) {
       S.clients = list; var c = list.filter(function (x) { return x.id === parts[0]; })[0];
       if (parts[0] === 'new' || c) return clientEdit(c || { name: '', type: 'centre', ratePct: 0, creditLimit: 0, creditDays: 30, rates: {}, partnerRates: {}, accounts: [], active: true, reportHeader: false });
-      L.app('<h1>Clients, centres and partner labs</h1><div class="card">' + (admin() ? '<button class="btn" type="button" data-go="clients/new">+ New client</button>' : '') +
-        table(['Code', 'Name', 'Type', 'Rate', 'Credit limit', 'Dues', 'Unbilled', 'Accounts'], list.map(function (x) { return '<tr data-go="clients/' + esc(x.id) + '" style="cursor:pointer" class="' + (x.active ? '' : 'dim') + '"><td class="mono">' + esc(x.code) + '</td><td><b>' + esc(x.name) + '</b><br><span class="small muted">' + esc(x.contact || '') + ' ' + esc(x.phone || '') + '</span></td><td>' + esc(x.type) + '</td><td>' + (x.ratePct ? x.ratePct + '% off' : '') + (Object.keys(x.rates).length ? ' · ' + Object.keys(x.rates).length + ' own rates' : '') + '</td><td>' + (x.creditLimit ? money(x.creditLimit) : '—') + '</td><td class="' + (x.creditLimit && x.due > x.creditLimit ? 'over' : '') + '">' + money(x.due) + '</td><td>' + money(x.unbilled) + '</td><td>' + x.accounts.length + '</td></tr>'; })) + '</div>');
+      var mos = []; list.forEach(function (x) { if (x.marketingOfficer && mos.indexOf(x.marketingOfficer) < 0) mos.push(x.marketingOfficer); }); mos.sort();
+      var mo = S.filt.clmo || '', shown = list.filter(function (x) { return !mo || x.marketingOfficer === mo; });
+      L.app('<h1>Clients, centres and partner labs</h1><div class="card"><div class="row">' + (admin() ? '<button class="btn" type="button" data-go="clients/new">+ New client</button>' : '') +
+        (mos.length ? '<select class="inp" data-c="clmo" style="max-width:240px" aria-label="Marketing officer">' + opt('', 'Every marketing officer', mo) + mos.map(function (m) { return opt(m, m, mo); }).join('') + '</select>' : '') + '</div>' +
+        (admin() ? '<details class="l12-imp" style="margin:8px 0"><summary><b>Import clients from Excel / CSV</b></summary><p class="small">In Excel: File → Save as → <b>CSV</b>. The first row names the columns: <span class="mono">Code, Name, Type, Contact, Phone, Email, Address, PAN, % off, Commission %, Credit limit, Credit days, Marketing officer</span> (only Name is needed). A row with a code we have updates that client; rate lists are not changed. <a href="/api/l/clients/import-template.csv">Download the current list as a template</a>.</p>' +
+          '<input type="file" class="inp" accept=".csv,text/csv,.txt" data-c="climp" aria-label="CSV file of clients"><div id="climsg"></div><div id="climp"></div></details>' : '') +
+        table(['Code', 'Name', 'Type', 'Rate', 'Commission', 'Marketing officer', 'Credit limit', 'Dues', 'Unbilled', 'Accounts'], shown.map(function (x) { return '<tr data-go="clients/' + esc(x.id) + '" style="cursor:pointer" class="' + (x.active ? '' : 'dim') + '"><td class="mono">' + esc(x.code) + '</td><td><b>' + esc(x.name) + '</b><br><span class="small muted">' + esc(x.contact || '') + ' ' + esc(x.phone || '') + '</span></td><td>' + esc(x.type) + '</td><td>' + (x.ratePct ? x.ratePct + '% off' : '') + (Object.keys(x.rates).length ? ' · ' + Object.keys(x.rates).length + ' own rates' : '') + '</td><td>' + (x.commissionPct ? x.commissionPct + '%' : '') + '</td><td class="small">' + esc(x.marketingOfficer || '') + '</td><td>' + (x.creditLimit ? money(x.creditLimit) : '—') + '</td><td class="' + (x.creditLimit && x.due > x.creditLimit ? 'over' : '') + '">' + money(x.due) + '</td><td>' + money(x.unbilled) + '</td><td>' + x.accounts.length + '</td></tr>'; })) + '</div>');
     }).catch(fail($('#app')));
   };
   function clientEdit(c) {
@@ -35,10 +40,13 @@
     var f = function (l, k, extra) { return '<label class="f">' + l + '<input class="inp" data-cl="' + k + '" value="' + esc(c[k] == null ? '' : c[k]) + '"' + (extra || '') + '></label>'; };
     var rates = Object.keys(c.rates || {}).map(function (k) { return k + '=' + c.rates[k]; }).join('\n'), prates = Object.keys(c.partnerRates || {}).map(function (k) { return k + '=' + c.partnerRates[k]; }).join('\n');
     L.app('<h1>' + esc(c.id ? c.name : 'New client') + '</h1><div class="split"><div><div class="card"><div class="grid g3">' + f('Name', 'name') + f('Code', 'code') + '<label class="f">Type<select class="inp" data-cl="type">' + ['centre', 'clinic', 'corporate', 'hospital', 'outsource'].map(function (t) { return opt(t, t === 'outsource' ? 'Partner lab (we send tests to it)' : t, c.type); }).join('') + '</select></label>' +
-      f('Contact person', 'contact') + f('Phone', 'phone') + f('Email', 'email') + f('Address', 'address') + f('PAN', 'pan') + f('% off our price', 'ratePct') + f('Credit limit (Rs, 0 = none)', 'creditLimit') + f('Credit days', 'creditDays') +
+      f('Contact person', 'contact') + f('Phone', 'phone') + f('Email', 'email') + f('Address', 'address') + f('PAN', 'pan') + f('% off our price', 'ratePct') + f('Commission % (agent’s share of its bills)', 'commissionPct', ' inputmode="decimal"') + f('Marketing officer', 'marketingOfficer', ' maxlength="80"') + f('Credit limit (Rs, 0 = none)', 'creditLimit') + f('Credit days', 'creditDays') +
       '<label class="row small"><input type="checkbox" data-cl="reportHeader"' + (c.reportHeader ? ' checked' : '') + '> Reports under the client’s own header</label><label class="row small"><input type="checkbox" data-cl="active"' + (c.active !== false ? ' checked' : '') + '> Active</label></div>' +
       '<div class="grid g2"><label class="f">Own rate list (CODE=price per line)<textarea class="inp mono" rows="5" data-cl="rates">' + esc(rates) + '</textarea></label><label class="f">Partner lab cost (CODE=price, partner labs only)<textarea class="inp mono" rows="5" data-cl="partnerRates">' + esc(prates) + '</textarea></label></div><div id="clmsg"></div>' +
       (ro ? '' : '<button class="btn" type="button" data-a="cl-save">Save</button>') + ' <button class="btn ghost" type="button" data-go="clients">Back</button></div>' +
+      (c.id && !ro && S.clients.length > 1 ? '<div class="card"><h2>Copy rates from another client</h2><div class="grid g2"><label class="f">From<select class="inp" id="crFrom">' + opt('', 'Choose a client…') + S.clients.filter(function (x) { return x.id !== c.id; }).map(function (x) { return opt(x.id, x.name + ' (' + Object.keys(x.rates || {}).length + ' rates' + (x.ratePct ? ', ' + x.ratePct + '% off' : '') + ')'); }).join('') + '</select></label>' +
+        '<label class="f">Raise / lower the rates by %<input class="inp" id="crAdj" inputmode="decimal" value="0" maxlength="5"></label><label class="f">How<select class="inp" id="crMode">' + opt('replace', 'Replace this client’s rate list') + opt('fill', 'Only add the tests this client has no rate for') + '</select></label>' +
+        '<label class="row small"><input type="checkbox" id="crPct" checked> Copy its “% off” too</label>' + (c.type === 'outsource' ? '<label class="row small"><input type="checkbox" id="crPartner"> Copy the partner lab costs too</label>' : '') + '</div><div id="crmsg"></div><button class="btn ghost" type="button" data-a="cl-copyrates">Copy rates</button></div>' : '') +
       (c.id && admin() ? '<div class="card"><h2>Desk accounts</h2><p class="small muted">The centre’s staff sign up on the website as “Lab client / collection centre”; the Director approves them; link them here.</p>' + c.accounts.map(function (a) { return '<div class="res"><span>' + esc(a.name) + ' · ' + esc(a.email || '') + '</span><button class="btn sm red" type="button" data-a="cl-unlink" data-id="' + esc(a.id) + '">Unlink</button></div>'; }).join('') + '<div class="row"><select class="inp" id="clAcc" style="max-width:320px"></select><button class="btn sm" type="button" data-a="cl-link">Link</button></div></div>' : '') + '</div>' +
       '<div>' + (c.id && c.type !== 'outsource' ? '<div class="card" id="stmt"><p class="muted">Loading the statement…</p></div><a class="btn ghost sm" href="/api/l/clients/' + esc(c.id) + '/statement?format=pdf" target="_blank" rel="noopener">Statement (PDF)</a>' : '') + '</div></div>');
     if (c.id && admin()) api('GET', '/api/l/client-accounts').then(function (list) { var s = $('#clAcc'); if (s) s.innerHTML = opt('', 'Choose an account…') + list.filter(function (a) { return a.status === 'active'; }).map(function (a) { return opt(a.id, a.name + ' · ' + a.email + (a.client ? ' (now: ' + a.client + ')' : '')); }).join(''); }).catch(function () {});
@@ -47,6 +55,7 @@
   function drawStatement(s, box, staff) {
     var ag = s.aging;
     $(box).innerHTML = '<h2>Statement</h2><div class="kpis"><div class="kpi"><b>' + money(s.due) + '</b><span>invoiced, due</span></div><div class="kpi"><b>' + money(s.unbilledTotal) + '</b><span>not invoiced yet</span></div>' + (s.creditLimit ? '<div class="kpi"><b class="' + (s.overLimit ? 'over' : '') + '">' + money(s.creditLimit) + '</b><span>credit limit' + (s.overLimit ? ' — over' : '') + '</span></div>' : '') + '</div>' +
+      (s.commission && s.commission.pct ? '<p class="small">Commission ' + s.commission.pct + '% of ' + money(s.commission.billed) + ' (' + s.commission.orders + ' bills, ' + esc(bs(s.commission.from)) + ' to ' + esc(bs(s.commission.to)) + '): <b>' + money(s.commission.amount) + '</b></p>' : '') +
       '<p class="small">Ageing of dues: 0–30 days ' + money(ag['0-30']) + ' · 31–60 ' + money(ag['31-60']) + ' · 61–90 ' + money(ag['61-90']) + ' · over 90 <b>' + money(ag['90+']) + '</b></p>' +
       (staff && admin() ? '<div class="row"><span class="small">Invoice the unbilled orders up to</span>' + dateBox('invTo', S.me.today) + '<button class="btn sm" type="button" data-a="cl-invoice">Make invoice</button></div><div class="row" style="margin-top:6px"><input class="inp" id="rcAmt" placeholder="Payment Rs" style="max-width:140px"><select class="inp" id="rcMode" style="max-width:130px">' + ['cash', 'bank', 'fonepay', 'esewa', 'card'].map(function (m) { return opt(m, m); }).join('') + '</select><input class="inp" id="rcRef" placeholder="Ref." style="max-width:140px"><button class="btn sm green" type="button" data-a="cl-receipt">Record payment</button></div><div id="stmsg2"></div>' : '') +
       '<h3 style="margin-top:10px">Invoices</h3>' + table(['No.', 'Date', 'Orders', 'Total', 'Paid', 'Due'], s.invoices.map(function (r) { return tr([esc(r.no), esc(bs(r.date)), r.orders, money(r.total), money(r.paid), '<b>' + money(r.due) + '</b>']); })) +
@@ -59,17 +68,70 @@
     ['rates', 'partnerRates'].forEach(function (k) { var o = {}; String(b[k] || '').split('\n').forEach(function (l) { var m = /^\s*([A-Za-z0-9_-]+)\s*[=:,]\s*([\d.]+)\s*$/.exec(l); if (m) o[m[1].toUpperCase()] = Number(m[2]); }); b[k] = o; });
     api(c.id ? 'PUT' : 'POST', '/api/l/clients' + (c.id ? '/' + c.id : ''), b).then(function (j) { api('GET', '/api/l/meta').then(function (m) { S.meta = m; }); L.go('clients/' + j.client.id); }).catch(fail($('#clmsg')));
   };
+  A['cl-copyrates'] = function () {
+    var from = $('#crFrom').value; if (!from) return flash($('#crmsg'), 'Choose the client to copy from');
+    var src = S.clients.filter(function (x) { return x.id === from; })[0];
+    if (!confirm('Copy the rates of ' + src.name + ' to ' + S.cl.name + '?' + ($('#crMode').value === 'replace' ? ' Its own rate list is replaced.' : ''))) return;
+    api('POST', '/api/l/clients/' + S.cl.id + '/copy-rates', { from: from, adjustPct: $('#crAdj').value, mode: $('#crMode').value, ratePct: $('#crPct').checked, partner: !!($('#crPartner') && $('#crPartner').checked) })
+      .then(function (j) { V.clients([S.cl.id]); setTimeout(function () { flash($('#clmsg'), 'Copied ' + j.copied + ' rate' + (j.copied === 1 ? '' : 's') + ' from ' + src.name + '.', 'ok'); }, 400); }).catch(fail($('#crmsg')));
+  };
+  IN['ch:clmo'] = function (el) { S.filt.clmo = el.value; V.clients([]); };
+  // CSV import: read in the browser, preview on the server, then apply
+  IN['ch:climp'] = function (el) {
+    var f = el.files && el.files[0]; if (!f) return;
+    if (f.size > 2e6) return flash($('#climsg'), 'The file is too big (2 MB at most)');
+    var rd = new FileReader();
+    rd.onload = function () { S.climp = String(rd.result || ''); api('POST', '/api/l/clients/import', { csv: S.climp }).then(drawImport).catch(fail($('#climsg'))); };
+    rd.onerror = function () { flash($('#climsg'), 'The file could not be read'); };
+    rd.readAsText(f);
+  };
+  function drawImport(j) {
+    flash($('#climsg'), '');
+    $('#climp').innerHTML = '<p><b>' + j.added + '</b> new · <b>' + j.updated + '</b> to update · <b class="' + (j.errors ? 'over' : '') + '">' + j.errors + '</b> with a problem (left out)</p>' +
+      table(['Row', 'Code', 'Name', 'Type', 'Phone', '% off', 'Commission', 'Marketing officer', ''], j.rows.map(function (r) { return tr([r.line, esc(r.code || ''), esc(r.name || ''), esc(r.type || ''), esc(r.phone || ''), r.ratePct != null ? r.ratePct + '%' : '', r.commissionPct != null ? r.commissionPct + '%' : '', esc(r.marketingOfficer || ''), r.action === 'error' ? '<span class="duetxt">' + esc(r.error) + '</span>' : chip(r.action === 'new' ? 'ordered' : 'running', r.action)]); })) +
+      (j.added + j.updated ? '<div class="row"><button class="btn" type="button" data-a="cl-import">Import ' + (j.added + j.updated) + ' client' + (j.added + j.updated === 1 ? '' : 's') + '</button></div>' : '');
+  }
+  A['cl-import'] = function (el) {
+    el.disabled = true;
+    api('POST', '/api/l/clients/import', { csv: S.climp, apply: true }).then(function (j) { S.climp = ''; V.clients([]); setTimeout(function () { var d = $('.l12-imp'); if (d) { d.open = true; flash($('#climsg'), 'Imported: ' + j.added + ' new, ' + j.updated + ' updated' + (j.errors ? ', ' + j.errors + ' left out' : '') + '.', 'ok'); } }, 400); }).catch(function (e) { el.disabled = false; fail($('#climsg'))(e); });
+  };
   A['cl-link'] = function () { var v = $('#clAcc').value; if (!v) return; api('POST', '/api/l/clients/' + S.cl.id + '/accounts', { accountId: v }).then(function () { V.clients([S.cl.id]); }).catch(fail($('#clmsg'))); };
   A['cl-unlink'] = function (el) { api('POST', '/api/l/clients/' + S.cl.id + '/accounts', { accountId: el.getAttribute('data-id'), link: false }).then(function () { V.clients([S.cl.id]); }).catch(fail($('#clmsg'))); };
   A['cl-invoice'] = function () { if (!confirm('Make the invoice now? It goes into billing.')) return; api('POST', '/api/l/clients/' + S.cl.id + '/invoice', { to: $('#invTo').value }).then(function () { loadStatement(S.cl.id, '#stmt', '/api/l/clients/' + S.cl.id + '/statement'); }).catch(fail($('#stmsg2'))); };
   A['cl-receipt'] = function () { api('POST', '/api/l/clients/' + S.cl.id + '/receipt', { amount: $('#rcAmt').value, mode: $('#rcMode').value, ref: $('#rcRef').value }).then(function (j) { S.stmt = j.statement; drawStatement(j.statement, '#stmt', true); flash($('#stmsg2'), 'Recorded: ' + j.applied.map(function (x) { return x.no + ' ' + money(x.amount); }).join(', '), 'ok'); }).catch(fail($('#stmsg2'))); };
 
   // ---------------------------------------------------------------- pickups
-  V.pickups = function () {
-    L.loading();
+  // Collection Requests with MediMaster's pickup dashboard: today's pickups by status, open from earlier days, not
+  // assigned, urgent, each rider's load; the screen refreshes itself every 30 s while it is open (not while a form
+  // on it is being filled in or a rider is being chosen).
+  var pkTimer = null;
+  function pkBusy() {
+    var a = document.activeElement;
+    if (a && a.closest && a.closest('#app') && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return true;
+    return $$('#app form[data-form=pknew] input, #app form[data-form=batch] input').some(function (x) { return x.type !== 'checkbox' && x.value; });
+  }
+  function pkTick() {
+    clearTimeout(pkTimer);
+    pkTimer = setTimeout(function () {
+      if (S.view !== 'pickups' || !$('#pkDash')) return;
+      if (document.hidden || pkBusy()) return pkTick();
+      V.pickups(true);
+    }, 30000);
+  }
+  function pkDash(j) {
+    var t = j.today || {}, k = function (n, l, cls) { return '<div class="kpi"><b class="' + (cls || '') + '">' + esc(n) + '</b><span>' + esc(l) + '</span></div>'; };
+    return '<div class="card" id="pkDash"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Today · ' + esc(bs(t.date)) + '</h2><span class="small muted">Updated ' + esc(L.clock(j.at)) + ' · refreshes every 30 s <button class="btn sm ghost" type="button" data-a="pk-refresh">Refresh now</button></span></div>' +
+      '<div class="kpis">' + k(t.total || 0, 'pickups today') + ['requested', 'assigned', 'reached', 'collected', 'received', 'reported', 'cancelled'].map(function (x) { return k(t[x] || 0, x); }).join('') + '</div>' +
+      '<div class="kpis">' + k(t.unassigned || 0, 'open, no rider yet', t.unassigned ? 'over' : '') + k(t.urgent || 0, 'urgent, not in the lab', t.urgent ? 'over' : '') + k(t.olderOpen || 0, 'still open from earlier days', t.olderOpen ? 'over' : '') + '</div>' +
+      ((j.riderLoad || []).length ? '<p class="small">Riders: ' + j.riderLoad.map(function (r) { return '<b>' + esc(r.name) + '</b> ' + r.open + ' open' + (r.done ? ', ' + r.done + ' done today' : ''); }).join(' · ') + '</p>' : '') + '</div>';
+  }
+  A['pk-refresh'] = function () { V.pickups(true); };
+  V.pickups = function (quiet) {
+    if (quiet !== true) L.loading();
     Promise.all([api('GET', '/api/l/pickups'), api('GET', '/api/l/batches?kind=inward')]).then(function (r) {
-      var j = r[0]; S.pk = j; var st = j.stats;
-      L.app('<h1>Pickups and collection</h1><div class="kpis">' + ['requested', 'assigned', 'reached', 'collected', 'received', 'reported'].map(function (k) { return '<div class="kpi"><b>' + st[k] + '</b><span>' + k + '</span></div>'; }).join('') + '</div>' +
+      if (quiet === true && (S.view !== 'pickups' || pkBusy())) return pkTick();
+      var j = r[0]; S.pk = j; var st = j.stats, y = window.scrollY;
+      L.app('<h1>Pickups and collection</h1>' + pkDash(j) + '<div class="kpis">' + ['requested', 'assigned', 'reached', 'collected', 'received', 'reported'].map(function (k) { return '<div class="kpi"><b>' + st[k] + '</b><span>' + k + ' (recent)</span></div>'; }).join('') + '</div>' +
         '<div class="split"><div>' + (j.pickups.length ? j.pickups.map(function (p) {
           return '<div class="rcard"><div class="row" style="justify-content:space-between"><b>' + esc(p.code) + ' · ' + esc(p.patient.name) + '</b>' + stageChip(p.status) + '</div><div class="small">' + esc(p.client || 'Lab home collection') + ' · ' + esc(p.tests.join(', ')) + (p.when ? ' · ' + esc(p.when) : '') + '</div><div class="small muted">' + esc(p.address || '') + (p.mapsUrl ? ' · <a href="' + esc(p.mapsUrl) + '" target="_blank" rel="noopener">map</a>' : '') + (p.patient.phone ? ' · <a href="tel:' + esc(p.patient.phone) + '">' + esc(p.patient.phone) + '</a>' : '') + '</div>' +
             (p.riderName ? '<div class="small">Rider: ' + esc(p.riderName) + (p.loc ? ' · <a href="https://www.google.com/maps?q=' + p.loc.lat + ',' + p.loc.lng + '" target="_blank" rel="noopener">live location ' + esc(L.clock(p.loc.at)) + '</a>' : '') + (p.tubes ? ' · ' + p.tubes + ' tubes' : '') + (p.payment ? ' · took ' + money(p.payment.amount) + ' ' + esc(p.payment.mode) : '') + '</div>' : '') +
@@ -78,7 +140,9 @@
         '<form class="card" data-form="pknew"><h2>New pickup</h2><div class="grid g2"><select class="inp" name="clientId">' + opt('', 'Lab home collection') + S.meta.clients.filter(function (c) { return c.type !== 'outsource'; }).map(function (c) { return opt(c.id, c.name); }).join('') + '</select><input class="inp" name="name" placeholder="Patient name" required><input class="inp" name="age" placeholder="Age"><select class="inp" name="sex">' + opt('', 'Sex') + opt('Male', 'Male') + opt('Female', 'Female') + '</select><input class="inp" name="phone" placeholder="Mobile"><input class="inp" name="address" placeholder="Address / landmark"><input class="inp" name="tests" placeholder="Tests (comma separated)" required><input class="inp" name="when" placeholder="When (e.g. 7–8 am)"></div><div class="msg"></div><button class="btn" type="submit">Add</button></form>' +
         '<form class="card" data-form="batch"><h2>Batch inward</h2><div class="grid g2"><select class="inp" name="clientId">' + opt('', 'From…') + S.meta.clients.map(function (c) { return opt(c.id, c.name); }).join('') + '</select><input class="inp" name="count" placeholder="Samples" inputmode="numeric" required><input class="inp" name="temperature" placeholder="Box °C"><input class="inp" name="courier" placeholder="Courier / rider"><select class="inp" name="condition">' + ['Good', 'Leaked', 'Broken', 'Unlabelled', 'Warm'].map(function (x) { return opt(x, x); }).join('') + '</select><label class="row small"><input type="checkbox" name="coldChain"> Cold chain (2–8 °C)</label></div><input class="inp" name="note" placeholder="Note"><div class="msg"></div><button class="btn" type="submit">Record</button></form>' +
         '<div class="card"><h2>Recent batches</h2>' + table(['Time', 'From', 'Count', 'Condition'], r[1].slice(0, 15).map(function (b) { return tr([esc(when(b.at)), esc(b.client), b.count, (b.problem ? '<span class="duetxt">' : '') + esc(b.condition) + (b.temperature != null ? ' · ' + b.temperature + ' °C' : '') + (b.problem ? '</span>' : '')]); })) + '</div></div></div>');
-    }).catch(fail($('#app')));
+      if (quiet === true) window.scrollTo(0, y);
+      pkTick();
+    }).catch(function (e) { if (quiet === true) return pkTick(); fail($('#app'))(e); });
   };
   IN['ch:pkrider'] = function (el) { if (!el.value) return; api('POST', '/api/l/pickups/' + el.getAttribute('data-id') + '/assign', { riderId: el.value }).then(function () { V.pickups(); }).catch(fail()); };
   A['pk-cancel'] = function (el) { var r = prompt('Reason for cancelling the pickup:'); if (!r) return; api('POST', '/api/l/pickups/' + el.getAttribute('data-id') + '/cancel', { reason: r }).then(function () { V.pickups(); }).catch(fail()); };
@@ -91,21 +155,21 @@
     api('GET', '/api/l/outsource').then(function (j) {
       S.os = j;
       var by = {}; j.items.forEach(function (x) { (by[x.partnerId] = by[x.partnerId] || []).push(x); });
-      L.app('<h1>Outsourced tests</h1>' + (j.partners.length ? '' : '<div class="alert warn">No partner lab yet: add one in Clients with type “Partner lab”. A test is marked for a partner on the order (or by default in the test master).</div>') +
+      L.app('<h1>Outsourced tests</h1>' + (j.overdue ? '<div class="alert err">' + j.overdue + ' test' + (j.overdue === 1 ? ' is' : 's are') + ' overdue: the partner’s report was expected earlier. Call the partner lab.</div>' : '') + (j.partners.length ? '' : '<div class="alert warn">No partner lab yet: add one in Clients with type “Partner lab”. A test is marked for a partner on the order (or by default in the test master).</div>') +
         Object.keys(by).map(function (pid) {
           var list = by[pid];
-          return '<div class="card"><h2>' + esc(list[0].partner) + '</h2>' + table(['', 'Lab no.', 'Sample', 'Patient', 'Test', 'Status', 'Charged', 'Cost', ''], list.map(function (x) { return tr([x.status === 'to-send' ? '<input type="checkbox" data-c="ossel" value="' + esc(x.orderId + '|' + x.itemId) + '" data-p="' + esc(pid) + '" checked>' : '', '<a href="#ord/' + esc(x.orderId) + '">' + esc(x.labNo) + '</a>', esc(x.sampleId) + ' ' + chip(x.sampleStatus || ''), esc(x.patient), esc(x.code), chip(x.status === 'to-send' ? 'ordered' : 'running', x.status) + (x.manifest ? ' ' + esc(x.manifest) : ''), money(x.price), x.cost != null ? money(x.cost) : '—', x.status === 'sent' ? '<button class="btn sm" type="button" data-a="os-recv" data-o="' + esc(x.orderId) + '" data-i="' + esc(x.itemId) + '">Report received</button>' : '']); })) +
-            '<div class="row" style="margin-top:6px"><input class="inp" id="osc-' + esc(pid) + '" placeholder="Courier" style="max-width:200px"><button class="btn" type="button" data-a="os-send" data-p="' + esc(pid) + '">Send selected + print manifest</button></div></div>';
+          return '<div class="card"><h2>' + esc(list[0].partner) + '</h2>' + table(['', 'Lab no.', 'Sample', 'Patient', 'Test', 'Status', 'Charged', 'Cost', ''], list.map(function (x) { return tr([x.status === 'to-send' ? '<input type="checkbox" data-c="ossel" value="' + esc(x.orderId + '|' + x.itemId) + '" data-p="' + esc(pid) + '" checked>' : '', '<a href="#ord/' + esc(x.orderId) + '">' + esc(x.labNo) + '</a>', esc(x.sampleId) + ' ' + chip(x.sampleStatus || ''), esc(x.patient), esc(x.code), chip(x.status === 'to-send' ? 'ordered' : 'running', x.status) + (x.manifest ? ' ' + esc(x.manifest) : '') + (x.overdue ? ' ' + chip('rejected', 'overdue') : '') + (x.courier || x.trackingNo ? '<div class="small muted">' + esc([x.courier, x.trackingNo ? '#' + x.trackingNo : ''].filter(Boolean).join(' ')) + '</div>' : '') + (x.expected ? '<div class="small' + (x.overdue ? ' l12-over' : ' muted') + '">expected ' + esc(bs(x.expected)) + '</div>' : ''), money(x.price), x.cost != null ? money(x.cost) : '—', x.status === 'sent' ? '<button class="btn sm" type="button" data-a="os-recv" data-o="' + esc(x.orderId) + '" data-i="' + esc(x.itemId) + '">Report received</button>' : '']); })) +
+            (list.some(function (x) { return x.status === 'to-send'; }) ? '<div class="row" style="margin-top:6px;align-items:flex-end"><label class="f">Courier<input class="inp" id="osc-' + esc(pid) + '" maxlength="80" placeholder="e.g. rider, bus, courier co." style="max-width:200px"></label><label class="f">Tracking / docket no.<input class="inp" id="ost-' + esc(pid) + '" maxlength="60" style="max-width:180px"></label><label class="f">Report expected on<input type="date" class="inp" id="ose-' + esc(pid) + '" min="' + esc(j.today) + '" style="max-width:180px"></label><button class="btn" type="button" data-a="os-send" data-p="' + esc(pid) + '">Send selected + print manifest</button></div>' : '') + '</div>';
         }).join('') + (j.items.length ? '' : '<p class="muted">Nothing to send or waiting.</p>') +
-        '<div class="card"><h2>Manifests</h2>' + table(['No.', 'Partner', 'Time', 'Tests', ''], j.manifests.map(function (m) { return tr([esc(m.no), esc(m.partner), esc(when(m.at)), m.items.length, '<button class="btn sm ghost" type="button" data-a="os-print" data-id="' + esc(m.id) + '">Print</button>']); })) + '</div>');
+        '<div class="card"><h2>Manifests</h2>' + table(['No.', 'Partner', 'Time', 'Courier / tracking', 'Expected', 'Tests', ''], j.manifests.map(function (m) { return tr([esc(m.no), esc(m.partner), esc(when(m.at)), esc([m.courier, m.trackingNo ? '#' + m.trackingNo : ''].filter(Boolean).join(' ') || '—'), m.expected ? '<span class="' + (m.overdue ? 'l12-over' : '') + '">' + esc(bs(m.expected)) + (m.overdue ? ' · overdue' : '') + '</span>' : '—', m.items.length + (m.open ? ' <span class="small muted">(' + m.open + ' waiting)</span>' : ''), '<button class="btn sm ghost" type="button" data-a="os-print" data-id="' + esc(m.id) + '">Print</button>']); })) + '</div>');
     }).catch(fail($('#app')));
   };
   function printManifest(m) {
-    L.printHtml('<div class="a4est pp"><h2>' + esc(S.me.hospital.name) + ' — samples sent to ' + esc(m.partner) + '</h2><p>Manifest ' + esc(m.no) + ' · ' + esc(when(m.at)) + ' · courier ' + esc(m.courier || '—') + ' · by ' + esc(m.by) + '</p><table><tr><th>#</th><th>Sample ID</th><th>Patient</th><th>Age/Sex</th><th>Test</th></tr>' + m.items.map(function (x, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(x.sampleId) + '</td><td>' + esc(x.patient) + '</td><td>' + esc(x.age) + '/' + esc(String(x.sex || '').charAt(0)) + '</td><td>' + esc(x.code + ' ' + x.name) + '</td></tr>'; }).join('') + '</table><p style="margin-top:20mm">Handed over by ________________ &nbsp; Received by ________________</p></div>');
+    L.printHtml('<div class="a4est pp"><h2>' + esc(S.me.hospital.name) + ' — samples sent to ' + esc(m.partner) + '</h2><p>Manifest ' + esc(m.no) + ' · ' + esc(when(m.at)) + ' · courier ' + esc(m.courier || '—') + (m.trackingNo ? ' · tracking no. ' + esc(m.trackingNo) : '') + (m.expected ? ' · report expected ' + esc(bs(m.expected)) : '') + ' · by ' + esc(m.by) + '</p><table><tr><th>#</th><th>Sample ID</th><th>Patient</th><th>Age/Sex</th><th>Test</th></tr>' + m.items.map(function (x, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(x.sampleId) + '</td><td>' + esc(x.patient) + '</td><td>' + esc(x.age) + '/' + esc(String(x.sex || '').charAt(0)) + '</td><td>' + esc(x.code + ' ' + x.name) + '</td></tr>'; }).join('') + '</table><p style="margin-top:20mm">Handed over by ________________ &nbsp; Received by ________________</p></div>');
   }
   A['os-send'] = function (el) {
     var pid = el.getAttribute('data-p'), items = $$('[data-c=ossel]').filter(function (x) { return x.checked && x.getAttribute('data-p') === pid; }).map(function (x) { var p = x.value.split('|'); return { orderId: p[0], itemId: p[1] }; });
-    api('POST', '/api/l/outsource/dispatch', { partnerId: pid, items: items, courier: ($('#osc-' + pid) || {}).value }).then(function (j) { printManifest(j.manifest); V.outsource(); }).catch(fail());
+    api('POST', '/api/l/outsource/dispatch', { partnerId: pid, items: items, courier: ($('#osc-' + pid) || {}).value, trackingNo: ($('#ost-' + pid) || {}).value, expected: ($('#ose-' + pid) || {}).value }).then(function (j) { printManifest(j.manifest); V.outsource(); }).catch(fail());
   };
   A['os-print'] = function (el) { var m = S.os.manifests.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (m) printManifest(m); };
   A['os-recv'] = function (el) { var cost = prompt('Partner’s charge for this test (Rs) — leave as is if it is in the rate list', ''); api('POST', '/api/l/outsource/receive', { orderId: el.getAttribute('data-o'), itemId: el.getAttribute('data-i'), cost: cost }).then(function () { L.go('ord/' + el.getAttribute('data-o')); }).catch(fail()); };

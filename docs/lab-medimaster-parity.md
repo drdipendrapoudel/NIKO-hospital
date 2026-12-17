@@ -18,7 +18,7 @@ be done but something MediMaster has is missing (said in the row); **not planned
 | Lab Dashboard: recent samples, pending and completed tests | Lab Dashboard → Recent samples, Pending tests; counts registered / pending / partial / completed / dispatched (each opens Investigation on that tab) | built now |
 | Sample Collection: bills waiting for collection | Sample Collection (`#samples`, `/api/l/samples`) | have |
 | Collect Sample dialog: sample no., sample type, collected time, label print, "collected" tick | Sample Collection: Collect / Receive per tube, scan to collect, Label | have |
-| Collect Sample: qty, print count, remarks | — | partial (no label print count or remarks per tube) |
+| Collect Sample: qty, print count, remarks | Sample Collection and the order page: Collect / Receive open a dialog with Quantity, Labels to print (1–10) and Remarks per tube, and print that many labels (`POST /api/l/samples/:id/collect\|receive\|details` with `{ qty, labels, remarks }`; `/labels` prints each tube's count); shown on the list and the order page; Details on tubes in the lab | built now (the scan box stays one step, no dialog) |
 | Sample Collection display settings | — | not planned (the list is grouped by place; no column settings needed) |
 | Investigation list: report status (All, Pending, Partial, Completed, Dispatched) | Investigation (`#inv`, `GET /api/l/inv?tab=`), tabs with counts, plus Cancelled | built now |
 | Investigation: approval status filter | Investigation → Approval status (not entered / waiting / on hold / sent back / approved) | built now |
@@ -31,7 +31,7 @@ be done but something MediMaster has is missing (said in the row); **not planned
 | More: Print Report, View Report | Investigation → Print (with the chosen print design), More → View report (PDF) / Preview (draft) | built now |
 | More: Send Report to Email, Send to WhatsApp | More → Send by email…, Send to WhatsApp (`POST /api/l/orders/:id/send`) | built now (route existed) |
 | More: Notify by SMS | More → Send SMS (needs the SMS keys in `.env`) | built now (route existed) |
-| More: Notify by WhatsApp (automatic) | WhatsApp is a one-tap link; automatic sending needs Meta keys | partial |
+| More: Notify by WhatsApp (automatic) | When the whole bill is approved and Messages & layout → "Notify by WhatsApp automatically" is ticked, the report link goes on WhatsApp through the Meta Cloud API (`WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`), once per report version, logged in the dispatch log and audit (`report-auto-whatsapp`). Without the keys the screen says they are missing and the desk keeps the one-tap link | built now (sends only once the keys are set on the server) |
 | More: Delete Report | More → Cancel the bill… (reception with cancel permission; approved tests stay) | built now (route existed) |
 | More: Print Sample (label) | More → Print sample label | built now |
 | More: Report Log, Combined Report | More → Report log, combined report… (order page history and Combined report…) | have |
@@ -39,7 +39,7 @@ be done but something MediMaster has is missing (said in the row); **not planned
 | Quick Report (Ctrl+.), Today's bills | Quick Report (`#quick`, Ctrl+. or Alt+Q); Today in Investigation | have |
 | Perform Report: patient header, print design | Quick Report header and Print design menu | have |
 | Perform Report grid: Sn, Particular, Finding, Flag, Ref-Range, Unit, S, Print | Quick Report grid now uses these columns: S = row on report, Print = whole test on report (row controls, `labRowCtl`) | built now |
-| Perform Report: test group filter, Particular filter | — | partial (a bill's grid is short; Ctrl+F of the browser works) |
+| Perform Report: test group filter, Particular filter | Quick Report → Test group and Particular boxes above the grid: rows are hidden, not dropped, so typed values stay; Enter / Tab skip hidden boxes | built now |
 | Keys F (formula), CM (comment), RI (remove interpretation), PB (page break) | Formulas are worked out live; "No comments on report"; "New page" per test | have |
 | Template menu (saved finding templates) | Insert a template… / `.code` + Tab (`labFindings`) | have |
 | Reset Order | — | not planned (NIKO prints rows in the test setup order; rows are not re-ordered per report, so there is nothing to reset) |
@@ -48,27 +48,27 @@ be done but something MediMaster has is missing (said in the row); **not planned
 | General tab: upload a PDF as the report | PDF as the report (order page, `labPdfReport`) | have |
 | Options: close after save, auto calc | Save, approve & print returns to the open box; formulas always auto | have |
 | Options: reorder, auto approve | — | not planned (approval stays a deliberate step by the pathologist) |
-| Approval details: verifier / approver with sign and print ticks | Order page → signature ticks (`labApproval`) | have |
+| Approval details: verifier / approver with sign and print ticks (ReportApproverDetails: IncludeInReport, IncludeSign, duty hours) | Order page and Quick Report → “Signatures on this report” (`labApproval`): on report / signature ticks per person, chosen at approval from each person's defaults (show by default, print signature by default, on duty, or the linked person who entered / approved); “Back to the defaults” | built now |
 | Notification tab: WhatsApp / email for patient and client | Order page → Send (account, email, WhatsApp, SMS, doctor, client) | have |
 | TestWise Inv | TestWise Inv (`#tests2`, `/api/l/x/testwise`) | have |
 | Special Report (narrative, histopathology) | Special Report (`#special`, `/api/l/x/special?all=1`): waiting and last 60 days approved, pen and print | built now (list); narrative entry have |
 | To Do List: All, Pending, Approved, Hold, Cancelled; Release, Reject, Verify, Approve | To Do List = Approvals (`#approvals`): waiting, on hold, sent back, approved, all; hold / send back / release / approve | have |
-| To Do List: bill-wise or test-wise view, config | Approvals is test-wise; Investigation is bill-wise | partial |
+| To Do List: bill-wise or test-wise view, config | To Do List (`#approvals`) → Test-wise / Bill-wise switch (a bill row lists its tests with their states and "Approve N" approves the bill's waiting tests through the usual verify) and Config (which lists to show); both remembered on the computer | built now |
 | Setup: Test Setup (code, name, alt name, type, group, unit, range, dept, specimen, TAT, method, result options, rate…) | Setup → Test Setup (`#masters/tests`); test group added to the editor now | have (group built now) |
 | Test Setup: sub-tests with advance range (age / sex), formula | Parameters with age / sex / pregnancy ranges, formulas | have |
-| Test Setup: category, service type | — | partial (department and test group cover it) |
+| Test Setup: category, service type | Test Setup → Category and Service type per test (suggested from the tests set up), shown as columns and filters in the test list | built now |
 | Setup: Test Group | Setup → Test Group & lists (`#masters/lists`, "Test groups" list) + group per test | built now |
-| Setup: Test Package (title, discount, tests with rate, net) | Setup → Test Package (`#masters/panels`) | partial (one package price; no per-test discount lines) |
-| Setup: Test Approver Setup | Setup → Signature / Approver Setup (signatories by department) | partial (by department, not per test) |
-| Setup: Signature (name, designation, NHPC no., image, order) | Setup → Signature / Approver Setup | have |
+| Setup: Test Package (title, discount, tests with rate, net) | Setup → Test Package: title, "Rate and discount per test" lines, package discount and the net worked out live; saved, the net becomes the package's price (billing price list), and an order shares it among the tests by their line nets | built now |
+| Setup: Test Approver Setup | Test Setup → Approvers of this test (up to 4 signatories): when ticked they sign that test's report instead of its department's signatories (report PDF and the order's signature ticks); Signature / Approver Setup lists each signatory's tests | built now |
+| Setup: Signature (name, email, designation, NHPC no., note, print order, active, image) | Masters → Signatures (Signature / Approver Setup): one card per person with role on the report (Performed / Verified / Approved by, suggested from the designation), “Show on reports by default”, “Print signature image by default”, duty hours, link to a NIKO staff account, departments, signature upload (PNG/JPG ≤ 200 KB) or draw pad; **Import from MediMaster** adds the approvers of the copied MediMaster reports. The PDF prints every included person (caption, signature, name, designation, reg. no.), up to 5 per row, wrapping (7 = 4 + 3), on print and view alike | built now |
 | Setup: Outsource Test Rate | Outsource → Dispatch / Receive (`#outsource`, partner labs as clients with rates) | have |
 | Setup: LIS Mapping | Setup → LIS Mapping (analyzers) | have |
 | Setup: Species | — | not planned (veterinary; off at the lab) |
-| Test Rate (agent rate list) | Clients → Agent / Client & Test Rate (`#clients`) | partial (no commission % per client, no copy-rates action) |
-| Outsource: Dispatch Sample, Receive Report | Outsource → Dispatch / Receive (`/api/l/outsource/dispatch`, `/receive`) | partial (no courier tracking no. or expected date) |
-| Analysis: Dashboard, Test Wise, Investigation | Analysis (`#analysis`): test-wise, departments, groups, referrers, days, CSV; Lab Dashboard | partial (no peak hours or TAT distribution chart) |
+| Test Rate (agent rate list) | Clients → Agent / Client & Test Rate: Commission % per client (the statement shows the commission on its bills for the period, default last 30 days) and Copy rates from another client (replace or only fill missing, ± %, its % off, partner costs) (`POST /api/l/clients/:id/copy-rates`) | built now |
+| Outsource: Dispatch Sample, Receive Report | Outsource → Dispatch / Receive: courier, tracking / docket no. and report expected date on dispatch (on the manifest too); a test still waiting after its expected date is flagged overdue in the list, the manifests and a banner | built now |
+| Analysis: Dashboard, Test Wise, Investigation | Analysis (`#analysis`): test-wise, departments, groups, referrers, days, **peak hours** (bills by hour of the day) and **TAT** (bill made → approved, in buckets, with median, 90th percentile and % within each test's TAT), CSV for each; Lab Dashboard | built now |
 | Analysis: Special Report keyword search | Analysis → Search results | have |
-| Home Collection: Collection Requests (new pickup, assign rider…) | Home Collection → Collection Requests (`#pickups`) | partial (no pickup dashboard or auto refresh) |
+| Home Collection: Collection Requests (new pickup, assign rider…) | Home Collection → Collection Requests (`#pickups`): today's pickup dashboard (by status, no rider yet, urgent, open from earlier days, each rider's load) and the screen refreshes itself every 30 s (not while a form on it is being filled in) | built now |
 | Home Collection: Riders (live board, leaderboard) | — | not built (needs live rider location; bigger job) |
 | Home Collection: My Pickups | Home Collection → My Pickups (`#rider`) | have |
 | Print Report: status, client, today / dates, colour coding, print design | Print Report (`#print2`) | have |
@@ -83,9 +83,9 @@ be done but something MediMaster has is missing (said in the row); **not planned
 |---|---|---|
 | Master → Print Design | Setup → Print Design (`#designs`, named designs + pad calibration) | have |
 | Master → Reference (finding templates) | Setup → Reference (finding templates) (`#findings`) | have |
-| Master → Agent / Client (code, PAN, ledger…) | Clients → Agent / Client & Test Rate | partial (no Excel import or marketing officer) |
+| Master → Agent / Client (code, PAN, ledger…) | Clients → Agent / Client & Test Rate: Marketing officer per client (column and filter) and Import clients from Excel / CSV (saved from Excel as CSV, read in the browser; preview new / update by code / problems, then import; rate lists are kept) (`POST /api/l/clients/import`, template `GET /api/l/clients/import-template.csv`) | built now (CSV: a .xlsx file is saved as CSV first) |
 | Master → Numbering setup | Lab numbers `L-<FY>-000001` | not planned (fixed format; changing it breaks scanning of old labels) |
-| Master → Unit | Units are free text per parameter; a units list exists in masters | partial |
+| Master → Unit | Setup → Test Group & lists → Units: add, rename (every parameter with the old unit follows, `POST /api/l/masters/units/rename`) and remove, with how many parameters use each; offered as suggestions in every parameter's unit box | built now |
 | Reports → Test Abnormal Report | Analysis → Abnormal results | have |
 | Reports → EOD | Lab desk → Day end (EOD) | have |
 | System → user group permissions | Setup → Permissions (`#perms`) | have |
@@ -98,13 +98,16 @@ be done but something MediMaster has is missing (said in the row); **not planned
 75 rows checked.
 
 - **have**: 33
-- **built now**: 21 (Lab Dashboard, Investigation list with tabs / filters / row actions / bulk print and send,
+- **built now**: 34 (Lab Dashboard, Investigation list with tabs / filters / row actions / bulk print and send,
   Special Report list, MediMaster-style Quick Report grid with S / Print, Expand columns, Print worklist, Test Group
-  list and group per test, and the MediMaster-style left menu that ties them together)
-- **partial**: 13
+  list and group per test, and the MediMaster-style left menu that ties them together; and, finishing the 13 rows that
+  were partial: Collect Sample qty / labels / remarks, automatic WhatsApp on approval (once the keys are set), Quick
+  Report filters, To Do bill-wise / config, test category and service type, package lines, approvers per test, client
+  commission and copy rates, outsource tracking and overdue, peak hours and TAT charts, the pickup dashboard, client
+  import and marketing officer, the Units list)
+- **partial**: 0
 - **not planned**: 6 (species, numbering setup, reset order, auto approve, sample display settings, billing / accounts /
   IRD / store)
-- **not built**: 2 rows, plus the missing parts of the partial rows. Bigger jobs left for later: the riders' live board
-  and leaderboard; a PDF editor; approvers per test (now by department); per-test discount lines in packages;
-  commission % and "copy rates" for clients; courier tracking no. and expected date on outsource dispatch; peak-hours
-  and TAT charts; bulk email; a label print count and remarks per tube.
+- **not built**: 2 rows. Bigger jobs left for later: the riders' live board and leaderboard; a PDF editor; bulk email
+  (one prompt per bill is safer). Automatic WhatsApp needs the Meta keys (`WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`) in the
+  server's environment before anything is sent.

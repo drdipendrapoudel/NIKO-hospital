@@ -338,7 +338,7 @@
       (H.orderBox ? H.orderBox(o) : '') + (made ? '<div class="alert ok">Order ' + esc(o.labNo) + ' created. Print the tube labels and the slip. <button class="btn sm" type="button" data-a="labels" data-s="50x25">Print labels</button></div>' : '') + '<div id="omsg"></div></div>';
     var samples = '<div class="card"><h2>Samples</h2><div class="tw"><table class="t"><tr><th>Sample ID</th><th>Tube</th><th>Tests</th><th>Status</th><th></th></tr>' + o.samples.map(function (s) {
       var its = o.items.filter(function (i) { return s.items.indexOf(i.id) >= 0 && i.status !== 'cancelled'; });
-      return '<tr><td class="mono"><b>' + esc(s.id) + '</b>' + (s.redrawOf ? '<br><span class="small muted">redraw of ' + esc(s.redrawOf) + '</span>' : '') + '</td><td>' + tube(s.container) + esc(s.container || s.specimen) + '</td><td class="small">' + esc(its.map(function (i) { return i.short || i.code; }).join(', ')) + '</td><td>' + chip(s.status) + (s.collectedAt ? '<br><span class="small muted">' + esc(when(s.collectedAt)) + '</span>' : '') + (s.rejected ? '<br><span class="small duetxt">' + esc(s.rejected.reason) + '</span>' : '') + '</td><td class="row">' + sampleBtns(s) + '</td></tr>';
+      return '<tr><td class="mono"><b>' + esc(s.id) + '</b>' + (s.redrawOf ? '<br><span class="small muted">redraw of ' + esc(s.redrawOf) + '</span>' : '') + '</td><td>' + tube(s.container) + esc(s.container || s.specimen) + sampleInfo(s) + '</td><td class="small">' + esc(its.map(function (i) { return i.short || i.code; }).join(', ')) + '</td><td>' + chip(s.status) + (s.collectedAt ? '<br><span class="small muted">' + esc(when(s.collectedAt)) + '</span>' : '') + (s.rejected ? '<br><span class="small duetxt">' + esc(s.rejected.reason) + '</span>' : '') + '</td><td class="row">' + sampleBtns(s) + '</td></tr>';
     }).join('') + '</table></div></div>';
     var items = o.items.map(drawItem).join('');
     var resulted = o.items.filter(function (i) { return i.status === 'resulted' && !(H.skipVerify && H.skipVerify(i)); }); // a test on hold waits (lab9.js)
@@ -509,8 +509,51 @@
       '<table>' + live.map(function (i) { return '<tr><td>' + esc(i.name) + '</td><td>' + (i.price ? money(i.price) : '') + '</td></tr>'; }).join('') + (o.money ? '<tr><td><b>' + (o.money.billNo ? 'Bill ' + esc(o.money.billNo) : esc(o.money.mode)) + '</b></td><td><b>' + money(o.money.net) + '</b></td></tr>' : '') + '</table><hr>' +
       '<div>Samples: ' + esc(o.samples.filter(function (s) { return s.status !== 'cancelled'; }).map(function (s) { return s.id.split('-').pop() + ' ' + (s.container || s.specimen); }).join(' · ')) + '</div><div>Report expected: about ' + esc(tat) + ' hours after collection.</div><div class="small">Results also on your account at our website and by WhatsApp.</div></div>');
   };
-  A['s-collect'] = function (el) { sampleAct(el.getAttribute('data-id'), 'collect', {}); };
-  A['s-receive'] = function (el) { sampleAct(el.getAttribute('data-id'), 'receive', {}); };
+  // MediMaster's Collect Sample dialog: quantity, how many labels to print, remarks per tube; then collect / receive
+  // (the scan box on Sample Collection stays one step: scan = collected / received, no dialog).
+  function sampleInfo(s) {
+    var bits = [];
+    if (s.qty) bits.push('qty ' + s.qty);
+    if (s.labels > 1) bits.push(s.labels + ' labels');
+    return bits.length || s.remarks ? '<br><span class="small muted">' + esc(bits.join(' · ')) + (s.remarks ? (bits.length ? ' · ' : '') + '<i>' + esc(s.remarks) + '</i>' : '') + '</span>' : '';
+  }
+  function sampleOf(id) {
+    if (S.order && S.view === 'ord') { var x = S.order.samples.filter(function (s) { return s.id === id; })[0]; if (x) return Object.assign({ orderId: S.order.id }, x); }
+    return (S.slist || []).filter(function (s) { return s.id === id; })[0] || { id: id };
+  }
+  var DLG = { act: '', s: null, back: null };
+  function closeDlg() { var d = $('#lDlg'); if (d) d.remove(); if (DLG.back && DLG.back.focus) DLG.back.focus(); DLG.s = null; }
+  function sampleDlg(id, act, from) {
+    var s = sampleOf(id), verb = { collect: 'Collect sample', receive: 'Receive sample', details: 'Sample details' }[act];
+    closeDlg(); DLG = { act: act, s: s, back: from || null };
+    var d = document.createElement('div'); d.id = 'lDlg'; d.className = 'lmodal';
+    d.innerHTML = '<form class="card lmodal-box" data-form="s-dlg" role="dialog" aria-modal="true" aria-labelledby="lDlgT" autocomplete="off"><h2 id="lDlgT">' + esc(verb) + ' <span class="mono">' + esc(s.id) + '</span></h2>' +
+      (s.container || s.specimen ? '<p class="small muted" style="margin:0 0 8px">' + tube(s.container) + esc(s.container || s.specimen) + (s.tests ? ' · ' + esc(s.tests.join(', ')) : '') + '</p>' : '') +
+      '<div class="grid g2"><label class="f">Quantity<input class="inp" name="qty" maxlength="30" value="' + esc(s.qty || '') + '" placeholder="e.g. 3 mL, 2 tubes"></label>' +
+      '<label class="f">Labels to print<input class="inp" name="labels" inputmode="numeric" maxlength="2" value="' + esc(s.labels || 1) + '"></label></div>' +
+      '<label class="f">Remarks<input class="inp" name="remarks" maxlength="200" value="' + esc(s.remarks || '') + '" placeholder="e.g. haemolysed slightly, collected from left arm"></label>' +
+      '<label class="row small"><input type="checkbox" name="print"' + (act === 'collect' ? ' checked' : '') + '> Print the labels now</label>' +
+      '<div class="msg"></div><div class="row"><button class="btn ' + (act === 'receive' ? 'blue' : '') + '" type="submit">' + esc(act === 'details' ? 'Save' : act === 'collect' ? 'Collect' : 'Receive') + '</button><button class="btn ghost" type="button" data-a="s-dlg-close">Cancel</button></div></form>';
+    document.body.appendChild(d);
+    var q = $('#lDlg [name=qty]'); if (q) q.focus();
+  }
+  A['s-dlg-close'] = closeDlg;
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('#lDlg')) { e.preventDefault(); closeDlg(); } });
+  document.addEventListener('click', function (e) { if (e.target && e.target.id === 'lDlg') closeDlg(); });
+  F['s-dlg'] = function (f) {
+    var s = DLG.s, act = DLG.act; if (!s) return;
+    var b = { qty: f.qty.value.trim(), labels: f.labels.value.trim() || '1', remarks: f.remarks.value.trim() }, pr = f.print.checked;
+    if (!/^([1-9]|10)$/.test(b.labels)) return flash($('.msg', f), 'Labels to print: 1 to 10');
+    api('POST', '/api/l/samples/' + encodeURIComponent(s.id) + '/' + act, b).then(function (j) {
+      var oid = s.orderId || (j.order && j.order.id);
+      closeDlg();
+      if (pr && oid) openPdf('/api/l/orders/' + oid + '/labels?samples=' + encodeURIComponent(s.id));
+      if (S.view === 'ord') V.orderView(S.order.id); else if (S.view === 'samples') V.samples([S.sub.samples || 'ordered']);
+    }).catch(fail($('.msg', f)));
+  };
+  A['s-collect'] = function (el) { sampleDlg(el.getAttribute('data-id'), 'collect', el); };
+  A['s-receive'] = function (el) { sampleDlg(el.getAttribute('data-id'), 'receive', el); };
+  A['s-details'] = function (el) { sampleDlg(el.getAttribute('data-id'), 'details', el); };
   function sampleAct(id, act, b, after) {
     return api('POST', '/api/l/samples/' + encodeURIComponent(id) + '/' + act, b).then(function (j) {
       if (after) return after(j);
@@ -534,13 +577,15 @@
     var st = (parts && parts[0]) || S.sub.samples || 'ordered'; S.sub.samples = st;
     loading();
     api('GET', '/api/l/samples?status=' + st).then(function (list) {
+      S.slist = list;
       var groups = {}; list.forEach(function (s) { var k = s.location || s.collection; (groups[k] = groups[k] || []).push(s); });
       app('<h1>Samples</h1><div class="tabs2">' + [['ordered', 'To collect'], ['collected', 'Collected — to receive'], ['received', 'In the lab'], ['rejected', 'Rejected']].map(function (x) { return '<button type="button" data-go="samples/' + x[0] + '"' + (x[0] === st ? ' aria-current="page"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>' +
         '<div class="card"><form class="row" data-form="sscan"><input class="inp search" name="code" style="max-width:420px" placeholder="Scan the tube barcode → ' + (st === 'ordered' ? 'collected' : 'received') + '" autocomplete="off" id="sscan"><button class="btn blue" type="submit">' + (st === 'ordered' ? 'Collect' : 'Receive') + '</button></form><div id="ssmsg"></div></div>' +
         (list.length ? Object.keys(groups).map(function (g) {
           return '<div class="card"><h2>' + esc(g) + ' <span class="chip">' + groups[g].length + '</span></h2>' + groups[g].map(function (s) {
-            return '<div class="res"><div>' + (s.priority !== 'routine' ? chip(s.priority, s.priority.toUpperCase()) + ' ' : '') + '<span class="mono"><b>' + esc(s.id) + '</b></span> ' + tube(s.container) + esc(s.container || s.specimen) + (s.redrawOf ? ' ' + chip('urgent', 'redraw') : '') + '<br><b>' + esc(s.patient.name) + '</b> ' + esc(age(s.patient)) + '/' + esc(sx(s.patient)) + ' · ' + esc(s.patient.hn) + (s.patient.phone ? ' · <a href="tel:' + esc(s.patient.phone) + '">' + esc(s.patient.phone) + '</a>' : '') + '<br><span class="small">' + esc(s.tests.join(', ')) + (s.fasting === 'yes' ? ' · fasting' : '') + ' · ordered ' + esc(when(s.at)) + '</span></div><div class="qacts">' +
+            return '<div class="res"><div>' + (s.priority !== 'routine' ? chip(s.priority, s.priority.toUpperCase()) + ' ' : '') + '<span class="mono"><b>' + esc(s.id) + '</b></span> ' + tube(s.container) + esc(s.container || s.specimen) + (s.redrawOf ? ' ' + chip('urgent', 'redraw') : '') + sampleInfo(s) + '<br><b>' + esc(s.patient.name) + '</b> ' + esc(age(s.patient)) + '/' + esc(sx(s.patient)) + ' · ' + esc(s.patient.hn) + (s.patient.phone ? ' · <a href="tel:' + esc(s.patient.phone) + '">' + esc(s.patient.phone) + '</a>' : '') + '<br><span class="small">' + esc(s.tests.join(', ')) + (s.fasting === 'yes' ? ' · fasting' : '') + ' · ordered ' + esc(when(s.at)) + '</span></div><div class="qacts">' +
               (s.status === 'ordered' && has('phlebotomy') ? '<button class="btn sm" type="button" data-a="s-collect" data-id="' + esc(s.id) + '">Collect</button>' : '') + (s.status !== 'received' && s.status !== 'rejected' ? '<button class="btn sm blue" type="button" data-a="s-receive" data-id="' + esc(s.id) + '">Receive</button>' : '') +
+              (s.status === 'received' ? '<button class="btn sm ghost" type="button" data-a="s-details" data-id="' + esc(s.id) + '">Details</button>' : '') +
               '<button class="btn sm ghost" type="button" data-a="s-label" data-id="' + esc(s.orderId) + '" data-s="' + esc(s.id) + '">Label</button><button class="btn sm ghost" type="button" data-go="ord/' + esc(s.orderId) + '">Order</button></div></div>';
           }).join('') + '</div>';
         }).join('') : '<p class="muted">Nothing here.</p>'));

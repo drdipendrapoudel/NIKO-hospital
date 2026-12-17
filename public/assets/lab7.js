@@ -131,23 +131,23 @@
   }
   function itemRows(i) {
     var o = Q.order, st = chip(i.status), who = i.verifiedBy ? 'approved by ' + i.verifiedBy : i.completedBy ? 'completed by ' + i.completedBy : '';
-    var head = '<tr class="qr-test"><th colspan="' + (ncol() - (rc() && H.quickTestPrint ? 1 : 0)) + '"><span class="qr-tname">' + esc(i.name) + '</span>' + (i.testGroup ? ' <span class="small muted">' + esc(i.testGroup) + '</span>' : '') +
+    var head = '<tr class="qr-test" data-qi="' + esc(i.id) + '"><th colspan="' + (ncol() - (rc() && H.quickTestPrint ? 1 : 0)) + '"><span class="qr-tname">' + esc(i.name) + '</span>' + (i.testGroup ? ' <span class="small muted">' + esc(i.testGroup) + '</span>' : '') +
       (i.panelName ? ' <span class="small muted">· ' + esc(i.panelName) + '</span>' : '') + ' ' + st + (who ? ' <span class="small muted">' + esc(who) + '</span>' : '') + (H.quickTestTools && i.status !== 'cancelled' ? H.quickTestTools(i, canType(i)) : '') + '</th>' + (rc() && H.quickTestPrint ? H.quickTestPrint(i) : '') + '</tr>';
     if (i.status === 'cancelled') return '';
     var write = canType(i);
-    if (i.layout === 'culture') return head + '<tr><td colspan="' + ncol() + '" class="small">Culture and sensitivity is entered on the order page. <a href="#ord/' + esc(o.id) + '" tabindex="-1">Open the order</a></td></tr>';
+    if (i.layout === 'culture') return head + '<tr data-qi="' + esc(i.id) + '"><td colspan="' + ncol() + '" class="small">Culture and sensitivity is entered on the order page. <a href="#ord/' + esc(o.id) + '" tabindex="-1">Open the order</a></td></tr>';
     if (i.layout === 'narrative') {
       var n = i.narrative || {};
       return head + [['gross', 'Specimen / gross'], ['micro', 'Microscopy'], ['impression', 'Impression / diagnosis']].map(function (x) {
-        return '<tr><td class="qsn"></td><td>' + x[1] + '</td><td colspan="' + (ncol() - 2) + '">' + (write ? '<textarea class="qv qn" rows="' + (x[0] === 'micro' ? 3 : 2) + '" data-c="qn" data-item="' + esc(i.id) + '" data-k="' + x[0] + '" aria-label="' + esc(i.name + ' ' + x[1]) + '">' + esc(n[x[0]] || '') + '</textarea>' : esc(n[x[0]] || '—')) + '</td></tr>';
+        return '<tr data-qi="' + esc(i.id) + '"><td class="qsn"></td><td>' + x[1] + '</td><td colspan="' + (ncol() - 2) + '">' + (write ? '<textarea class="qv qn" rows="' + (x[0] === 'micro' ? 3 : 2) + '" data-c="qn" data-item="' + esc(i.id) + '" data-k="' + x[0] + '" aria-label="' + esc(i.name + ' ' + x[1]) + '">' + esc(n[x[0]] || '') + '</textarea>' : esc(n[x[0]] || '—')) + '</td></tr>';
       }).join('');
     }
     var grp = '';
     var rows = (i.params || []).filter(function (pp) { return !pp.hidden; }).map(function (pp) {
       var r = (i.results || {})[pp.code] || {}, g = '';
-      if (pp.group && pp.group !== grp) { grp = pp.group; g = '<tr class="grp"><td colspan="' + ncol() + '">' + esc(pp.group) + '</td></tr>'; }
+      if (pp.group && pp.group !== grp) { grp = pp.group; g = '<tr class="grp" data-qi="' + esc(i.id) + '" data-grp="' + esc(pp.group) + '"><td colspan="' + ncol() + '">' + esc(pp.group) + '</td></tr>'; }
       var cell = write ? inputFor(i, pp, r.v || '') : '<b class="' + (r.flag ? 'flag ' + esc(r.flag) : '') + '">' + esc(r.v || '') + '</b>';
-      return g + '<tr data-item="' + esc(i.id) + '" data-code="' + esc(pp.code) + '" class="' + (LIS.isCritical(r.flag) ? 'cr' : r.flag ? 'ab' : '') + (H.rowOff && H.rowOff(i, pp) ? ' rc-off' : '') + '">' +
+      return g + '<tr data-qi="' + esc(i.id) + '" data-item="' + esc(i.id) + '" data-code="' + esc(pp.code) + '" data-name="' + esc(pp.name) + '" data-pg="' + esc(pp.group || '') + '" class="' + (LIS.isCritical(r.flag) ? 'cr' : r.flag ? 'ab' : '') + (H.rowOff && H.rowOff(i, pp) ? ' rc-off' : '') + '">' +
         '<td class="qsn">' + (++sn) + '</td><td>' + esc(pp.name) + (pp.reviewNeeded ? ' <span class="chip urgent qr-rev" title="This reference range came from the old system or the starter list. The pathologist has not checked it yet.">range under review</span>' : '') + '</td>' +
         '<td>' + cell + '</td><td class="fl"><span class="flag ' + esc(r.flag || '') + '">' + esc(r.flag || '') + '</span></td>' +
         '<td class="small rng">' + esc(r.range || pp.range || '') + '</td><td class="small">' + esc(pp.unit || '') + '</td>' + (H.quickRowCell ? H.quickRowCell(i, pp) : '') + '</tr>';
@@ -172,21 +172,60 @@
         (verifier ? '<button class="btn green" type="button" data-a="q-approve">Save, approve &amp; print <span class="kbd">Ctrl+Shift+Enter</span></button>' : '') : '') +
       (o.items.some(locked) ? '<button class="btn blue" type="button" data-a="q-print" data-id="' + esc(o.id) + '">Print report</button>' : '') + (H.designSelect ? H.designSelect() : '') +
       '<a class="btn ghost" href="#ord/' + esc(o.id) + '">Order page</a><button class="btn ghost" type="button" data-a="q-next">Another bill <span class="kbd">Ctrl+.</span></button></div></div>' +
-      '<div id="qmsg" aria-live="polite">' + msgHtml(m) + '</div>' + critForms() + '</div>';
+      '<div id="qmsg" aria-live="polite">' + msgHtml(m) + '</div>' + critForms() + '</div>' + (L.sigPicker ? L.sigPicker(o) : '');
     var help = open ? '<p class="small muted qr-help"><span class="kbd">Enter</span> or <span class="kbd">Tab</span> next box · <span class="kbd">Shift+Enter</span> back · ' +
       '<span class="kbd">Ctrl+Enter</span> save · ' + (verifier ? '<span class="kbd">Ctrl+Shift+Enter</span> save, approve and print · ' : '') + 'A test with every box filled is saved as complete; the rest as partial. Grey boxes are worked out by a formula.' +
       (rc() ? ' <b>S</b>: untick to leave the row off the report; <b>Print</b>: untick to leave the whole test off.' : '') + '</p>' :
       (!o.can.enter ? '<p class="alert warn">Your lab role cannot enter results. Ask the lab admin for the technician role.</p>' : '');
     sn = 0;
-    var table = '<div class="card"><div class="row" style="justify-content:flex-end;margin-bottom:4px"><button class="btn sm ghost" type="button" data-a="q-wide" aria-pressed="' + wide() + '" title="Use the whole width of the screen for the grid">' + (wide() ? 'Normal columns' : 'Expand columns') + '</button></div>' +
+    var table = '<div class="card"><div class="row" style="justify-content:flex-end;margin-bottom:4px">' + filterBar(o) + '<button class="btn sm ghost" type="button" data-a="q-wide" aria-pressed="' + wide() + '" title="Use the whole width of the screen for the grid">' + (wide() ? 'Normal columns' : 'Expand columns') + '</button></div>' +
       '<div class="tw"><table class="rg qr' + (wide() ? ' qr-wide' : '') + '"><thead><tr><th class="qsn">Sn</th><th>Particular</th><th>Finding</th><th>Flag</th><th>Ref-Range</th><th>Unit</th>' + (H.quickRowHead ? H.quickRowHead() : '') + '</tr></thead><tbody>' +
       o.items.map(itemRows).join('') + '</tbody></table></div>' + help + '</div>';
     L.app(head + table);
     $('#app').classList.toggle('qr-full', wide());
     prefill();
     calc();
-    if (focus) { var first = $$('.qv:not([readonly])').filter(function (x) { return !x.value; })[0] || $('.qv:not([readonly])'); if (first) first.focus(); else { var b = $('[data-a=q-print]') || $('[data-a=q-next]'); if (b) b.focus(); } }
+    applyFilter();
+    if (focus) { var bx = boxes(), first = bx.filter(function (x) { return !x.value; })[0] || bx[0]; if (first) first.focus(); else { var b = $('[data-a=q-print]') || $('[data-a=q-next]'); if (b) b.focus(); } }
   }
+  // MediMaster's Perform Report filters: test group (or department) and "Particular" (the row name). Rows are only hidden,
+  // so typed values stay; Enter / Tab skip hidden boxes. The choice stays for the next bill until it is cleared.
+  Q.filt = { grp: '', q: '' };
+  function groupsOf(o) {
+    var seen = {}, out = [];
+    o.items.forEach(function (i) { if (i.status === 'cancelled') return; var g = i.testGroup || i.dept || ''; if (g && !seen[g]) { seen[g] = 1; out.push(g); } });
+    return out;
+  }
+  function filterBar(o) {
+    var gs = groupsOf(o), f = Q.filt;
+    if (f.grp && gs.indexOf(f.grp) < 0) f.grp = '';
+    return '<div class="qr-filt" role="search"><label class="f">Test group<select class="inp" data-c="qfgrp">' + L.opt('', 'All groups', f.grp) + gs.map(function (g) { return L.opt(g, g, f.grp); }).join('') + '</select></label>' +
+      '<label class="f">Particular<input class="inp" data-c="qfq" value="' + esc(f.q) + '" placeholder="e.g. Hb, sugar" autocomplete="off"></label>' +
+      '<span class="small muted" id="qfn" aria-live="polite"></span></div>';
+  }
+  function applyFilter() {
+    var o = Q.order; if (!o) return;
+    var g = Q.filt.grp, q = Q.filt.q.trim().toLowerCase(), shown = 0, total = 0;
+    o.items.forEach(function (i) {
+      if (i.status === 'cancelled') return;
+      var inGrp = !g || (i.testGroup || i.dept || '') === g, nameHit = !q || String(i.name).toLowerCase().indexOf(q) >= 0 || String(i.code).toLowerCase().indexOf(q) >= 0;
+      var rows = $$('tr[data-qi="' + i.id + '"]'), any = false;
+      rows.forEach(function (tr) {
+        if (tr.classList.contains('qr-test') || tr.classList.contains('grp')) return;
+        var nm = (tr.getAttribute('data-name') || '').toLowerCase(), hit = inGrp && (nameHit || (nm && nm.indexOf(q) >= 0) || (tr.getAttribute('data-code') || '').toLowerCase() === q);
+        if (tr.hasAttribute('data-name')) total++;
+        tr.classList.toggle('qr-hide', !hit); if (hit) { any = true; if (tr.hasAttribute('data-name')) shown++; }
+      });
+      rows.forEach(function (tr) {
+        if (tr.classList.contains('qr-test')) tr.classList.toggle('qr-hide', !any);
+        else if (tr.classList.contains('grp')) { var pg = tr.getAttribute('data-grp'); tr.classList.toggle('qr-hide', !rows.some(function (x) { return x.getAttribute('data-pg') === pg && !x.classList.contains('qr-hide'); })); }
+      });
+    });
+    var n = $('#qfn'); if (n) n.textContent = g || q ? 'Showing ' + shown + ' of ' + total + ' rows' : '';
+  }
+  IN['ch:qfgrp'] = function (el) { Q.filt.grp = el.value; applyFilter(); };
+  IN.qfq = function (el) { Q.filt.q = el.value; applyFilter(); };
+
   // results typed on the New report screen (lab11.js): put into the boxes of this order once, as typed-not-saved
   function prefill() {
     var v = Q.prefill, n = 0; Q.prefill = null;
@@ -293,7 +332,7 @@
   };
 
   // ------------------------------------------------------------- keyboard
-  function boxes() { return $$('.qv').filter(function (x) { return !x.readOnly && !x.disabled; }); }
+  function boxes() { return $$('.qv').filter(function (x) { return !x.readOnly && !x.disabled && !(x.closest && x.closest('.qr-hide')); }); }
   document.addEventListener('keydown', function (e) {
     if (!S.me || !S.me.lab) return;
     // Ctrl+. (as in MediMaster) or Alt+Q: the open box, from anywhere in the lab portal
