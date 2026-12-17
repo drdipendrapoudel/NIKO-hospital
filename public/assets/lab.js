@@ -495,10 +495,12 @@
     }).catch(fail($('#smsg')));
   };
   A.labels = function (el) { openPdf('/api/l/orders/' + S.order.id + '/labels?size=' + el.getAttribute('data-s')); };
-  var withDesign = function (u) { return H.withDesign ? H.withDesign(u) : u; };
-  A['pdf-draft'] = function () { openPdf(withDesign('/api/l/orders/' + S.order.id + '/pdf?draft=1')); };
+  // Print (the lab's print design: the pre-printed pad, no hospital header) or view (always the letterhead)
+  var withDesign = function (u) { return H.withDesign ? H.withDesign(u) : u + (u.indexOf('?') >= 0 ? '&' : '?') + 'print=1'; };
+  A['pdf-draft'] = function () { openPdf('/api/l/orders/' + S.order.id + '/pdf?draft=1'); };
   A.pdf = function () { openPdf(withDesign('/api/l/orders/' + S.order.id + '/pdf')); };
-  A['pdf-plain'] = function () { openPdf('/api/l/orders/' + S.order.id + '/pdf?lh=0'); };
+  A['pdf-view'] = function () { openPdf('/api/l/orders/' + S.order.id + '/pdf'); };
+  A['pdf-plain'] = function () { openPdf('/api/l/orders/' + S.order.id + '/pdf?print=1&lh=0'); };
   A.slip = function () {
     var o = S.order, h = S.me.hospital, live = o.items.filter(function (i) { return i.status !== 'cancelled'; });
     var tat = Math.max.apply(null, live.map(function (i) { return i.tat || 24; }));
@@ -581,8 +583,8 @@
     }).catch(fail($('#app')));
   };
   function dsel() { return $$('[data-c=dsel]').filter(function (x) { return x.checked; }).map(function (x) { return x.value; }); }
-  A.bprint = function () { var ids = dsel(); if (!ids.length) return flash($('#dmsg'), 'Select reports first'); openPdf('/api/l/print?ids=' + ids.join(',')); };
-  A.bprinttoday = function () { openPdf('/api/l/print?date=' + S.me.today); };
+  A.bprint = function () { var ids = dsel(); if (!ids.length) return flash($('#dmsg'), 'Select reports first'); openPdf(withDesign('/api/l/print?ids=' + ids.join(','))); };
+  A.bprinttoday = function () { openPdf(withDesign('/api/l/print?date=' + S.me.today)); };
   A.bsend = function (el) {
     var ids = dsel(); if (!ids.length) return flash($('#dmsg'), 'Select reports first');
     el.disabled = true;

@@ -94,6 +94,13 @@ table.rg.qr tr.qr-test .qr-tname{font-weight:800}
 .pd-kind{border:0;padding:0;margin:0}
 .pd-diagram{display:flex;justify-content:center;background:#f4f6fa;border-radius:10px;padding:10px}
 .pd-frame{width:100%;height:640px;border:1px solid #dbe3ee;border-radius:8px;background:#fff}
+.pd-use{font-size:12px;margin-top:2px;background:#eef3fb;color:#1f5fae}
+.pd-use.pd-print{background:#e7f5ec;color:#17663a}
+.pd-mm{border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.pd-mm summary{cursor:pointer;font-weight:600}
+.pd-mmd{border-top:1px solid var(--line);padding:6px 0;margin-top:6px}
+.pd-mmd ul{margin:4px 0 4px 18px;padding:0}
+.pd-html{max-height:240px;overflow:auto;white-space:pre-wrap;word-break:break-all;background:#f6f8fb;padding:6px;border-radius:6px;font-size:11px}
 th.rc-col,td.rc-col{width:1%;text-align:center;white-space:nowrap}
 tr.rc-off td{color:#8a94a6;text-decoration:line-through;text-decoration-color:#b8c0cc}
 tr.rc-off td.rc-col,tr.rc-off input,tr.rc-off select,tr.rc-off textarea{text-decoration:none}

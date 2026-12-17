@@ -23,7 +23,7 @@
   L.quickIsDirty = function () { return !!Q.dirty; };
   // New report (no bill, lab11.js): results typed with a new investigation go into the grid of the order it made
   L.quickPrefill = function (values, info) { Q.prefill = values || {}; Q.made = info || null; };
-  var withDesign = function (u) { return H.withDesign ? H.withDesign(u) : u; };
+  var withDesign = function (u) { return H.withDesign ? H.withDesign(u) : u + (u.indexOf('?') >= 0 ? '&' : '?') + 'print=1'; }; // a print: the lab's print design
   // the grid reads like MediMaster's pen page: Sn, Particular, Finding, Flag, Ref-Range, Unit, then S (show the row on the
   // report) and Print (print the test at all) from the row controls (lab8.js, feature labRowCtl)
   var rc = function () { return !!(H.quickRowHead && H.quickRowHead()); };
@@ -284,7 +284,7 @@
     if (t) t.classList.toggle('qr-wide', on2); $('#app').classList.toggle('qr-full', on2);
     if (b) { b.textContent = on2 ? 'Normal columns' : 'Expand columns'; b.setAttribute('aria-pressed', String(on2)); }
   };
-  A['q-print'] = function (el) { L.openPdf(el.getAttribute('data-lh') === '0' ? '/api/l/orders/' + encodeURIComponent(el.getAttribute('data-id')) + '/pdf?lh=0' : withDesign('/api/l/orders/' + encodeURIComponent(el.getAttribute('data-id')) + '/pdf')); };
+  A['q-print'] = function (el) { L.openPdf(el.getAttribute('data-lh') === '0' ? '/api/l/orders/' + encodeURIComponent(el.getAttribute('data-id')) + '/pdf?print=1&lh=0' : withDesign('/api/l/orders/' + encodeURIComponent(el.getAttribute('data-id')) + '/pdf')); };
   F.qcrit = function (f) {
     var id = f.getAttribute('data-id');
     api('POST', '/api/l/orders/' + encodeURIComponent(Q.order.id) + '/items/' + encodeURIComponent(id) + '/critical', { to: f.to.value, note: f.note.value }).then(function () {

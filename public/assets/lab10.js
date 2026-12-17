@@ -24,7 +24,7 @@
   function today() { return S.me.today; }
   function addDays(d, n) { return new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10); }
   function navShown(k) { var x = L.NAV.filter(function (n) { return n.k === k; })[0]; return !!(x && x.show()); }
-  var withDesign = function (u) { return H.withDesign ? H.withDesign(u) : u; };
+  var withDesign = function (u) { return H.withDesign ? H.withDesign(u) : u + (u.indexOf('?') >= 0 ? '&' : '?') + 'print=1'; }; // a print: the lab's print design
 
   // the new screens (their entries decide, as every NAV entry does, whether the screen may be opened)
   L.NAV.push({ k: 'dash', label: 'Lab Dashboard', show: function () { return lab() && on('labTools'); } },
@@ -271,8 +271,9 @@
   A['l10-more'] = function (el) { var id = el.getAttribute('data-id'); IV.more = IV.more === id ? '' : id; drawRows(); var x = $('.l10-morerow button'); if (x && IV.more) x.focus(); };
   function pdfUrl(id) { return '/api/l/orders/' + encodeURIComponent(id) + '/pdf'; }
   A['l10-print'] = function (el) { L.openPdf(withDesign(pdfUrl(el.getAttribute('data-id')))); };
-  A['l10-view'] = function (el) { L.openPdf(withDesign(pdfUrl(el.getAttribute('data-id')))); };
-  A['l10-draft'] = function (el) { L.openPdf(withDesign(pdfUrl(el.getAttribute('data-id')) + '?draft=1')); };
+  // viewing has the hospital letterhead; only Print uses the print design (the pre-printed pad)
+  A['l10-view'] = function (el) { L.openPdf(pdfUrl(el.getAttribute('data-id'))); };
+  A['l10-draft'] = function (el) { L.openPdf(pdfUrl(el.getAttribute('data-id')) + '?draft=1'); };
   A['l10-label'] = function (el) { L.openPdf('/api/l/orders/' + encodeURIComponent(el.getAttribute('data-id')) + '/labels?size=50x25'); };
   function rowOf(id) { return (IV.d.rows || []).filter(function (r) { return r.id === id; })[0] || {}; }
   function send(id, body, what) {

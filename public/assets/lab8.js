@@ -1,8 +1,10 @@
 /* NIKO Hospital — lab portal, part 8: what MediMaster's Print Design, Perform Report ticks, Reference templates,
    Combined Report and "PDF as the report" did, each behind its own feature switch:
-     labPad        print designs (with letterhead / pre-printed pad) chosen next to every print button; the computer
-                   remembers the last one (localStorage), the lab has a default; "Print designs" screen for the lab
-                   admin with a page diagram, the calibration page and a sample report.
+     labPad        print designs (with letterhead / pre-printed pad) chosen next to every print button. Printing uses
+                   the lab's print design (default: the pre-printed pad, no hospital header); viewing and sending always
+                   have the letterhead. A computer remembers a pad design picked here (localStorage); picking the
+                   letterhead for an odd print lasts until the page is reloaded. "Print designs" screen for the lab
+                   admin with a page diagram, the calibration page, a sample report and "Use MediMaster's margins".
      labRowCtl     "On report" tick per row, "Start on a new page" and "Leave comments off the report" per test, on the
                    order page and in Quick Report.
      labCombined   "Combined report…" on the order page: pick the patient's approved orders, one PDF.
@@ -22,7 +24,7 @@
   var lab = function () { return !!(S.me && S.me.lab); };
   var admin = function () { return lab() && has('lab-admin'); };
   var DONE = ['verified', 'sent'];
-  var P = { designs: null, loading: null, findings: null, floading: null };
+  var P = { designs: null, loading: null, findings: null, floading: null, pick: '' };
   var KEY = 'niko.lab.printDesign';
 
   // ================================================================ print designs (labPad)
@@ -34,31 +36,40 @@
     return P.loading;
   }
   function stored() { try { return localStorage.getItem(KEY) || ''; } catch (_) { return ''; } }
+  function byId(id) { var d = P.designs; return d ? d.list.filter(function (x) { return x.id === id; })[0] : null; }
+  // the design a print uses: one picked on this page, else this computer's pad design, else the lab's print design
   function current() {
     var d = P.designs; if (!d) return '';
-    var v = stored();
-    return d.list.some(function (x) { return x.id === v; }) ? v : d['default'];
+    if (P.pick && byId(P.pick)) return P.pick;
+    var v = byId(stored());
+    return v && !v.letterhead ? v.id : d.printDesign || d['default'];
   }
   function designOptions() {
     var d = P.designs; if (!d) return '<option value="">Loading…</option>';
-    var cur = current();
-    return d.list.map(function (x) { return opt(x.id, x.name + (x.id === d['default'] ? ' (lab default)' : ''), cur); }).join('');
+    var cur = current(), pd = d.printDesign || d['default'];
+    return d.list.map(function (x) { return opt(x.id, x.name + (x.id === pd ? ' (lab’s print design)' : ''), cur); }).join('');
   }
   function fillSelects() { $$('select[data-c=pdesign]').forEach(function (el) { el.innerHTML = designOptions(); }); }
   H.designSelect = function () {
     if (!on('labPad') || !lab()) return '';
     loadDesigns();
-    return '<label class="pd-pick small" data-feature="labPad" title="How the report is printed. This computer remembers your choice.">Print design <select class="inp" data-c="pdesign">' + designOptions() + '</select></label>';
+    return '<label class="pd-pick small" data-feature="labPad" title="How Print puts the report on paper (the pre-printed pad: no hospital header). Viewing and sending always have the letterhead.">Print design <select class="inp" data-c="pdesign">' + designOptions() + '</select></label>';
   };
   IN['ch:pdesign'] = function (t) {
-    try { localStorage.setItem(KEY, t.value); } catch (_) { /* private window: the choice lasts until the page is closed */ }
+    var x = byId(t.value);
+    P.pick = t.value;
+    // a pad design is remembered on this computer; the letterhead is for an odd print and is not
+    try { if (x && !x.letterhead) localStorage.setItem(KEY, t.value); } catch (_) { /* private window: the choice lasts until the page is closed */ }
     $$('select[data-c=pdesign]').forEach(function (el) { el.value = t.value; });
   };
+  // A PRINT url: ?print=1 (the server uses the lab's print design) and the design picked here
   H.withDesign = function (u) {
+    u = u + (u.indexOf('?') >= 0 ? '&' : '?') + 'print=1';
     if (!on('labPad')) return u;
     var c = current();
-    return c ? u + (u.indexOf('?') >= 0 ? '&' : '?') + 'design=' + encodeURIComponent(c) : u;
+    return c ? u + '&design=' + encodeURIComponent(c) : u;
   };
+  H.printUrl = H.withDesign;
   // links that print a report (print list, old reports): the design is added when they are clicked
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[data-design-link]'); if (!a) return;
@@ -68,19 +79,19 @@
   // the order page's print buttons
   H.printBtns = function (o) {
     var done = o.items.some(function (i) { return i.locked; });
-    return (done ? '<button class="btn sm blue" type="button" data-a="pdf">Report PDF</button>' + (on('labPad') ? '' : '<button class="btn sm ghost" type="button" data-a="pdf-plain">Plain paper</button>') : '') +
+    return (done ? '<button class="btn sm blue" type="button" data-a="pdf" title="Print on the lab’s pre-printed pad (no hospital header)">Print report</button><button class="btn sm ghost" type="button" data-a="pdf-view" title="Open the report with the hospital letterhead, as the patient and doctors get it">View report</button>' + (on('labPad') ? '' : '<button class="btn sm ghost" type="button" data-a="pdf-plain">Plain paper</button>') : '') +
       H.designSelect() + (done && on('labCombined') ? '<button class="btn sm ghost" type="button" data-a="cmb-open" data-feature="labCombined">Combined report…</button>' : '');
   };
   H.orderBox = function () { return '<div id="cmbBox"></div>'; };
 
   // ---------------------------------------------------------------- the Print designs screen (lab admin)
-  var X = { list: null, def: '', sel: '', dirty: false, show: 'cal', msg: null, caps: { top: 100, bottom: 100, left: 50, right: 50 }, mm: [] };
+  var X = { list: null, def: '', sel: '', dirty: false, show: 'cal', msg: null, caps: { top: 100, bottom: 100, left: 50, right: 50 }, mm: [], mmInfo: null };
   L.NAV.push({ k: 'designs', label: 'Print designs', show: function () { return admin() && on('labPad'); } });
   V.designs = function () {
     L.loading();
     loadDesigns(true).then(function (d) {
       if (!d) return L.app('<div class="card alert err">The print designs could not be loaded. <button class="btn sm ghost" type="button" data-a="reload">Try again</button></div>');
-      X.list = d.list.map(function (x) { return Object.assign({}, x); }); X.def = d['default']; X.caps = d.caps; X.mm = d.mmDesigns || []; X.dirty = false;
+      X.list = d.list.map(function (x) { return Object.assign({}, x); }); X.def = d.printDesign || d['default']; X.caps = d.caps; X.mm = d.mmDesigns || []; X.dirty = false;
       if (!X.list.some(function (x) { return x.id === X.sel; })) X.sel = (X.list.filter(function (x) { return !x.letterhead; })[0] || X.list[0]).id;
       drawDesigns();
     });
@@ -90,12 +101,15 @@
   var FONT = [['0', 'As in Lab settings'], ['0.9', 'Smaller'], ['0.95', 'A little smaller'], ['1.05', 'A little larger'], ['1.1', 'Larger']];
   function drawDesigns() {
     var d = sel(), m = X.msg; X.msg = null;
-    var list = '<div class="card"><h2>Designs</h2><p class="small muted">The lab default is used when a computer has not chosen a design yet. Each computer remembers the design it printed with last.</p>' +
+    var list = '<div class="card"><h2>Designs</h2><p class="small">Printing is on the lab’s letter pad, which already has the hospital letterhead printed on it: <b>Print</b> leaves the header off and keeps the pad’s blank space. Viewing on screen and sending (WhatsApp, email, SMS links, the patient’s and doctors’ copies) always has the hospital letterhead.</p>' +
+      '<p class="small muted">Tick the design used when printing. Staff can still pick another next to a Print button for an odd case; a pad design they pick is remembered on that computer.</p>' +
       '<div class="pd-list" role="radiogroup" aria-label="Designs">' + X.list.map(function (x) {
-        return '<div class="pd-item' + (x.id === X.sel ? ' sel' : '') + '"><button type="button" class="pd-name" data-a="pd-pick" data-id="' + esc(x.id) + '" aria-pressed="' + (x.id === X.sel) + '"><b>' + esc(x.name) + '</b><span class="small muted">' + esc(summary(x)) + (x.fontScale ? ' · font ' + esc((FONT.filter(function (f) { return Number(f[0]) === x.fontScale; })[0] || ['', x.fontScale])[1].toLowerCase()) : '') + '</span></button>' +
-          '<label class="small pd-def"><input type="radio" name="pd-default" data-c="pd-default" value="' + esc(x.id) + '"' + (x.id === X.def ? ' checked' : '') + '> Lab default</label></div>';
+        var view = x.id === 'letterhead';
+        return '<div class="pd-item' + (x.id === X.sel ? ' sel' : '') + '"><button type="button" class="pd-name" data-a="pd-pick" data-id="' + esc(x.id) + '" aria-pressed="' + (x.id === X.sel) + '"><b>' + esc(x.name) + '</b><span class="small muted">' + esc(summary(x)) + (x.fontScale ? ' · font ' + esc((FONT.filter(function (f) { return Number(f[0]) === x.fontScale; })[0] || ['', x.fontScale])[1].toLowerCase()) : '') + '</span>' +
+          (view ? '<span class="chip pd-use">Used when viewing or sending (always with letterhead)</span>' : '') + (x.id === X.def ? '<span class="chip pd-use pd-print">Used when printing</span>' : '') + '</button>' +
+          '<label class="small pd-def"><input type="radio" name="pd-default" data-c="pd-default" value="' + esc(x.id) + '"' + (x.id === X.def ? ' checked' : '') + '> Used when printing</label></div>';
       }).join('') + '</div><div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-a="pd-add">Add a design</button></div>' +
-      (X.mm.length ? '<p class="small muted" style="margin-top:8px">MediMaster had: ' + esc(X.mm.join(', ')) + '. Their HTML is kept for reference only; “Without letterhead” is rebuilt here as the pre-printed pad design.</p>' : '') + '</div>';
+      (X.mm.length ? '<p class="small muted" style="margin-top:8px">MediMaster had: ' + esc(X.mm.join(', ')) + '. Its “Without letterhead” design is rebuilt here as the pre-printed pad design; “Use MediMaster’s margins” reads its top and bottom gaps from its HTML.</p>' : '') + '</div>';
     var cap = function (k) { return X.caps[k]; };
     var num = function (k, label) { return '<label class="f">' + label + ' <span class="small muted">(0–' + cap(k) + ' mm)</span><input class="inp" type="number" min="0" max="' + cap(k) + '" step="0.5" name="' + k + '" data-c="pd-f" value="' + esc(d[k]) + '"' + (d.letterhead ? ' disabled' : '') + '></label>'; };
     var form = '<form class="card grid" data-form="pd-save" autocomplete="off"><h2>' + esc(d.name) + (d.builtIn ? ' <span class="chip">built in</span>' : '') + '</h2>' +
@@ -108,6 +122,8 @@
       '<div class="grid g2">' + num('top', 'Top blank space') + num('bottom', 'Bottom blank space') + num('left', 'Left') + num('right', 'Right') + '</div>' +
       '<label class="f">Font size<select class="inp" name="fontScale" data-c="pd-f">' + FONT.map(function (f) { return opt(f[0], f[1], String(d.fontScale || 0)); }).join('') + '</select></label>' +
       '<div class="msg" id="pdmsg">' + (m ? '<div class="alert ' + (m.kind || 'ok') + '">' + esc(m.text) + '</div>' : '') + '</div>' +
+      (!d.letterhead && X.mm.length ? '<div class="row"><button class="btn ghost" type="button" data-a="pd-mm" title="Fill the blank space with the margins of MediMaster’s “Without LetterHead” design; check and save">Use MediMaster’s margins</button></div>' : '') +
+      mmBox() +
       '<div class="row"><button class="btn" type="submit">Save designs</button>' +
       '<button class="btn ghost" type="button" data-a="pd-cal">Print calibration page</button>' +
       (!d.builtIn ? '<button class="btn ghost red" type="button" data-a="pd-del">Remove this design</button>' : '') + '</div>' +
@@ -117,7 +133,7 @@
       '<button type="button" class="btn sm ' + (X.show === 'cal' ? '' : 'ghost') + '" data-a="pd-show" data-k="cal" aria-pressed="' + (X.show === 'cal') + '">Calibration page</button>' +
       '<button type="button" class="btn sm ' + (X.show === 'rep' ? '' : 'ghost') + '" data-a="pd-show" data-k="rep" aria-pressed="' + (X.show === 'rep') + '">Sample report</button></div></div>' +
       '<iframe id="pdPrev" title="Preview of the design" class="pd-frame"></iframe></div>';
-    L.app('<h1>Print designs <span class="small muted">letterhead or the lab’s pre-printed pad</span></h1><div class="split"><div>' + list + form + '</div><div>' + right + '</div></div>');
+    L.app('<h1>Print designs <span class="small muted">print on the pre-printed pad, view and send with the letterhead</span></h1><div class="split"><div>' + list + form + '</div><div>' + right + '</div></div>');
     preview();
   }
   // A small A4 picture of the design: the blank pad areas shaded, the report box outlined
@@ -168,21 +184,47 @@
     var d = sel(); if (!d || d.builtIn) return;
     if (!confirm('Remove the design “' + d.name + '”? Reports already printed are not changed.')) return;
     X.list = X.list.filter(function (x) { return x.id !== d.id; });
-    if (X.def === d.id) X.def = 'letterhead';
+    if (X.def === d.id) X.def = 'pad';
     X.sel = X.list[0].id; X.dirty = true; save('Removed. Press “Save designs” to keep this.', true);
+  };
+  // MediMaster's margins: read from its print designs on the server, filled into the selected pad design (not saved)
+  function mmBox() {
+    var m = X.mmInfo; if (!m) return '';
+    return '<details class="pd-mm small"><summary>MediMaster’s print designs (' + m.list.length + ')</summary>' + m.list.map(function (x, k) {
+      var sg = x.suggested, sides = ['top', 'bottom', 'left', 'right'].map(function (s) { return s + ' ' + (sg[s] === null ? '—' : sg[s] + ' mm'); }).join(', ');
+      return '<div class="pd-mmd"><b>' + esc(x.name) + '</b>' + (k === m.pick ? ' <span class="chip">used</span>' : '') + '<div class="muted">Page ' + esc(x.pageSize || '—') + ' · type ' + esc(x.design_Type || '—') + ' · ' + esc(x.length) + ' characters of HTML</div>' +
+        '<div>Margins read: ' + esc(sides) + '</div>' + (x.found.length ? '<ul>' + x.found.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' : '<div class="muted">Nothing about margins found in its HTML.</div>') +
+        (x.design_Extra ? '<div class="muted">Extra: ' + esc(x.design_Extra.slice(0, 300)) + '</div>' : '') +
+        '<details><summary>HTML</summary><pre class="pd-html">' + esc(x.design_Data.slice(0, 20000)) + (x.design_Data.length > 20000 ? '\n…' : '') + '</pre></details></div>';
+    }).join('') + '</details>';
+  }
+  A['pd-mm'] = function (el) {
+    var d = sel(); if (!d || d.letterhead) return;
+    el.disabled = true;
+    api('GET', '/api/l/pad/mm-designs').then(function (m) {
+      X.mmInfo = m;
+      var x = m.list[m.pick];
+      if (!x) { X.msg = { kind: 'warn', text: 'MediMaster’s print designs say nothing about margins that could be read. Measure the pad with the calibration page instead.' }; return drawDesigns(); }
+      var got = [];
+      ['top', 'bottom', 'left', 'right'].forEach(function (s) { var v = x.suggested[s]; if (v !== null && v !== undefined) { d[s] = Math.max(0, Math.min(X.caps[s], v)); got.push(s + ' ' + d[s] + ' mm'); } });
+      if (!got.length) { X.msg = { kind: 'warn', text: '“' + x.name + '” has no margins that could be read. Measure the pad with the calibration page instead.' }; return drawDesigns(); }
+      X.dirty = true;
+      X.msg = { kind: 'warn', text: 'Filled from MediMaster’s “' + x.name + '”: ' + got.join(', ') + '. Check the calibration page on the real pad, then press “Save designs”.' };
+      drawDesigns();
+    }).catch(function (e) { el.disabled = false; if (!e.login) { X.msg = { kind: 'err', text: e.message }; drawDesigns(); } });
   };
   A['pd-cal'] = function () { var d = sel(); L.openPdf('/api/l/pad/calibration.pdf?d=' + asQuery(d)); };
   function save(note, draft) {
     if (draft) { X.msg = { kind: 'warn', text: note }; return drawDesigns(); }
     var list = X.list.map(function (x) { var y = Object.assign({}, x); if (/^new\d/.test(y.id)) delete y.id; return y; });
     var selName = (sel() || {}).name;
-    api('POST', '/api/l/pad/designs', { list: list, 'default': /^new\d/.test(X.def) ? undefined : X.def }).then(function (d) {
+    api('POST', '/api/l/pad/designs', { list: list, printDesign: /^new\d/.test(X.def) ? undefined : X.def }).then(function (d) {
       P.designs = d; X.list = d.list.map(function (x) { return Object.assign({}, x); }); X.dirty = false;
       var again = X.list.filter(function (x) { return x.name === selName; })[0]; if (again) X.sel = again.id;
       // a new design chosen as the default: set it now that it has an id
       var pick = $('input[data-c=pd-default]:checked'), want = pick && pick.value;
-      if (want && /^new\d/.test(want) && again) return api('POST', '/api/l/pad/designs', { list: X.list, 'default': again.id }).then(function (d2) { P.designs = d2; X.def = d2['default']; X.msg = { text: 'Saved. Print the calibration page on the pad to check it.' }; drawDesigns(); });
-      X.def = d['default']; X.msg = { text: 'Saved. Print the calibration page on the pad to check it.' }; drawDesigns();
+      if (want && /^new\d/.test(want) && again) return api('POST', '/api/l/pad/designs', { list: X.list, printDesign: again.id }).then(function (d2) { P.designs = d2; X.def = d2.printDesign; X.msg = { text: 'Saved. Print the calibration page on the pad to check it.' }; drawDesigns(); });
+      X.def = d.printDesign; X.msg = { text: 'Saved. Print the calibration page on the pad to check it.' }; drawDesigns();
     }).catch(function (e) { if (!e.login) { X.msg = { kind: 'err', text: e.message }; drawDesigns(); } });
   }
   F['pd-save'] = function () { save(); };
