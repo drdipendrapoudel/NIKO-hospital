@@ -206,7 +206,7 @@
       if (o.labOpen !== undefined) k.push(['lab', o.labOpen, t('Open lab orders', 'खुला ल्याब अर्डर'), 0], ['lab', o.labUnmatched, t('Reports to match', 'मिलाउन बाँकी रिपोर्ट'), o.labUnmatched]);
       if (o.requestsOpen) k.push(['requests', o.requestsOpen, t('Open requests', 'खुला अनुरोध'), o.requestsOpen]);
       if (o.deskWaiting !== undefined) k.push(['counter', o.deskRegistered, t('Registered at the desk today', 'आज काउन्टरमा दर्ता'), 0], ['counter', o.deskWaiting, t('Waiting for a doctor / service', 'पर्खिरहेका बिरामी'), o.deskWaiting]);
-      if (o.imagingDrafts !== undefined) k.push(['imaging', o.imagingDrafts, t('USG / Echo drafts to finalise', 'अन्तिम गर्न बाँकी USG / इको'), o.imagingDrafts]);
+      if (o.imagingDrafts !== undefined) k.push(['imaging', o.imagingDrafts, a.reports && a.reports.custom ? t('Report drafts to finalise', 'अन्तिम गर्न बाँकी रिपोर्ट') : t('USG / Echo drafts to finalise', 'अन्तिम गर्न बाँकी USG / इको'), o.imagingDrafts]);
       if (o.billDues !== undefined) k.push(['billing', o.billDues, t('Patients with bills due', 'बिल बाँकी भएका बिरामी'), 0]);
       if (o.phLow !== undefined) k.push(['pharmacy', o.phLow, t('Medicines at re-order level', 'पुनः अर्डर गर्नुपर्ने औषधि'), o.phLow], ['pharmacy', o.phExpiring + o.phExpired, t('Batches expiring or expired', 'म्याद सकिँदै / नाघेका ब्याच'), o.phExpired]);
       if (o.ipBeds !== undefined) k.push(['ward', o.ipOccupied + ' / ' + o.ipBeds, t('Beds occupied', 'भरिएका बेड'), 0]);
@@ -272,8 +272,8 @@
       D('<h2 style="font-size:1.3rem">' + esc(t('Lab reports', 'ल्याब रिपोर्ट')) + '</h2>' + (list.length ? '<div class="list">' + list.map(function (r) {
         return '<div class="item"><div class="top"><h3>' + esc(r.title) + '</h3><span class="small muted">' + esc(fmt(r.date)) + '</span></div><div class="small muted">' + esc(r.name || '') + (r.age ? ', ' + esc(r.age) : '') + '</div><div class="acts"><a class="btn sm" href="api/p/reports/' + esc(r.id) + '/pdf" target="_blank" rel="noopener">' + icon('file') + esc(t('Download PDF', 'PDF डाउनलोड')) + '</a></div></div>';
       }).join('') + '</div>' : '<p class="empty">' + esc(t('No reports yet. When the lab finishes your tests, the report appears here and you get an email.', 'अहिलेसम्म रिपोर्ट छैन ।')) + '</p>') +
-        (img.length ? '<h2 style="font-size:1.3rem;margin-top:24px">' + esc(t('USG & Echo reports', 'USG र इको रिपोर्ट')) + '</h2><div class="list">' + img.map(function (r) {
-          return '<div class="item"><div class="top"><h3>' + esc(r.title) + '</h3><span class="small muted">' + esc(fmt(r.date)) + '</span></div><div class="small muted">' + esc(r.name || '') + (r.age ? ', ' + esc(r.age) : '') + (r.amended ? ' · ' + esc(t('amended', 'संशोधित')) : '') + '</div><div class="acts"><a class="btn sm" href="api/p/imaging/' + esc(r.id) + '/pdf?download=1" target="_blank" rel="noopener">' + icon('file') + esc(t('Download PDF', 'PDF डाउनलोड')) + '</a></div></div>';
+        (img.length ? '<h2 style="font-size:1.3rem;margin-top:24px">' + esc(img.some(function (r) { return r.kind !== 'usg' && r.kind !== 'echo'; }) ? t('Scan and other reports', 'स्क्यान र अन्य रिपोर्ट') : t('USG & Echo reports', 'USG र इको रिपोर्ट')) + '</h2><div class="list">' + img.map(function (r) {
+          return '<div class="item"><div class="top"><h3>' + esc(r.title) + (r.kindName ? ' <span class="tag">' + esc(r.kindName) + '</span>' : '') + '</h3><span class="small muted">' + esc(fmt(r.date)) + '</span></div><div class="small muted">' + esc(r.name || '') + (r.age ? ', ' + esc(r.age) : '') + (r.amended ? ' · ' + esc(t('amended', 'संशोधित')) : '') + '</div><div class="acts"><a class="btn sm" href="api/p/imaging/' + esc(r.id) + '/pdf?download=1" target="_blank" rel="noopener">' + icon('file') + esc(t('Download PDF', 'PDF डाउनलोड')) + '</a></div></div>';
         }).join('') + '</div>' : ''));
     }).catch(fail);
   };
@@ -445,8 +445,8 @@
 
   // people & access (Director)
   TABS.people = function () {
-    api('GET', 'api/acct/admin/accounts').then(function (list) {
-      P.cache.people = list;
+    Promise.all([api('GET', 'api/acct/admin/accounts'), api('GET', 'api/p/imaging/meta').then(function (m) { return m.kinds; }).catch(function () { return null; })]).then(function (res) {
+      var list = res[0]; P.cache.people = list; P.cache.reportKinds = res[1];
       var f = P.peopleFilter || { q: '', type: 'staff' };
       var docs = N.doctors();
       var nsOld = $('#newStaff'), nsVals = nsOld ? $$('input,select', nsOld).map(function (x) { return x.type === 'checkbox' ? x.checked : x.value; }) : null;
@@ -460,15 +460,31 @@
             '<div class="form-grid" style="margin-top:12px" data-acct="' + esc(a.id) + '"><div class="two"><label class="f">' + esc(t('Status', 'स्थिति')) + '<select data-k="status">' + ['active', 'pending', 'rejected', 'disabled'].map(function (s) { return opt(s, s, a.status); }).join('') + '</select></label>' +
             (a.type === 'staff' ? '<label class="f">' + esc(t('Staff type', 'प्रकार')) + '<select data-k="staffRole">' + ['doctor', 'nursing', 'lab', 'pharmacy', 'management', 'counter', 'radiology', 'labclient', 'rider'].map(function (r) { return opt(r, roleName(r), a.staffRole); }).join('') + '</select></label>' : '<span></span>') + '</div>' +
             (a.type === 'staff' && a.staffRole === 'lab' ? '<label class="f">' + esc(t('Lab portal roles (none chosen = reception, phlebotomy, technician)', 'ल्याब पोर्टल भूमिका')) + '<select data-k="labRoles" multiple size="6">' + [['reception', 'Reception'], ['phlebotomy', 'Phlebotomy'], ['technician', 'Technician'], ['verifier', 'Verifier / pathologist'], ['lab-admin', 'Lab admin (masters, clients, money)'], ['rider', 'Rider']].map(function (r) { return '<option value="' + r[0] + '"' + ((a.labRoles || []).indexOf(r[0]) >= 0 ? ' selected' : '') + '>' + esc(r[1]) + '</option>'; }).join('') + '</select><span class="hint">Ctrl/⌘-click ' + esc(t('to choose more than one', 'धेरै छान्न')) + '</span></label>' : '') +
-            (isDoc ? '<p class="small" style="margin:0">' + esc(t('Doctor profile', 'डाक्टर प्रोफाइल')) + ': <b>' + esc(d ? L(d.name) : a.doctorId || '—') + '</b></p>' : '') +
+            (isDoc ? '<p class="small" style="margin:0">' + esc(t('Doctor profile', 'डाक्टर प्रोफाइल')) + ': <b>' + esc(d ? L(d.name) : a.doctorId || '—') + '</b>' + (d && d.dept ? ' · ' + esc(deptName(d.dept)) : '') + '</p>' : '') +
+            reportAccessHTML(a) +
             '<div class="picker">' + [['owner', 'Owner'], ['verifier', 'Payment checker'], ['director', 'Director']].map(function (r) { return '<label><input type="checkbox" data-role="' + r[0] + '"' + (a.roles.indexOf(r[0]) >= 0 ? ' checked' : '') + '>' + esc(r[1]) + '</label>'; }).join('') + '</div>' +
             (a.type === 'staff' ? '<label class="f">' + esc(t('Can also open the OPD of', 'यिनको ओपीडी पनि खोल्न सक्ने')) + '<select data-k="opdAccess" multiple size="5">' + opt('all', t('All doctors', 'सबै डाक्टर'), (a.opdAccess || []).indexOf('all') >= 0 ? 'all' : '') + docs.map(function (x) { return '<option value="' + esc(x.id) + '"' + ((a.opdAccess || []).indexOf(x.id) >= 0 ? ' selected' : '') + '>' + esc(L(x.name)) + '</option>'; }).join('') + '</select><span class="hint">Ctrl/⌘-click ' + esc(t('to choose more than one', 'धेरै छान्न')) + '</span></label>' : '') +
             '<div class="acts"><button class="btn sm" data-pact="acct-save" data-id="' + esc(a.id) + '">' + esc(t('Save', 'सेभ')) + '</button>' + pwAction(a) + '<span class="small muted">' + esc(t('Joined', 'खोलिएको')) + ' ' + esc(fmt(a.createdAt)) + (a.lastLoginAt ? ' · ' + esc(t('last sign-in', 'पछिल्लो साइन इन')) + ' ' + esc(when(a.lastLoginAt)) : '') + '</span></div>' + pwBox(a) + '</div></details>';
         }).join('') + '</div>' + (shown.length > 200 ? '<p class="small muted">' + esc(t('Showing first 200 — search to find others.', 'पहिलो २०० मात्र ।')) + '</p>' : ''));
       var nsNew = $('#newStaff');
       if (nsNew && nsVals) { var els = $$('input,select', nsNew); if (els.length === nsVals.length) { els.forEach(function (x, i) { if (x.type === 'checkbox') x.checked = nsVals[i]; else x.value = nsVals[i]; }); $$('[data-ns]', nsNew).forEach(function (x) { x.hidden = x.getAttribute('data-ns') !== nsNew.staffRole.value; }); } }
+      $$('[data-ra],[data-nsra]').forEach(raSync);
     }).catch(fail);
   };
+
+  // Reports this person may write (USG, Echo, the Director's own kinds): the defaults of their staff type /
+  // department (set per kind in Report formats), or the Director's own choice. The Director / owner write every kind.
+  function deptName(id) { var dd = ((N.C && N.C.departments) || []).filter(function (x) { return x.id === id; })[0]; return dd ? L(dd.name) : id; }
+  function raKinds() { return (P.cache.reportKinds || []).filter(function (k) { return !k.removed; }); }
+  function reportAccessHTML(a) {
+    var ks = raKinds(); if (a.type !== 'staff' || !P.cache.reportKinds || ['labclient', 'rider'].indexOf(a.staffRole) >= 0) return '';
+    if (a.roles.indexOf('director') >= 0 || a.roles.indexOf('owner') >= 0) return '<p class="small muted" style="margin:0">' + esc(t('Reports: as Director / owner, writes every kind.', 'रिपोर्ट: सञ्चालक / मालिकले सबै लेख्न सक्नुहुन्छ ।')) + '</p>';
+    var def = !Array.isArray(a.reportAccess), eff = def ? (a.reportWrite || []) : a.reportAccess;
+    return '<div class="f" data-ra="' + esc(a.id) + '"><span style="font-weight:600;font-size:.88rem">' + esc(t('Reports this person may write', 'यिनले लेख्न सक्ने रिपोर्ट')) + '</span><div class="picker" style="margin-top:6px"><label><input type="checkbox" data-ra-def' + (def ? ' checked' : '') + '>' + esc(t('Use the defaults', 'पूर्वनिर्धारित')) + '</label>' +
+      ks.map(function (k) { return '<label><input type="checkbox" data-ra-k="' + esc(k.id) + '"' + (eff.indexOf(k.id) >= 0 ? ' checked' : '') + (def ? ' disabled' : '') + '>' + esc(k.name) + (k.active ? '' : ' (' + esc(t('off', 'बन्द')) + ')') + '</label>'; }).join('') + '</div>' +
+      '<span class="hint">' + esc(def ? t('Defaults: who writes each kind by staff type and department (Report formats). Now', 'पूर्वनिर्धारित । अहिले') + ': ' + (eff.length ? ks.filter(function (k) { return eff.indexOf(k.id) >= 0; }).map(function (k) { return k.name; }).join(', ') : t('none', 'छैन')) : t('Chosen for this person. Every doctor and nurse can still read final reports.', 'यिनका लागि छानिएको । अन्तिम रिपोर्ट सबै डाक्टर र नर्सले पढ्न सक्छन् ।')) + '</span></div>';
+  }
+  function raSync(box) { var d = $('[data-ra-def]', box); $$('[data-ra-k]', box).forEach(function (c) { c.disabled = !!(d && d.checked); }); }
 
   // Director: create a staff account / set a new password. The password is typed or generated here, copied for the
   // Director to hand over, and the person must choose their own at first sign-in.
@@ -501,6 +517,8 @@
       '<label class="f">' + esc(t('Mobile number (optional)', 'मोबाइल नम्बर (ऐच्छिक)')) + '<input name="phone" type="tel" inputmode="tel" autocomplete="off" maxlength="20"></label></div>' +
       '<label class="f" data-ns="doctor" hidden>' + esc(t('Doctor profile', 'डाक्टर प्रोफाइल')) + '<select name="doctorId">' + opt('', '— ' + t('choose', 'छान्नुहोस्') + ' —', '') + docs.map(function (d) { return opt(d.id, L(d.name) + (L(d.title) ? ' — ' + L(d.title) : ''), ''); }).join('') + '</select><span class="hint">' + esc(docs.length ? t('Only doctors not yet linked to an account are listed.', 'खाता नजोडिएका डाक्टर मात्र देखिन्छन् ।') : t('Every doctor on the list already has an account.', 'सबै डाक्टरको खाता छ ।')) + '</span></label>' +
       '<div class="f" data-ns="lab" hidden><span style="font-weight:600;font-size:.88rem">' + esc(t('Lab portal roles (none chosen = reception, phlebotomy, technician)', 'ल्याब पोर्टल भूमिका')) + '</span><div class="picker" style="margin-top:6px">' + NS_LAB.map(function (r) { return '<label><input type="checkbox" name="labRoles" value="' + r[0] + '">' + esc(r[1]) + '</label>'; }).join('') + '</div></div>' +
+      (raKinds().length ? '<div class="f" data-nsra><span style="font-weight:600;font-size:.88rem">' + esc(t('Reports this person may write', 'यिनले लेख्न सक्ने रिपोर्ट')) + '</span><div class="picker" style="margin-top:6px"><label><input type="checkbox" name="raDefault" value="1" checked data-ra-def>' + esc(t('Use the defaults', 'पूर्वनिर्धारित')) + '</label>' +
+        raKinds().map(function (k) { return '<label><input type="checkbox" name="reportAccess" value="' + esc(k.id) + '" data-ra-k disabled>' + esc(k.name) + '</label>'; }).join('') + '</div><span class="hint">' + esc(t('Defaults: by staff type and doctor’s department, as set for each kind in Report formats (USG: USG / Echo staff and radiology doctors; Echo: cardiology and medicine doctors). Untick to choose.', 'पूर्वनिर्धारित: कर्मचारीको प्रकार र विभाग अनुसार । छान्न अनटिक गर्नुहोस् ।')) + '</span></div>' : '') +
       '<p class="small muted" data-ns="labclient" hidden style="margin:0">' + esc(t('After saving, the lab-admin links this account to its client record in the lab portal (Clients → accounts).', 'सेभ गरेपछि ल्याब-एडमिनले ल्याब पोर्टलमा क्लाइन्टसँग जोड्नुहुन्छ ।')) + '</p>' +
       pwField('password') +
       '<div class="picker"><label><input type="checkbox" name="roles" value="verifier">' + esc(t('Payment checker', 'भुक्तानी जाँचकर्ता')) + '</label></div>' +
@@ -1025,6 +1043,7 @@
       case 'acct-save':
         var f = $('[data-acct="' + id + '"]'), body2 = { roles: $$('[data-role]', f).filter(function (c) { return c.checked; }).map(function (c) { return c.getAttribute('data-role'); }) };
         $$('[data-k]', f).forEach(function (x) { body2[x.getAttribute('data-k')] = x.multiple ? $$('option', x).filter(function (o) { return o.selected; }).map(function (o) { return o.value; }) : x.value; });
+        var ra = $('[data-ra]', f); if (ra) body2.reportAccess = $('[data-ra-def]', ra).checked ? null : $$('[data-ra-k]', ra).filter(function (c) { return c.checked; }).map(function (c) { return c.getAttribute('data-ra-k'); });
         api('PATCH', 'api/acct/admin/accounts/' + id, body2).then(function () { done(); }).catch(err); break;
       case 'edit-decide': var nt = $('[data-note="' + id + '"]'); api('POST', 'api/p/approvals/edit/' + id, { approve: !!el.getAttribute('data-ok'), note: nt ? nt.value : '' }).then(function () { done(el.getAttribute('data-ok') ? t('Published on the website', 'वेबसाइटमा प्रकाशित') : t('Rejected', 'अस्वीकृत')); }).catch(err); break;
       case 'r-join': roomJoin(); break;
@@ -1045,6 +1064,7 @@
     if (el.closest('[data-pform=profile]') && el.name === 'type') { $('#fRole').hidden = el.value !== 'staff'; $('#fDoc').hidden = !(el.value === 'staff' && $('[name=staffRole]').value === 'doctor'); }
     if (a === 'prole') $('#fDoc').hidden = el.value !== 'doctor';
     if (a === 'ns-role') $$('[data-ns]', el.form).forEach(function (x) { x.hidden = x.getAttribute('data-ns') !== el.value; });
+    if (el.hasAttribute('data-ra-def')) raSync(el.closest('[data-ra],[data-nsra]'));
     if (a === 'lab-pick') { P.lab.sel[el.value] = el.checked; var y = window.scrollY; N.renderPage(false); window.scrollTo(0, y); }
     if (a === 'lab-pay') { var lp = $('#labPay'); if (lp) lp.hidden = el.value !== 'online'; }
     if (a === 'lo-status') api('PATCH', 'api/p/lab/orders/' + el.getAttribute('data-id'), { status: el.value }).then(function () { toast(t('Saved', 'सेभ भयो')); if (el.value === 'done') reload(); }).catch(function (x) { toast(x.message); reload(); });
@@ -1096,6 +1116,7 @@
       var nb = { name: data.name, email: data.email, staffRole: data.staffRole, phone: data.phone, password: data.password, roles: [].concat(data.roles || []) };
       if (data.staffRole === 'doctor') nb.doctorId = data.doctorId;
       if (data.staffRole === 'lab') nb.labRoles = [].concat(data.labRoles || []);
+      if ($('[data-nsra]', f) && !data.raDefault) nb.reportAccess = [].concat(data.reportAccess || []);
       api('POST', 'api/acct/admin/accounts', nb).then(function (j) {
         P.newStaff = false; P.newStaffDone = { name: j.account.profile.name, email: j.account.email, role: j.account.staffRole, pw: data.password };
         P.peopleFilter = { q: '', type: 'staff' }; toast(t('Account created', 'खाता बन्यो')); TABS.people();
