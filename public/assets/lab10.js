@@ -273,7 +273,7 @@
       })) + '</div>' +
       '</div></div>' +
       '<p class="small muted l10-foot">' + (navShown('analysis') ? '<a href="#analysis" data-go="analysis">More figures (Analysis) →</a>' : '') +
-      (d.mmSync !== null && d.mmSync !== undefined ? '<span>' + (d.mmSync ? 'MediMaster bills copied up to ' + esc(L.when(d.mmSync)) : 'No bills copied from MediMaster yet') + '</span>' : '') + '</p>');
+      (d.mmSync !== null && d.mmSync !== undefined ? '<span>' + (d.mmSync ? 'MediMaster bills copied up to ' + esc(L.when(d.mmSync)) : 'No bills copied from MediMaster yet') + (d.mmWarn ? ' <span class="chip bad l10-mmwarn" title="' + esc(d.mmWarn) + '" data-go="mm" style="cursor:pointer;white-space:normal">⚠ ' + esc(d.mmWarn) + '</span>' : '') + '</span>' : '') + '</p>');
   }
   // a tile opens the Investigation list; 'all' keeps today's dates in its date boxes
   document.addEventListener('click', function (e) {

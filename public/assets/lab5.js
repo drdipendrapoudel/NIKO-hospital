@@ -48,7 +48,7 @@
         ' · version ' + esc(seen.version || '?') + (seen.version && c.version && seen.version !== c.version ? ' (newest is ' + esc(c.version) + ')' : '') + ' · ' + (seen.ok ? '' : '<b class="flag H">Problem:</b> ') + esc(seen.text || '');
     return '<div class="card"><h2>Lab PC sync (Chrome extension)</h2>' +
       '<p class="small">The extension on the lab computer reads MediMaster in the background and sends each finished report here. Its settings come from this card, so you can change them from anywhere.</p>' +
-      '<p class="small">' + state + '</p>' +
+      '<p class="small">' + state + '</p>' + agentsTable(a, c) +
       '<form class="row" data-form="mm-agent" style="gap:10px;flex-wrap:wrap;align-items:flex-end">' +
       '<label class="small"><input type="checkbox" name="on"' + (c.on !== false ? ' checked' : '') + '> Sync on</label>' +
       '<label class="small">Check every (minutes)<br><input class="inp" type="number" name="everyMin" min="1" max="60" value="' + esc(c.everyMin || 1) + '" style="width:90px"></label>' +
@@ -56,6 +56,40 @@
       '<label class="small" style="flex:1;min-width:200px">Message shown in the extension<br><input class="inp" name="note" maxlength="300" value="' + esc(c.note || '') + '"></label>' +
       '<button class="btn">Save</button></form></div>';
   }
+  // every computer running the extension (one row per installation; versions before 1.5 show as one "old version" row)
+  function ago(iso) {
+    if (!iso) return '';
+    var m = Math.round((Date.now() - Date.parse(iso)) / 60000);
+    var rel = m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago';
+    return rel + ' <span class="muted">(' + esc(L.when(iso)) + ')</span>';
+  }
+  function agentsTable(a, c) {
+    var list = a.agents || [];
+    var head = '<h3 style="margin:14px 0 6px">Computers running the extension</h3>';
+    if (!list.length) return head + '<p class="small muted">None has checked in yet. Version 1.5 and newer show here by computer name.</p>';
+    return head + '<div class="tw"><table class="t mm-agents"><tr><th>Computer</th><th>Version</th><th>Last check-in</th><th>MediMaster</th><th>Last copy</th><th>Last error</th><th></th></tr>' +
+      list.map(function (x) {
+        var lc = x.lastCopy, mm = x.mm;
+        var signed = x.state === 'signedout' || (mm && mm.signedIn === false) ? chip('bad', 'Signed out') : mm && mm.signedIn ? chip('ok', 'Signed in') : '<span class="muted">—</span>';
+        return '<tr data-agent="' + esc(x.id) + '"><td><b>' + esc(x.name || 'Unnamed') + '</b>' + (x.legacy ? '' : '<br><span class="small muted mono">' + esc(String(x.id).slice(0, 8)) + '</span>') + (x.chrome ? '<br><span class="small muted">Chrome ' + esc(x.chrome) + '</span>' : '') + '</td>' +
+          '<td>' + esc(x.version || '?') + (x.updateNeeded ? ' ' + chip('bad', 'update needed') : '') + '</td>' +
+          '<td class="small">' + (x.stale ? '<b class="flag H">' + ago(x.lastSeen) + '</b>' : ago(x.lastSeen)) + '<br>' + (x.ok ? '<span class="muted">' + esc(x.text || '') + '</span>' : '<b class="flag H">' + esc(x.text || 'Problem') + '</b>') + '</td>' +
+          '<td class="small">' + signed + (mm && mm.origin ? '<br><span class="muted">' + esc(String(mm.origin).replace(/^https?:\/\//, '')) + '</span>' : '') + '</td>' +
+          '<td class="small">' + (lc ? ago(lc.at) + '<br>' + (lc.added || 0) + ' new, ' + (lc.updated || 0) + ' changed' + (lc.doctors || lc.patients ? ' · doctors ' + (lc.doctors || 0) + ', patients ' + (lc.patients || 0) : '') : '<span class="muted">—</span>') + (x.lastOk ? '<br><span class="muted">last good check ' + ago(x.lastOk) + '</span>' : '') + '</td>' +
+          '<td class="small">' + (x.lastError ? ago(x.lastError.at) + '<br>' + esc(x.lastError.text || '') : '<span class="muted">—</span>') + '</td>' +
+          '<td class="small" style="white-space:nowrap">' + (x.legacy ? '' : '<button class="btn sm" type="button" data-a="mm-agent-reload" data-id="' + esc(x.id) + '">Reload extension</button>' + (x.reloadPending ? '<br><span class="muted">reload asked, waiting…</span>' : '')) +
+          (x.stale || x.legacy ? ' <button class="btn sm ghost" type="button" data-a="mm-agent-forget" data-id="' + esc(x.id) + '">Forget</button>' : '') + '</td></tr>';
+      }).join('') + '</table></div>' +
+      '<p class="small muted">A computer is late after ' + esc(a.staleMin || 10) + ' minutes without a check-in. To update one, replace its extension folder with the new one: version 1.5 and newer reload themselves within minutes (or press “Reload extension”). ' +
+      'Newest version: ' + esc(c.version || '?') + '.</p>';
+  }
+  A['mm-agent-reload'] = function (el) {
+    api('POST', '/api/l/mm/agent/reload', { id: el.getAttribute('data-id') }).then(function () { flash('Asked. That computer reloads the extension at its next check (within a minute or two).'); V.mm([]); }).catch(fail($('#app')));
+  };
+  A['mm-agent-forget'] = function (el) {
+    if (!confirm('Remove this computer from the list? It shows again if it checks in.')) return;
+    api('POST', '/api/l/mm/agent/forget', { id: el.getAttribute('data-id') }).then(function () { V.mm([]); }).catch(fail($('#app')));
+  };
   F['mm-agent'] = function (f) {
     api('POST', '/api/l/mm/agent', { on: f.on.checked, everyMin: +f.everyMin.value, resendDays: +f.resendDays.value, note: f.note.value }).then(function () { flash('Saved. The lab computer picks it up within a minute.'); V.mm([]); }).catch(fail($('#app')));
   };
