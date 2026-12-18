@@ -168,10 +168,11 @@
       '<div class="small"><span class="mono"><b>' + esc(o.labNo) + '</b></span>' + (o.money && o.money.billNo ? ' · bill ' + esc(o.money.billNo) : '') + ' · ' + esc(p.hn) + (p.phone ? ' · ' + esc(p.phone) : '') +
       ' · ' + chip(o.status) + (o.refDoctor && o.refDoctor.name ? ' · Ref. ' + esc(o.refDoctor.name) : '') + ' · ' + esc(L.when(o.at)) + '</div></div>' +
       '<div class="row qr-btns">' + (open ? '<button class="btn ghost" type="button" data-a="q-normal" title="Fill the empty boxes that have a normal value (Alt+N)">All normal <span class="kbd">Alt+N</span></button>' +
-        '<button class="btn" type="button" data-a="q-save">Save <span class="kbd">Ctrl+Enter</span></button>' +
+        '<button class="btn' + (verifier ? ' ghost' : '') + '" type="button" data-a="q-save">Save <span class="kbd">Ctrl+Enter</span></button>' +
         (verifier ? '<button class="btn green" type="button" data-a="q-approve">Save, approve &amp; print <span class="kbd">Ctrl+Shift+Enter</span></button>' : '') : '') +
       (o.items.some(locked) ? '<button class="btn blue" type="button" data-a="q-print" data-id="' + esc(o.id) + '">Print report</button>' : '') + (H.designSelect ? H.designSelect() : '') +
-      '<a class="btn ghost" href="#ord/' + esc(o.id) + '">Order page</a><button class="btn ghost" type="button" data-a="q-next">Another bill <span class="kbd">Ctrl+.</span></button></div></div>' +
+      // compact: the order page and "Another bill" (Ctrl+. still works) are under More
+      L.more(['<a class="btn ghost" href="#ord/' + esc(o.id) + '" role="menuitem">Order page</a>', '<button class="btn ghost" type="button" data-a="q-next" role="menuitem">Another bill <span class="kbd">Ctrl+.</span></button>']) + '</div></div>' +
       '<div id="qmsg" aria-live="polite">' + msgHtml(m) + '</div>' + critForms() + '</div>' + (L.sigPicker ? L.sigPicker(o) : '');
     var help = open ? '<p class="small muted qr-help"><span class="kbd">Enter</span> or <span class="kbd">Tab</span> next box · <span class="kbd">Shift+Enter</span> back · ' +
       '<span class="kbd">Ctrl+Enter</span> save · ' + (verifier ? '<span class="kbd">Ctrl+Shift+Enter</span> save, approve and print · ' : '') + 'A test with every box filled is saved as complete; the rest as partial. Grey boxes are worked out by a formula.' +

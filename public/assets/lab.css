@@ -339,3 +339,172 @@ table.mmd-cmp td{vertical-align:top}
 .po-ord{margin:6px 0 2px;color:var(--pd)}
 .po-paper{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:4px 0 6px}
 .po-btns{margin-top:8px;align-items:center}
+/* ===================================================================================================================
+   Compact (Dec 2026): the owner asked for a dense, MediMaster-like screen instead of big buttons everywhere.
+   Mulish 13px, 30px buttons / inputs, ~30px table rows, 12px card padding and gaps, muted secondary buttons and one
+   coloured action per area. Scoped to the lab portal (<body class="lab">) so counter.html, the public report check
+   (/v/...) and the certificates keep their own sizes. Phones (≤700px) keep ≥32px tap targets and 16px inputs. */
+body.lab{font-size:13px;line-height:1.45}
+body.lab .small{font-size:12px}
+body.lab .wrap{padding:12px}
+body.lab h1{font-size:18px;margin:2px 0 10px}
+body.lab h2{font-size:15px;margin:0 0 8px}
+body.lab h3{font-size:13.5px;margin:0 0 6px}
+body.lab .card{border-radius:8px;padding:12px;margin-bottom:12px;box-shadow:none}
+body.lab .row{gap:6px}
+body.lab .grid{gap:8px}
+body.lab .split{gap:12px}
+/* buttons: 30px default, 26px small; secondary buttons are quiet grey outlines */
+body.lab .btn{min-height:30px;padding:0 12px;border-radius:6px;font-size:13px;font-weight:600;gap:5px;line-height:1.2;white-space:nowrap}
+body.lab .btn.sm{min-height:26px;padding:0 9px;font-size:12px;border-radius:5px}
+body.lab .btn.ghost{background:#fff;color:#2b3a52;border:1px solid #cfd8e5}
+body.lab .btn.ghost:hover{background:#f3f6fa;border-color:#b9c6d8}
+body.lab .btn.red{border-width:1px}
+body.lab .btn:not(.ghost):not(.red):hover{filter:brightness(.95)}
+body.lab .btn .kbd{font-size:10.5px;padding:0 3px;border-radius:3px;line-height:15px}
+body.lab .btn.link{background:none;border:0;color:var(--p);padding:0 4px;min-height:24px;font-weight:600}
+body.lab .btn.link:hover{text-decoration:underline;background:none}
+body.lab .btn.link.red,body.lab .btn.link.bad{color:var(--bad)}
+/* form fields: 30px, 13px text, 12px labels */
+body.lab label.f{gap:3px;font-size:12px;font-weight:600;color:#44526a}
+body.lab label.f input,body.lab label.f select,body.lab label.f textarea,body.lab .inp{min-height:30px;border:1px solid #cfd8e5;border-radius:6px;padding:4px 8px;font-size:13px;color:#18243a}
+body.lab label.f textarea,body.lab textarea.inp{min-height:52px}
+body.lab input:focus,body.lab select:focus,body.lab textarea:focus{outline:2px solid #9cc3f5;outline-offset:0;border-color:var(--p)}
+body.lab .search{font-size:14px!important;min-height:34px!important}
+body.lab .seg{border-width:1px;border-radius:6px}
+body.lab .seg label{min-height:30px;font-size:12.5px}
+body.lab .bs-date-btn{min-height:30px}
+body.lab .row > .bs-date-btn{min-width:160px}
+body.lab .alert{padding:7px 10px;border-radius:6px;margin:6px 0}
+body.lab .chip{font-size:11px;padding:1px 7px;line-height:16px}
+body.lab .kbd{font-size:10.5px}
+/* tables: ~30px rows */
+body.lab table.t{font-size:13px}
+body.lab table.t th,body.lab table.t td{padding:5px 8px}
+body.lab table.t th{font-size:12px;font-weight:700;background:#f1f5fa;color:#33445e;white-space:nowrap}
+body.lab table.rg{font-size:13px}
+body.lab table.rg th,body.lab table.rg td{padding:3px 6px}
+body.lab table.rg th{font-size:12px;background:#f1f5fa;color:#33445e}
+body.lab table.rg input,body.lab table.rg select{min-height:26px;border-width:1px;border-radius:5px;padding:2px 6px;font-size:13px}
+body.lab table.rg .note{min-height:26px;font-size:12px}
+body.lab table.bi input,body.lab table.bi select{min-height:28px;border-width:1px;border-radius:5px;font-size:13px}
+body.lab .item{border-radius:8px;padding:8px 10px;margin-bottom:8px}
+body.lab .item h3{gap:6px}
+body.lab .kpis{gap:8px;margin-bottom:12px}
+body.lab .kpi{border-radius:8px;padding:8px 10px}body.lab .kpi b{font-size:20px}
+body.lab .res,body.lab .qrow{border-radius:6px;padding:6px 8px}
+body.lab .tabs2{gap:4px;margin-bottom:8px}
+body.lab .tabs2 button{min-height:28px;padding:0 10px;font-size:12.5px;border-width:1px;border-radius:6px}
+body.lab .tabs2 button[aria-current=page]{font-weight:700}
+body.lab .l9-n{font-size:11px;min-width:18px;padding:0 5px;line-height:16px}
+body.lab .lj{border-radius:6px}
+body.lab .bigbtns .btn{min-height:40px;font-size:14px}
+body.lab .rcard{border-radius:8px;padding:10px}
+/* header bar */
+body.lab .top{padding:5px 12px;gap:8px}
+body.lab .brand img{width:28px;height:28px}
+body.lab .brand b{font-size:13px}body.lab .brand small{font-size:11px}
+body.lab .who{font-size:12px;gap:6px}
+body.lab .who button,body.lab .helpLink,body.lab .menuBtn{min-height:26px;padding:0 9px;border-radius:5px;font-size:12px;display:inline-flex;align-items:center}
+body.lab .scan .inp{min-height:30px;padding:4px 12px;font-size:13px;border-radius:6px}
+/* left menu: 30px rows, 13px */
+@media(min-width:1000px){
+  body.lab.l10-side .lshell{grid-template-columns:208px minmax(0,1fr)}
+  body.lab.l10-side .lnav{top:40px;max-height:calc(100vh - 40px);min-height:calc(100vh - 40px)}
+}
+body.lab .lnav{padding:4px 4px 20px}
+body.lab .lnav button{min-height:28px;padding:3px 10px;font-size:13px;font-weight:500;border-radius:5px}
+body.lab .lnav button.navh{min-height:30px;margin-top:1px;padding:4px 8px;font-size:13px;font-weight:700;border-radius:5px}
+body.lab .lnav button.navh i{font-size:14px}
+body.lab .lnav .navi{padding:1px 0 4px 8px}
+body.lab .lnav .navg.has-cur > button.navh{border-radius:0 5px 5px 0}
+body.lab .lnav button[aria-current=page]{font-weight:600}
+/* Lab Dashboard: smaller tiles */
+body.lab .l10-dh{margin:0 0 10px}
+body.lab .l10-dash{gap:0 12px}
+body.lab .l10-tiles{padding:2px}
+body.lab .l10-tile{gap:10px;padding:10px 12px;border-radius:6px}
+body.lab .l10-tic{flex-basis:34px;height:34px}
+body.lab .l10-ic2{width:18px;height:18px}
+body.lab .l10-tx b{font-size:20px}
+body.lab .l10-tx span{font-size:12px}
+body.lab .l10-money{gap:10px 18px}
+body.lab .l10-money b{font-size:17px}body.lab .l10-money span{font-size:12px}
+body.lab .l10-list li,body.lab .l10-list li>a{padding:5px 2px;gap:8px}
+body.lab .l10-list li>a{padding:0}
+body.lab .xchart{height:130px}
+/* Investigation */
+body.lab .l9-filters{gap:8px}
+body.lab .l10-filt .f select,body.lab .l10-filt .f input{min-width:130px}
+.segbtns{display:inline-flex;border:1px solid #cfd8e5;border-radius:6px;overflow:hidden;background:#fff}
+body.lab .segbtns .btn,body.lab .segbtns .btn.sm{border:0;border-left:1px solid #cfd8e5;border-radius:0;min-height:28px;background:#fff;color:#2b3a52;font-weight:600}
+body.lab .segbtns .btn:first-child{border-left:0}
+body.lab .segbtns .btn.blue{background:var(--p);color:#fff}
+body.lab .l10-acts{gap:2px;align-items:center;flex-wrap:nowrap;max-width:none}
+body.lab .l10-acts .btn{min-height:24px;padding:0 7px;font-size:12px}
+body.lab table.l10-inv td.l10-act{white-space:nowrap}
+body.lab table.l10-inv td{padding:4px 8px}
+body.lab .l10-t{font-size:11.5px;line-height:16px}
+/* Quick Report */
+body.lab .qr-find{font-size:14px;min-height:34px}
+body.lab .qr-opt{border-width:1px;border-radius:6px;padding:5px 8px}
+body.lab table.rg.qr input,body.lab table.rg.qr textarea{min-height:26px;border-width:1px;border-radius:5px;padding:2px 6px;font-size:13px}
+body.lab table.rg.qr textarea.qn{min-height:40px}
+body.lab table.rg.qr tr.qr-test th{font-size:13px;padding:4px 8px}
+body.lab table.rg.qr .qv:focus{outline:2px solid #9cc3f5}
+body.lab .qr-tools{font-size:12px;gap:10px}
+body.lab td.rc-col input[type=checkbox],body.lab .rc-tools input[type=checkbox],body.lab table.rg td.rc-col input[type=checkbox],body.lab table.rg .rc-tools input[type=checkbox]{width:15px;height:15px}
+body.lab table.rg input[type=checkbox],body.lab table.rg.qr input[type=checkbox],body.lab table.rg input[type=radio]{min-height:0;width:15px;height:15px;max-width:none;padding:0;margin:0;vertical-align:middle}
+body.lab table.rg .tpl-menu,body.lab .tpl-menu{min-height:26px;font-size:12px;padding:1px 6px}
+body.lab .qn-tabs{gap:4px}
+body.lab .qn-tabs .btn{min-height:30px}
+body.lab .qn-linked,body.lab .qn-adhoc{border-width:1px;border-radius:6px}
+/* order page */
+body.lab .pd-pick select{min-height:26px;font-size:12px;padding:1px 6px;max-width:220px}
+body.lab .pdfrep{border-radius:6px;padding:6px 8px}
+body.lab .pdfrep-d{margin-top:6px;font-size:12px}
+body.lab .pdfrep-d > summary{color:var(--p);font-weight:600;list-style:none;display:inline-block}
+body.lab .pdfrep-d > summary::-webkit-details-marker{display:none}
+body.lab .pdfrep-d > summary::before{content:'▸ ';color:var(--muted)}
+body.lab .pdfrep-d[open] > summary::before{content:'▾ '}
+body.lab .item-tools{gap:10px;margin-top:4px}
+body.lab .l9-otools .btn{min-height:24px}
+body.lab .o-acts{flex-wrap:wrap;justify-content:flex-end}
+/* print options panel */
+body.lab .po{border-radius:8px;border-top-width:3px;padding:12px 14px;max-width:520px}
+body.lab .po h2{font-size:15px}
+body.lab .po-f{border-radius:6px;padding:4px 10px 6px;margin:0 0 8px}
+body.lab .po-f legend{font-size:12.5px}
+body.lab .po input[type=checkbox]{width:15px;height:15px}
+body.lab .po-r{padding:2px 0}
+body.lab .lmodal-box{border-radius:8px}
+body.lab .l12-seg button{padding:4px 10px}
+/* the "More ▾" menu: <details class="more"><summary>More</summary><div class="more-menu">…buttons…</div></details>.
+   Works without JS (lab.js only places it with position:fixed so a table's scroll box cannot clip it, and closes it). */
+.more{position:relative;display:inline-block}
+.more > summary{list-style:none;cursor:pointer;user-select:none}
+.more > summary::-webkit-details-marker{display:none}
+.more > summary::after{content:' ▾';font-size:10px}
+.more[open] > summary{background:#eef3fa;border-color:#b9c6d8}
+.more-menu{position:absolute;right:0;top:calc(100% + 3px);z-index:60;min-width:190px;max-width:300px;padding:4px;background:#fff;border:1px solid #cfd8e5;border-radius:6px;box-shadow:0 6px 20px rgba(14,30,60,.16);display:flex;flex-direction:column;gap:1px;text-align:left}
+.more-menu.fixed{position:fixed;right:auto}
+body.lab .more-menu .btn,body.lab .more-menu a.btn,.more-menu > label{display:flex;justify-content:flex-start;width:100%;min-height:28px;padding:0 10px;border:0;border-radius:4px;background:transparent;color:#18243a;font-size:13px;font-weight:500;text-align:left;cursor:pointer;white-space:nowrap;filter:none}
+body.lab .more-menu .btn:hover,body.lab .more-menu .btn:focus-visible,.more-menu > label:hover{background:var(--tint);color:var(--pd)}
+body.lab .more-menu .btn.red{color:var(--bad)}
+body.lab .more-menu .btn .kbd{margin-left:auto}
+.more-menu hr{border:0;border-top:1px solid var(--line);margin:3px 0}
+.more-menu .small{padding:4px 10px;white-space:normal}
+/* phones: bigger tap targets, 16px inputs (no iOS zoom) */
+@media(max-width:700px){
+  body.lab .btn{min-height:34px}
+  body.lab .btn.sm,body.lab .l10-acts .btn,body.lab .l9-otools .btn{min-height:32px}
+  body.lab label.f input,body.lab label.f select,body.lab label.f textarea,body.lab .inp,body.lab table.rg input,body.lab table.rg select,body.lab table.rg.qr input,body.lab table.rg.qr textarea,body.lab table.bi input,body.lab table.bi select{font-size:16px;min-height:36px}
+  body.lab .scan .inp{font-size:16px;min-height:34px}
+  body.lab .lnav button,body.lab .lnav button.navh{min-height:36px}
+  body.lab .tabs2 button,body.lab .segbtns .btn,body.lab .segbtns .btn.sm,body.lab .btn.link{min-height:32px}
+  body.lab .segbtns{display:flex;flex-wrap:wrap;width:100%}body.lab .segbtns .btn{flex:1 1 auto;border-bottom:1px solid #cfd8e5;margin-bottom:-1px}
+  body.lab .pd-pick select,body.lab .tpl-menu,body.lab table.rg .tpl-menu{font-size:16px;min-height:34px}
+  body.lab .who button,body.lab .helpLink,body.lab .menuBtn{min-height:32px}
+  body.lab .more-menu .btn,.more-menu > label{min-height:38px}
+}
+body.lab .l10-acts .l10-res{color:var(--p);border-color:#b9cde8}

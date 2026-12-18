@@ -79,8 +79,14 @@
   // the order page's print buttons
   H.printBtns = function (o) {
     var done = o.items.some(function (i) { return i.locked; });
-    return (done ? '<button class="btn sm blue" type="button" data-a="pdf" title="Print on the lab’s pre-printed pad (no hospital header)">Print report</button><button class="btn sm ghost" type="button" data-a="pdf-view" title="Open the report with the hospital letterhead, as the patient and doctors get it">View report</button>' + (on('labPad') ? '' : '<button class="btn sm ghost" type="button" data-a="pdf-plain">Plain paper</button>') : '') +
-      H.designSelect() + (done && on('labCombined') ? '<button class="btn sm ghost" type="button" data-a="cmb-open" data-feature="labCombined">Combined report…</button>' : '');
+    return (done ? '<button class="btn sm blue" type="button" data-a="pdf" title="Print on the lab’s pre-printed pad (no hospital header)">Print report</button><button class="btn sm ghost" type="button" data-a="pdf-view" title="Open the report with the hospital letterhead, as the patient and doctors get it">View report</button>' : '') +
+      H.designSelect();
+  };
+  // the order page's less-used print buttons, for its "More" menu (lab.js)
+  H.printMore = function (o) {
+    var done = o.items.some(function (i) { return i.locked; });
+    return done ? (on('labPad') ? '' : '<button class="btn sm ghost" type="button" data-a="pdf-plain" role="menuitem">Plain paper</button>') +
+      (on('labCombined') ? '<button class="btn sm ghost" type="button" data-a="cmb-open" data-feature="labCombined" role="menuitem">Combined report…</button>' : '') : '';
   };
   H.orderBox = function () { return '<div id="cmbBox"></div>'; };
 
@@ -361,13 +367,14 @@
     var rp = i.reportPdf, can = o.can.enter && !i.locked;
     if (!rp && !can) return '';
     var url = '/api/l/orders/' + encodeURIComponent(o.id) + '/items/' + encodeURIComponent(i.id) + '/report-pdf';
-    return '<div class="pdfrep small" data-feature="labPdfReport">' +
+    // compact: with no PDF yet, the upload box is folded under one small link
+    return (rp ? '' : '<details class="pdfrep-d" data-feature="labPdfReport"><summary>Upload a PDF as the report…</summary>') + '<div class="pdfrep small" data-feature="labPdfReport">' +
       (rp ? '<div><b>Report PDF:</b> <a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(rp.name) + '</a> · ' + esc(rp.pages) + ' page' + (rp.pages === 1 ? '' : 's') + ' · ' + (rp.mode === 'only' ? 'printed alone' : 'printed after our report page') + ' · ' + esc(rp.by) +
         (can ? ' <button class="btn sm ghost" type="button" data-a="rp-del" data-id="' + esc(i.id) + '">Take it off</button>' : '') + '</div>' : '') +
       (can ? '<div class="row"><label class="small" for="rpm-' + esc(i.id) + '">Print the PDF</label><select class="inp" id="rpm-' + esc(i.id) + '" data-c="rp-mode" data-id="' + esc(i.id) + '" style="max-width:220px">' + MODES.map(function (m) { return opt(m[0], m[1], rp ? rp.mode : 'append'); }).join('') + '</select>' +
-        '<label class="btn ghost sm" style="cursor:pointer">' + (rp ? 'Replace the PDF' : 'Upload a PDF as the report') + '<input type="file" accept="application/pdf,.pdf" data-c="rp-file" data-id="' + esc(i.id) + '" hidden></label></div>' +
+        '<label class="btn ghost sm" style="cursor:pointer">' + (rp ? 'Replace the PDF' : 'Choose the PDF…') + '<input type="file" accept="application/pdf,.pdf" data-c="rp-file" data-id="' + esc(i.id) + '" hidden></label></div>' +
         (rp ? '' : '<p class="muted" style="margin:4px 0 0">For an outside lab’s report or a scan (PDF, up to 10 MB). The test then counts as complete, ready to approve.</p>') : '') +
-      '<div class="msg" data-rpmsg="' + esc(i.id) + '"></div></div>';
+      '<div class="msg" data-rpmsg="' + esc(i.id) + '"></div></div>' + (rp ? '' : '</details>');
   }
   IN['ch:rp-file'] = function (t) {
     var id = t.getAttribute('data-id'), file = t.files && t.files[0]; if (!file) return;

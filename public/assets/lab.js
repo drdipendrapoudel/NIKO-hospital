@@ -329,13 +329,16 @@
   };
   function reloadOrder(o) { if (o) { S.order = o; drawOrder(); } else V.orderView(S.order.id); }
   function drawOrder() {
-    var o = S.order, p = o.patient, can = o.can, made = S.justMade === o.id; S.justMade = null;
+    var o = S.order, p = o.patient, can = o.can, made = S.justMade === o.id, anyLocked = o.items.some(function (i) { return i.locked; }); S.justMade = null;
     var head = '<div class="card"><div class="row" style="justify-content:space-between"><div><h1 style="margin:0">' + esc(p.name) + ' <span class="small muted">' + esc(age(p)) + ' / ' + esc(p.sex || '') + '</span></h1><div class="small"><span class="hn">' + esc(p.hn) + '</span> · <span class="mono"><b>' + esc(o.labNo) + '</b></span> · ' + chip(o.status) + ' ' + (o.priority !== 'routine' ? chip(o.priority, o.priority.toUpperCase()) : '') +
       ' · ' + esc(when(o.at)) + ' · by ' + esc(o.by) + (o.refDoctor && o.refDoctor.name ? ' · Ref. ' + esc(o.refDoctor.name) : '') + (o.client ? ' · Client ' + esc(o.client) : '') + (o.location ? ' · ' + esc(o.location) : '') + '</div>' +
       '<div class="small">' + (o.money ? (o.money.billNo ? 'Bill ' + esc(o.money.billNo) + ' · ' + money(o.money.net) : o.money.mode === 'credit' ? 'Client credit · ' + money(o.money.net) + (o.money.invoiceNo ? ' · invoice ' + esc(o.money.invoiceNo) : '') : o.money.mode === 'admission' ? 'On admission ' + esc(o.money.ipNo) + ' · ' + money(o.money.net) : o.money.noBill ? 'No bill (made in Quick Report without billing)' : '<b class="duetxt">Not billed</b> · ' + money(o.money.total)) : '') + (o.clinical ? ' · Notes: ' + esc(o.clinical) : '') + (o.source && o.source.kind !== 'desk' ? ' · from ' + esc(o.source.kind === 'quick-manual' ? 'Quick Report (new report)' : o.source.kind) : '') + '</div></div>' +
-      '<div class="row"><button class="btn sm ghost" type="button" data-a="labels" data-s="50x25">Labels 50×25</button><button class="btn sm ghost" type="button" data-a="labels" data-s="38x25">38×25</button><button class="btn sm ghost" type="button" data-a="slip">Request slip</button>' +
-      '<button class="btn sm ghost" type="button" data-a="pdf-draft">Preview</button>' + (H.printBtns ? H.printBtns(o) : o.items.some(function (i) { return i.locked; }) ? '<button class="btn sm blue" type="button" data-a="pdf">Report PDF</button><button class="btn sm ghost" type="button" data-a="pdf-plain">Plain paper</button>' : '') +
-      '<a class="btn sm ghost" href="#cum/' + esc(p.hpatientId) + '">Cumulative</a>' + (can.reception && o.money && o.money.mode === 'later' && o.status !== 'cancelled' ? '<button class="btn sm" type="button" data-a="bill-later">Bill now</button>' : '') + (can.reception && o.status !== 'cancelled' ? '<button class="btn sm red" type="button" data-a="ocancel">Cancel…</button>' : '') + '</div></div>' +
+      // compact: the print buttons and "Bill now" stay in view; labels, slip, preview, cumulative and cancel are under More
+      '<div class="row o-acts">' + (anyLocked ? '' : '<button class="btn sm ghost" type="button" data-a="pdf-draft">Preview</button>') + (H.printBtns ? H.printBtns(o) : anyLocked ? '<button class="btn sm blue" type="button" data-a="pdf">Report PDF</button>' : '') +
+      (can.reception && o.money && o.money.mode === 'later' && o.status !== 'cancelled' ? '<button class="btn sm" type="button" data-a="bill-later">Bill now</button>' : '') +
+      more(['<button class="btn sm ghost" type="button" data-a="labels" data-s="50x25" role="menuitem">Labels 50×25</button><button class="btn sm ghost" type="button" data-a="labels" data-s="38x25" role="menuitem">Labels 38×25</button><button class="btn sm ghost" type="button" data-a="slip" role="menuitem">Request slip</button>',
+        anyLocked ? '<button class="btn sm ghost" type="button" data-a="pdf-draft" role="menuitem">Preview (draft)</button>' : '', H.printMore ? H.printMore(o) : anyLocked ? '<button class="btn sm ghost" type="button" data-a="pdf-plain" role="menuitem">Plain paper</button>' : '',
+        '<a class="btn sm ghost" href="#cum/' + esc(p.hpatientId) + '" role="menuitem">Cumulative report</a>', can.reception && o.status !== 'cancelled' ? '<hr><button class="btn sm red" type="button" data-a="ocancel" role="menuitem">Cancel the order…</button>' : '']) + '</div></div>' +
       (H.orderBox ? H.orderBox(o) : '') + (made ? '<div class="alert ok">Order ' + esc(o.labNo) + ' created. Print the tube labels and the slip. <button class="btn sm" type="button" data-a="labels" data-s="50x25">Print labels</button></div>' : '') + '<div id="omsg"></div></div>';
     var samples = '<div class="card"><h2>Samples</h2><div class="tw"><table class="t"><tr><th>Sample ID</th><th>Tube</th><th>Tests</th><th>Status</th><th></th></tr>' + o.samples.map(function (s) {
       var its = o.items.filter(function (i) { return s.items.indexOf(i.id) >= 0 && i.status !== 'cancelled'; });
@@ -359,7 +362,7 @@
     var b = '';
     if (s.status === 'ordered' && has('phlebotomy')) b += '<button class="btn sm" type="button" data-a="s-collect" data-id="' + esc(s.id) + '">Collect</button>';
     if ((s.status === 'collected' || s.status === 'ordered') && (has('technician') || has('phlebotomy') || has('reception'))) b += '<button class="btn sm blue" type="button" data-a="s-receive" data-id="' + esc(s.id) + '">Receive</button>';
-    if ((s.status === 'collected' || s.status === 'received') && (has('technician') || has('phlebotomy') || has('verifier'))) b += '<select class="inp" style="max-width:150px;min-height:34px" data-c="rej" data-id="' + esc(s.id) + '">' + opt('', 'Reject…') + S.meta.rejectReasons.map(function (r) { return opt(r, r); }).join('') + '</select>';
+    if ((s.status === 'collected' || s.status === 'received') && (has('technician') || has('phlebotomy') || has('verifier'))) b += '<select class="inp" style="max-width:150px" data-c="rej" data-id="' + esc(s.id) + '">' + opt('', 'Reject…') + S.meta.rejectReasons.map(function (r) { return opt(r, r); }).join('') + '</select>';
     return b;
   }
   // result grid for one test
@@ -385,8 +388,8 @@
       body += '<label class="f" style="margin-top:6px">Note on this test<span class="row"><textarea class="inp note" data-c="rremark" maxlength="800" style="flex:1">' + esc(ed.remark !== undefined ? ed.remark : i.remark || '') + '</textarea><select class="inp" style="max-width:160px" data-c="canned">' + opt('', 'Add a comment…') + S.meta.canned.map(function (c) { return opt(c, c.slice(0, 60)); }).join('') + '</select></span></label>' +
         (ed.amend ? '<label class="f">Reason for the amendment<input class="inp" data-c="areason" maxlength="300"></label>' : '') +
         '<div class="msg" data-msg="' + esc(i.id) + '"></div><div class="row">' + (ed.amend ? '<button class="btn red" type="button" data-a="ramend" data-id="' + esc(i.id) + '">Save amendment</button><button class="btn ghost sm" type="button" data-a="rcancelamend" data-id="' + esc(i.id) + '">Cancel</button>' :
-          '<button class="btn ghost" type="button" data-a="rsave" data-id="' + esc(i.id) + '">Save</button><button class="btn green" type="button" data-a="rcomplete" data-id="' + esc(i.id) + '">Save &amp; complete</button>') +
-        '<label class="btn ghost sm" style="cursor:pointer">Attach file<input type="file" accept="application/pdf,image/*" data-c="rfile" data-id="' + esc(i.id) + '" hidden></label></div>';
+          '<button class="btn green" type="button" data-a="rcomplete" data-id="' + esc(i.id) + '">Save &amp; complete</button><button class="btn ghost" type="button" data-a="rsave" data-id="' + esc(i.id) + '">Save</button>') +
+        '<label class="btn link sm" style="cursor:pointer" title="Attach a file (PDF or picture) to this test">Attach file<input type="file" accept="application/pdf,image/*" data-c="rfile" data-id="' + esc(i.id) + '" hidden></label></div>';
     } else if (!canEnter && !i.locked && i.status !== 'cancelled') body += '<p class="small muted">' + (i.status === 'ordered' ? 'Waiting for the sample.' : 'Results are entered by technicians.') + '</p>';
     if (i.remark && !(editing && canEnter)) body += '<p class="small">Note: ' + esc(i.remark) + '</p>';
     if ((i.critical || []).length) body += i.criticalNote ? '<div class="alert">Critical value informed to <b>' + esc(i.criticalNote.to) + '</b> at ' + esc(when(i.criticalNote.at)) + ' (' + esc(i.criticalNote.by) + ')</div>' :
@@ -656,6 +659,37 @@
   };
   A.cumpdf = function (el) { var c = $$('[data-c=cumsel]').filter(function (x) { return x.checked; }).map(function (x) { return x.value; }); openPdf('/api/l/patients/' + encodeURIComponent(el.getAttribute('data-id')) + '/cumulative?format=pdf&codes=' + encodeURIComponent(c.join(','))); };
 
+  // ------------------------------------------------------------- "More ▾" menu
+  // more(items, label, cls): the screen's less-used buttons in a small drop-down (a <details>, so it opens without JS;
+  // the buttons keep their data-a / data-go, so the delegated handlers below work the same). '' when there is nothing.
+  function more(items, label, cls) {
+    items = Array.isArray(items) ? items.filter(Boolean).join('') : items || '';
+    if (!items) return '';
+    return '<details class="more' + (cls ? ' ' + cls : '') + '"><summary class="btn sm ghost" aria-haspopup="menu">' + esc(label || 'More') + '</summary><div class="more-menu" role="menu">' + items + '</div></details>';
+  }
+  function closeMores(except) { $$('details.more[open]').forEach(function (d) { if (d !== except) d.open = false; }); }
+  // open: place the menu with position:fixed so a table's scroll box cannot clip it; one open at a time
+  document.addEventListener('toggle', function (e) {
+    var d = e.target; if (!d || !d.classList || !d.classList.contains('more') || !d.open) return;
+    closeMores(d);
+    var m = $('.more-menu', d), r = d.querySelector('summary').getBoundingClientRect(); if (!m) return;
+    m.classList.add('fixed'); m.style.left = '0px'; m.style.top = '0px';
+    var w = m.offsetWidth, h = m.offsetHeight, vw = document.documentElement.clientWidth, vh = window.innerHeight;
+    var left = Math.max(4, Math.min(r.right - w, vw - w - 4)), top = r.bottom + 3;
+    if (top + h > vh - 4 && r.top - h - 3 > 4) top = r.top - h - 3;
+    m.style.left = left + 'px'; m.style.top = top + 'px';
+    var f = $('button,a,label', m); if (f && e.isTrusted !== false && document.activeElement && d.contains(document.activeElement)) f.focus({ preventScroll: true });
+  }, true);
+  // a click outside closes it; a click on an item runs the item, then closes the menu
+  document.addEventListener('click', function (e) {
+    var d = e.target.closest && e.target.closest('details.more');
+    if (!d) return closeMores();
+    if (e.target.closest('.more-menu') && e.target.closest('button,a,label,[data-a],[data-go]') && !e.target.closest('input,select')) setTimeout(function () { d.open = false; }, 0);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var d = $('details.more[open]'); if (d) { d.open = false; var s = $('summary', d); if (s) s.focus(); } } });
+  window.addEventListener('scroll', function () { closeMores(); }, true);
+  window.addEventListener('resize', function () { closeMores(); });
+
   // ------------------------------------------------------------- events
   document.addEventListener('click', function (e) {
     var g = e.target.closest('[data-go]');
@@ -784,6 +818,6 @@
     // test master: the tests already on the screen
     TA.auto('[data-c=mtq]', { source: TA.local(function () { return (S.mtests || []).map(function (t) { return { label: t.name, sub: [t.code, t.dept].filter(Boolean).join(' · '), value: t.code, keys: t.code, tag: 'Test' }; }); }) });
   }
-  window.NikoLab = { S: S, V: V, A: A, F: F, IN: IN, NAV: NAV, api: api, esc: esc, opt: opt, bs: bs, when: when, npDay: npDay, clock: clock, money: money, age: age, sx: sx, chip: chip, flash: flash, fail: fail, has: has, app: app, loading: loading, printHtml: printHtml, openPdf: openPdf, go: function (v) { go(v); }, drawNav: drawNav, markNav: markNav, mins: mins, tube: tube, spark: spark, H: H, drawOrder: function () { drawOrder(); }, reloadOrder: reloadOrder };
+  window.NikoLab = { S: S, V: V, A: A, F: F, IN: IN, NAV: NAV, api: api, esc: esc, opt: opt, bs: bs, when: when, npDay: npDay, clock: clock, money: money, age: age, sx: sx, chip: chip, flash: flash, fail: fail, has: has, app: app, loading: loading, printHtml: printHtml, openPdf: openPdf, go: function (v) { go(v); }, drawNav: drawNav, markNav: markNav, mins: mins, tube: tube, spark: spark, more: more, H: H, drawOrder: function () { drawOrder(); }, reloadOrder: reloadOrder };
   document.addEventListener('DOMContentLoaded', start);
 }());
