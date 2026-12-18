@@ -54,8 +54,13 @@
       '<label class="small">Check every (minutes)<br><input class="inp" type="number" name="everyMin" min="1" max="60" value="' + esc(c.everyMin || 1) + '" style="width:90px"></label>' +
       '<label class="small">Re-check edits from the last (days)<br><input class="inp" type="number" name="resendDays" min="0" max="60" value="' + esc(c.resendDays != null ? c.resendDays : 3) + '" style="width:90px"></label>' +
       '<label class="small" style="flex:1;min-width:200px">Message shown in the extension<br><input class="inp" name="note" maxlength="300" value="' + esc(c.note || '') + '"></label>' +
-      '<button class="btn">Save</button></form></div>';
+      '<button class="btn">Save</button></form>' +
+      '<p class="small" style="margin-top:10px"><button class="btn sm ghost" type="button" data-a="mm-agent-resend">Send every bill again</button> <span class="muted">The extension reads every MediMaster bill once more (' + esc(c.resendRows || 100) + ' a minute) and refreshes the copies here, e.g. who signed them.' + (c.resendAllAt ? ' Last asked ' + esc(L.when(c.resendAllAt)) + '.' : '') + '</span></p></div>';
   }
+  A['mm-agent-resend'] = function () {
+    if (!confirm('Send every MediMaster bill again? It runs in the background on the lab computer.')) return;
+    api('POST', '/api/l/mm/agent', { resendAll: true }).then(function () { flash('Asked. The lab computer starts within a minute.'); V.mm([]); }).catch(fail($('#app')));
+  };
   // every computer running the extension (one row per installation; versions before 1.5 show as one "old version" row)
   function ago(iso) {
     if (!iso) return '';

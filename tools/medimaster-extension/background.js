@@ -13,7 +13,9 @@
    version differs from the one running it reloads itself (chrome.runtime.reload), so a replaced folder takes effect in
    minutes without anyone pressing reload. The lab admin can also ask for a reload from NIKO (reload token).
    Each computer checks in with its own installation id and name (Options → This computer's name), so NIKO lists every
-   computer that runs it, with its version, MediMaster sign-in and last copy. */
+   computer that runs it, with its version, MediMaster sign-in and last copy.
+   Send everything again (resendAll, a token from NIKO): when it changes, every bill MediMaster lists is read and sent once
+   more, resendRows bills per run from the newest back, so copies made before NIKO kept something new are refreshed. */
 const VERSION = chrome.runtime.getManifest().version;
 const ST = { 1: 'pending', 2: 'completed', 3: 'cancelled', 4: 'dispatched' };
 const SAFE_PATH = /^\/api\/[A-Za-z0-9_]+\/[A-Za-z0-9_]+$/;
@@ -83,7 +85,7 @@ async function diskCheck() {
 
 // ------------------------------------------------------------------- storage
 async function local() {
-  return chrome.storage.local.get({ site: 'https://nikoaspatal.com.np', key: '', on: true, name: '', installId: '', seen: {}, lastFull: 0, status: {}, every: 1, cfg: {}, reloadToken: null, lastCopy: null, lastOk: '', lastError: null, lastPeople: 0, people: null });
+  return chrome.storage.local.get({ site: 'https://nikoaspatal.com.np', key: '', on: true, name: '', installId: '', seen: {}, lastFull: 0, status: {}, every: 1, cfg: {}, reloadToken: null, lastCopy: null, lastOk: '', lastError: null, lastPeople: 0, people: null, resend: null });
 }
 async function setStatus(st, c, extra) {
   st = Object.assign({ at: new Date().toISOString(), version: VERSION, state: st.ok ? 'ok' : 'error' }, st);
@@ -196,6 +198,31 @@ async function run(forceFull) {
     mmState = { signedIn: null, origin: tab.origin };
     if (await onSigninPage(tab, A)) throw new SignedOut(tab.origin);
 
+    // send everything again: a new resendAll token starts at the newest bill; each run sends the next resendRows bills
+    // (all of them, whatever was sent before) until MediMaster lists no more, then the token is kept as done
+    let rs = c.resend && typeof c.resend === 'object' ? c.resend : null, resendNote = '';
+    if (typeof A.resendAll === 'string' && A.resendAll && (!rs || rs.token !== A.resendAll)) { rs = { token: A.resendAll, start: 0, done: false, sent: 0, startedAt: new Date().toISOString() }; await chrome.storage.local.set({ resend: rs }); }
+    if (rs && !rs.done && rs.token === A.resendAll) {
+      const n = Math.max(10, Math.min(300, Number(A.resendRows) || 100));
+      const rp = Object.assign({}, A.list.params, { iDisplayStart: String(rs.start), [A.list.rowsParam || 'iDisplayLength']: String(n) });
+      const page = await mm(A, tab, A.list.path, rp), prow = page.aaData || [];
+      const size = Math.max(1, Math.min(25, A.batch || 10));
+      for (let i = 0; i < prow.length; i += size) {
+        const part = prow.slice(i, i + size), raw = [];
+        for (const r of part) raw.push({ row: r, detail: await mm(A, tab, A.detail.path, Object.assign({}, A.detail.params, { [A.detail.idParam || 'Id']: String(r.id) })) });
+        const res = await fetch(`${c.site}/api/l/mm/import`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Sync-Key': c.key }, body: JSON.stringify({ raw }) });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok) throw Object.assign(new Error(j.error || `NIKO answered ${res.status} to the copy`), { state: 'niko' });
+        part.forEach((r) => { c.seen[r.id] = ST[r.Status] || String(r.Status); });
+        rs.sent += raw.length;
+      }
+      const total = Number(page.iTotalRecords) || 0;
+      rs.start += prow.length;
+      rs.done = rs.start > 0 && (prow.length < n || (total > 0 && rs.start >= total)); // an empty first page (wrong account) is not "done"
+      await chrome.storage.local.set({ resend: rs, seen: c.seen });
+      resendNote = rs.done ? ` Sent all ${rs.sent} bills again.` : ` Sending all bills again: ${rs.start}${total ? ` of ${total}` : ''}.`;
+    }
+
     const full = forceFull || Date.now() - c.lastFull > (A.fullEveryMin || 30) * 60e3;
     const lp = Object.assign({}, A.list.params, { [A.list.rowsParam || 'iDisplayLength']: String(full ? A.fullRows || 300 : A.recentRows || 100) });
     const listed = await mm(A, tab, A.list.path, lp), rows = listed.aaData || [];
@@ -244,7 +271,7 @@ async function run(forceFull) {
     const at = new Date().toISOString();
     // the last run that sent something to NIKO (a run with nothing new only moves lastOk)
     if (sent || ppl) await chrome.storage.local.set({ lastCopy: { at, sent, added, updated, doctors: (people || {}).doctors || 0, patients: (people || {}).patients || 0 } });
-    await setStatus(Object.assign({ ok: true, state: 'ok', mm: mmState, text: (sent ? `Sent ${sent} (${added} new, ${updated} changed). NIKO has ${total}.` : `Up to date: ${rows.length} newest MediMaster bills checked. NIKO has ${total}.`) + ppl, checked: rows.length }, extra), c);
+    await setStatus(Object.assign({ ok: true, state: 'ok', mm: mmState, text: (sent ? `Sent ${sent} (${added} new, ${updated} changed). NIKO has ${total}.` : `Up to date: ${rows.length} newest MediMaster bills checked. NIKO has ${total}.`) + ppl + resendNote, checked: rows.length }, extra), c);
   } catch (e) {
     if (e && e.signedOut) {
       await setStatus({ ok: false, state: 'signedout', mm: { signedIn: false, origin: e.origin || '' }, text: `MediMaster signed out — sign in on this computer (${String(e.origin || '').replace(/^https?:\/\//, '')}, the pinned tab).` }, c);
