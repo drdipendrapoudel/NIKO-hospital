@@ -1,7 +1,7 @@
 /* NIKO Hospital — lab portal, part 7: Quick Report (feature "labQuick").
    Like MediMaster's Quick Report (Ctrl+.), but friendlier: open a bill by lab no., bill no., name or phone, type every
-   result of the bill in one grid (L / H flags and formulas worked out as you type), then save (Ctrl+Enter) or save,
-   approve and print (Ctrl+Shift+Enter). Saving goes through the same result-entry and verify code on the server as the
+   result of the bill in one grid (L / H flags and formulas worked out as you type), then "Save & print" (Ctrl+Enter or
+   Ctrl+P: save, approve, print) — or, for staff who cannot approve, Save (Ctrl+Enter) and Print. Saving goes through the same result-entry and verify code on the server as the
    order page; typing results here marks the sample collected and received. */
 (function () {
   'use strict';
@@ -23,7 +23,94 @@
   L.quickIsDirty = function () { return !!Q.dirty; };
   // New report (no bill, lab11.js): results typed with a new investigation go into the grid of the order it made
   L.quickPrefill = function (values, info) { Q.prefill = values || {}; Q.made = info || null; };
+  // a note to show when the order with this lab no. opens (Enter results in NIKO, lab10.js)
+  L.quickNote = function (labNo, msg) { Q.note = { labNo: labNo, msg: msg }; };
   var withDesign = function (u) { return H.withDesign ? H.withDesign(u) : u + (u.indexOf('?') >= 0 ? '&' : '?') + 'print=1'; }; // a print: the lab's print design
+  // ------------------------------------------------------------- the print path
+  // One obvious way from results to paper, on Quick Report, the order page (lab.js) and every Investigation row (lab10.js):
+  //   approved                → Print report
+  //   entered, not approved   → Approve & print (anyone who may approve: approves the entered results, then the Print
+  //                              options / PDF), or for staff who cannot: "Waiting for approval by …" + Preliminary
+  //   nothing entered         → Print says so and points to the results
+  var PO = function () { return !NF || NF.on('labPrintOpts'); };
+  function pdfUrl(id) { return '/api/l/orders/' + encodeURIComponent(id) + '/pdf'; }
+  // a PDF opened after a server call: with the Print options panel the click on its Print button opens it; without the
+  // panel a window is opened at the click, before the call, so the browser does not block it as a pop-up
+  function preOpen() { if (PO()) return null; try { return window.open('', '_blank'); } catch (_) { return null; } }
+  function openIn(w, url) {
+    if (!w) return L.openPdf(url);
+    try { w.opener = null; w.location.href = url; } catch (_) { L.openPdf(url); }
+  }
+  L.printPdf = function (id, w) { openIn(w, withDesign(pdfUrl(id))); };
+  // the state of an order for Print. o: a full order view (items) or an Investigation row (tests, approval, done)
+  L.printState = function (o, canApprove, approvers) {
+    var its = (o.items || o.tests || []).filter(function (i) { return i.status !== 'cancelled'; });
+    var done = its.filter(function (i) { return DONE.indexOf(i.status) >= 0 && !i.hold; }).length;
+    var waiting = its.filter(function (i) { return i.status === 'resulted' && !i.hold; }).length;
+    var kind = waiting ? (canApprove ? 'approve' : 'wait') : done ? 'print' : 'none';
+    return { kind: kind, done: done, waiting: waiting, total: its.length, approvers: approvers || [] };
+  };
+  function whoCan(st) { return st.approvers.length ? st.approvers.join(', ') : 'a verifier (pathologist)'; }
+  // the button for an order (data-st carries the state for the click)
+  L.printButton = function (id, st, cls) {
+    var b = function (a, label, c, title) { return '<button class="btn ' + (cls || '') + ' ' + c + '" type="button" data-a="' + a + '" data-id="' + esc(id) + '" data-st="' + st.kind + '" data-who="' + esc(whoCan(st)) + '"' + (title ? ' title="' + esc(title) + '"' : '') + '>' + label + '</button>'; };
+    if (st.kind === 'approve') return b('pp-approve', 'Approve &amp; print', 'green', 'Not approved yet: approves the entered results, then prints');
+    if (st.kind === 'print' || (st.kind === 'wait' && st.done)) return b('pp-print', 'Print report', 'blue', st.kind === 'wait' ? 'Prints the approved tests; the rest wait for approval' : 'Print with the lab’s print design').replace('data-st="wait"', 'data-st="print"');
+    return b('pp-print', 'Print', 'blue', st.kind === 'wait' ? 'Waiting for approval' : 'No results entered yet');
+  };
+  // the short line under the buttons
+  L.printLine = function (st) {
+    if (st.kind === 'approve') return '<p class="small pp-line">Not approved yet — <b>Approve &amp; print</b> will approve the entered results and print.' + (st.done ? ' ' + st.done + ' test' + (st.done > 1 ? 's are' : ' is') + ' already approved.' : '') + '</p>';
+    if (st.kind === 'wait') return '<p class="small pp-line">Waiting for approval by <b>' + esc(whoCan(st)) + '</b>.' + (st.done ? ' Print report prints the ' + st.done + ' approved test' + (st.done > 1 ? 's' : '') + '.' : ' Until then you can print a preliminary copy.') + '</p>';
+    return '';
+  };
+  // where a message about printing shows: the screen's own message box
+  function ppSay(m) {
+    var box = $('#qmsg') || $('#omsg') || $('#l10msg');
+    if (!box) return;
+    box.innerHTML = '<div class="alert ' + (m.kind || 'ok') + ' pp-msg">' + (m.title ? '<b>' + esc(m.title) + '</b>' : '') + (m.lines && m.lines.length ? '<ul class="qr-lines">' + m.lines.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + (m.html || '') + '</div>';
+    if (box.scrollIntoView) box.scrollIntoView({ block: 'nearest' });
+  }
+  L.printSay = ppSay;
+  function prelimBtn(id) { return '<button class="btn sm ghost" type="button" data-a="pp-prelim" data-id="' + esc(id) + '">Preliminary (not approved)</button>'; }
+  A['pp-prelim'] = function (el) { L.openPdf(pdfUrl(el.getAttribute('data-id')) + '?draft=1'); };
+  A['pp-print'] = function (el) {
+    var id = el.getAttribute('data-id'), st = el.getAttribute('data-st');
+    if (st === 'print') return L.printPdf(id);
+    if (st === 'wait') return ppSay({ kind: 'warn', title: 'Not approved yet. Waiting for approval by ' + el.getAttribute('data-who') + '.', html: '<div class="row" style="margin-top:6px">' + prelimBtn(id) + '<span class="small muted">The preliminary copy says “PRELIMINARY — NOT VERIFIED”: for the lab, not for the patient.</span></div>' });
+    var quick = L.NAV.some(function (n) { return n.k === 'quick' && n.show(); });
+    ppSay({ kind: 'warn', title: 'No results are entered for this bill yet.', html: '<div class="row" style="margin-top:6px">' + (S.view === 'quick' ? '<span class="small">Type the results in the grid, then <b>Save &amp; print</b>.</span>' : '<button class="btn sm" type="button" data-go="' + (quick ? 'quick/' : 'ord/') + esc(id) + '">✎ Enter results</button>') + '</div>' });
+  };
+  // Approve & print: approve the entered results (same code as Verify), then open the Print options / PDF
+  L.approvePrint = function (id) {
+    var w = preOpen();
+    return api('POST', '/api/l/orders/' + encodeURIComponent(id) + '/approve-print', {}).then(function (r) {
+      if (r.printable) L.printPdf(id, w); else if (w) w.close();
+      return r;
+    }, function (e) { if (w) w.close(); throw e; });
+  };
+  function approveLines(r) {
+    var lines = [];
+    if (r.verified.length) lines.push('Approved: ' + r.verified.join(', ') + '.');
+    r.errors.forEach(function (e) { lines.push('Not approved: ' + e); });
+    r.warnings.forEach(function (e) { lines.push('QC warning: ' + e); });
+    if (r.notEntered && r.notEntered.length && r.printable) lines.push('Not on this print (no results yet): ' + r.notEntered.join(', ') + '.');
+    return lines;
+  }
+  A['pp-approve'] = function (el) {
+    var id = el.getAttribute('data-id');
+    if (S.view === 'quick' && Q.order && Q.order.id === id) return save(true);
+    el.disabled = true;
+    ppSay({ kind: 'warn', title: 'Approving and opening the print…' });
+    L.approvePrint(id).then(function (r) {
+      el.disabled = false;
+      var m = { kind: r.printable && !r.errors.length ? 'ok' : r.printable ? 'warn' : 'err', title: r.printable ? 'Approved — the report is opening to print.' : 'Not printed.', lines: approveLines(r) };
+      if (S.view === 'ord' && S.order && S.order.id === id) { L.reloadOrder(r.order); ppSay(m); }
+      else if (S.view === 'inv' && H.invReload) { H.invReload(m); }
+      else ppSay(m);
+    }).catch(function (e) { el.disabled = false; if (!e.login) ppSay({ kind: 'err', title: 'Not approved: ' + e.message }); });
+  };
+
   // the grid reads like MediMaster's pen page: Sn, Particular, Finding, Flag, Ref-Range, Unit, then S (show the row on the
   // report) and Print (print the test at all) from the row controls (lab8.js, feature labRowCtl)
   var rc = function () { return !!(H.quickRowHead && H.quickRowHead()); };
@@ -105,6 +192,7 @@
     api('GET', '/api/l/orders/' + encodeURIComponent(id)).then(function (o) {
       Q.order = o; Q.dirty = false; Q.done = null;
       var mk = Q.made; Q.made = null;
+      var nt = Q.note; Q.note = null; if (nt && nt.labNo === o.labNo) Q.msg = nt.msg;
       if (mk && mk.labNo === o.labNo) Q.msg = { kind: 'ok', title: 'Report ' + o.labNo + ' made, with no bill. Type the results below.', lines: [].concat(mk.registered ? ['New walk-in patient ' + mk.hn + ' added to the hospital register (provisional; the desk can complete the details later).'] : [],
         (mk.adhoc || []).map(function (t) { return 'New investigation saved as test ' + t.code + ' (' + t.name + '): pick it from the list next time. Its ranges are marked “under review” for the pathologist.'; }),
         ['Sample ' + o.samples.map(function (s) { return s.id; }).join(', ') + ' marked as collected; saving results marks it received.']) };
@@ -162,20 +250,24 @@
   }
   function draw(focus) {
     var o = Q.order, p = o.patient, m = Q.msg; Q.msg = null;
-    var open = o.items.filter(function (i) { return canType(i); }).length, verifier = o.can.verify;
+    var open = o.items.filter(function (i) { return canType(i); }).length, verifier = o.can.verify, pst = L.printState(o, verifier, o.can.approvers);
     var head = '<div class="card qr-head"><div class="row" style="justify-content:space-between;align-items:flex-start"><div>' +
       '<h1 style="margin:0">' + esc(p.name) + ' <span class="small muted">' + esc(L.age(p)) + ' / ' + esc(p.sex || '') + '</span></h1>' +
       '<div class="small"><span class="mono"><b>' + esc(o.labNo) + '</b></span>' + (o.money && o.money.billNo ? ' · bill ' + esc(o.money.billNo) : '') + ' · ' + esc(p.hn) + (p.phone ? ' · ' + esc(p.phone) : '') +
       ' · ' + chip(o.status) + (o.refDoctor && o.refDoctor.name ? ' · Ref. ' + esc(o.refDoctor.name) : '') + ' · ' + esc(L.when(o.at)) + '</div></div>' +
-      '<div class="row qr-btns">' + (open ? '<button class="btn ghost" type="button" data-a="q-normal" title="Fill the empty boxes that have a normal value (Alt+N)">All normal <span class="kbd">Alt+N</span></button>' +
-        '<button class="btn' + (verifier ? ' ghost' : '') + '" type="button" data-a="q-save">Save <span class="kbd">Ctrl+Enter</span></button>' +
-        (verifier ? '<button class="btn green" type="button" data-a="q-approve">Save, approve &amp; print <span class="kbd">Ctrl+Shift+Enter</span></button>' : '') : '') +
-      (o.items.some(locked) ? '<button class="btn blue" type="button" data-a="q-print" data-id="' + esc(o.id) + '">Print report</button>' : '') + (H.designSelect ? H.designSelect() : '') +
+      // the print path (above): one main button. Someone who may approve: "Save & print" (save, approve, print: Ctrl+Enter
+      // or Ctrl+P); someone who cannot: Save, and Print (approved tests, or the preliminary copy while it waits)
+      '<div class="row qr-btns">' + (open ? '<button class="btn ghost" type="button" data-a="q-normal" title="Fill the empty boxes that have a normal value (Alt+N)">All normal <span class="kbd">Alt+N</span></button>' : '') +
+      (open && verifier ? '<button class="btn green qr-main" type="button" data-a="q-approve" title="Save what you typed, approve the complete tests and print (Ctrl+Enter or Ctrl+P)">Save &amp; print <span class="kbd">Ctrl+Enter</span></button>' +
+        '<button class="btn ghost" type="button" data-a="q-save" title="Save without approving (Ctrl+S)">Save only <span class="kbd">Ctrl+S</span></button>' : '') +
+      (open && !verifier ? '<button class="btn qr-main" type="button" data-a="q-save">Save <span class="kbd">Ctrl+Enter</span></button>' : '') +
+      (!open || !verifier ? L.printButton(o.id, pst) : '') + (H.designSelect ? H.designSelect() : '') +
       // compact: the order page and "Another bill" (Ctrl+. still works) are under More
       L.more(['<a class="btn ghost" href="#ord/' + esc(o.id) + '" role="menuitem">Order page</a>', '<button class="btn ghost" type="button" data-a="q-next" role="menuitem">Another bill <span class="kbd">Ctrl+.</span></button>']) + '</div></div>' +
+      (open && verifier ? '<p class="small pp-line">' + (pst.kind === 'approve' ? 'Not approved yet — ' : '') + '<b>Save &amp; print</b> saves what you typed, approves the complete tests and opens the print.</p>' : L.printLine(pst)) +
       '<div id="qmsg" aria-live="polite">' + msgHtml(m) + '</div>' + critForms() + '</div>' + (L.sigPicker ? L.sigPicker(o) : '');
     var help = open ? '<p class="small muted qr-help"><span class="kbd">Enter</span> or <span class="kbd">Tab</span> next box · <span class="kbd">Shift+Enter</span> back · ' +
-      '<span class="kbd">Ctrl+Enter</span> save · ' + (verifier ? '<span class="kbd">Ctrl+Shift+Enter</span> save, approve and print · ' : '') + 'A test with every box filled is saved as complete; the rest as partial. Grey boxes are worked out by a formula.' +
+      (verifier ? '<span class="kbd">Ctrl+Enter</span> or <span class="kbd">Ctrl+P</span> save &amp; print · <span class="kbd">Ctrl+S</span> save only · ' : '<span class="kbd">Ctrl+Enter</span> save · <span class="kbd">Ctrl+P</span> print · ') + 'A test with every box filled is saved as complete; the rest as partial. Grey boxes are worked out by a formula.' +
       (rc() ? ' <b>S</b>: untick to leave the row off the report; <b>Print</b>: untick to leave the whole test off.' : '') + '</p>' :
       (!o.can.enter ? '<p class="alert warn">Your lab role cannot enter results. Ask the lab admin for the technician role.</p>' : '');
     sn = 0;
@@ -279,10 +371,11 @@
     return items;
   }
   var busy = false;
-  function save(verify) {
+  function save(verify, then) {
     if (busy || !Q.order) return;
     if (verify && !Q.order.can.verify) return showMsg({ kind: 'err', title: 'Only a verifier (pathologist) can approve. Press Ctrl+Enter to save.' });
-    busy = true; showMsg({ kind: 'warn', title: verify ? 'Saving and approving…' : 'Saving…' });
+    var w = verify ? preOpen() : null; // Save & print: the print window (only without the Print options panel)
+    busy = true; showMsg({ kind: 'warn', title: verify ? 'Saving, approving and opening the print…' : 'Saving…' });
     $$('.qr-btns .btn').forEach(function (b) { b.disabled = true; });
     var id = Q.order.id;
     api('POST', '/api/l/quick/' + encodeURIComponent(id) + '/save', { items: collect(), verify: !!verify }).then(function (r) {
@@ -296,20 +389,31 @@
       r.verifyErrors.forEach(function (e) { lines.push('Not approved: ' + e); });
       r.warnings.forEach(function (e) { lines.push('QC warning: ' + e); });
       if (r.critical.length) lines.push('Critical value: record who you told (box below) before approving.');
-      if (verify && r.verified.length) {
-        var o = r.order;
-        Q.done = { id: o.id, labNo: o.labNo, patient: o.patient.name, tests: r.verified.join(', ') };
-        Q.msg = lines.length ? { kind: r.errors.length || r.verifyErrors.length ? 'warn' : 'ok', title: 'Notes on this bill:', lines: lines } : null;
-        L.openPdf(withDesign('/api/l/orders/' + encodeURIComponent(o.id) + '/pdf'));
-        Q.q = ''; Q.order = null; L.go('quick');
+      // Save & print: print what is approved (also a bill approved before, printed again); the finder comes back for the
+      // next bill when nothing on this one needs more work, else this bill stays open with the notes
+      if (verify && r.printable) {
+        var o = r.order, nothingNew = !r.verified.length && !r.saved.length;
+        var vErr = r.verifyErrors.filter(function (e) { return !(nothingNew && /^Nothing to approve yet/.test(e)); });
+        L.printPdf(o.id, w);
+        if (!r.errors.length && !vErr.length && !r.critical.length && !r.partial.length) {
+          Q.done = { id: o.id, labNo: o.labNo, patient: o.patient.name, tests: o.items.filter(locked).map(function (i) { return i.short || i.code; }).join(', ') };
+          Q.msg = lines.length && (r.warnings.length || r.received.length) ? { kind: 'ok', title: 'Notes on this bill:', lines: lines } : null;
+          Q.q = ''; Q.order = null; L.go('quick');
+          return;
+        }
+        Q.msg = { kind: 'warn', title: 'The approved tests are opening to print. Some tests on this bill still need you:', lines: lines };
+        draw(false);
         return;
       }
+      if (w) w.close();
       var bad = r.errors.length || r.verifyErrors.length || r.critical.length;
       Q.msg = { kind: bad ? 'warn' : 'ok', title: r.saved.length ? 'Saved ' + plural(r.saved.length, 'test') + ' at ' + L.clock(new Date().toISOString()) + '.' : (bad ? 'Nothing was saved.' : 'Nothing new to save.'), lines: lines };
       draw(false);
+      if (then === 'print') { var pb = $('[data-a=pp-print]'); if (pb) A['pp-print'](pb); }
       var crit = $('[data-form=qcrit] [name=to]');
       if (crit) crit.focus(); else { var next = $$('.qv:not([readonly])').filter(function (x) { return !x.value.trim(); })[0]; if (next) next.focus(); else { var b = verify ? null : $('[data-a=q-approve]'); if (b) b.focus(); } }
     }).catch(function (e) {
+      if (w) w.close();
       busy = false; $$('.qr-btns .btn').forEach(function (b) { b.disabled = false; });
       if (e.login) return;
       showMsg({ kind: 'err', title: 'Not saved: ' + e.message, lines: e.offline ? ['Your typing is still here. Press the button again when the internet is back.'] : [] });
@@ -351,7 +455,16 @@
       else if (e.key === 'Escape') { t.value = ''; Q.q = ''; find(); }
       return;
     }
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save(!!e.shiftKey); return; }
+    // Ctrl+Enter / Ctrl+P: Save & print for someone who may approve, else save (Ctrl+P then shows Print); Ctrl+S: save only
+    var vf = !!(Q.order.can && Q.order.can.verify), typable = Q.order.items.some(canType);
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (!typable) { var pb0 = $('[data-a=pp-print]'); if (pb0) A['pp-print'](pb0); return; } save(vf || !!e.shiftKey); return; }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'KeyP' || e.key === 'p' || e.key === 'P')) {
+      e.preventDefault();
+      if (vf && typable) return save(true);
+      if (typable && Q.dirty) return save(false, 'print');
+      var pb = $('[data-a=pp-print]'); if (pb) A['pp-print'](pb); return;
+    }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.code === 'KeyS' || e.key === 's' || e.key === 'S')) { e.preventDefault(); if (typable) save(false); return; }
     if (e.altKey && (e.code === 'KeyN' || e.key === 'n' || e.key === 'N')) { e.preventDefault(); A['q-normal'](); return; }
     if (e.key === 'Enter' && !e.altKey && (c === 'qv' || (c === 'qn' && e.shiftKey))) {
       // big narrative boxes keep Enter for a new line; Tab moves on from them

@@ -508,3 +508,8 @@ body.lab .more-menu .btn .kbd{margin-left:auto}
   body.lab .more-menu .btn,.more-menu > label{min-height:38px}
 }
 body.lab .l10-acts .l10-res{color:var(--p);border-color:#b9cde8}
+/* the print path (lab7.js): the one main button and its line */
+body.lab .pp-line{margin:4px 0 0;color:#5b4a00}
+body.lab .qr-btns .qr-main{font-weight:700}
+body.lab .l10-acts .btn.green,body.lab .l10-acts .btn.blue{font-weight:600}
+body.lab .pp-msg .row{gap:8px;align-items:center}

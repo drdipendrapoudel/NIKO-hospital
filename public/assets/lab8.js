@@ -79,7 +79,8 @@
   // the order page's print buttons
   H.printBtns = function (o) {
     var done = o.items.some(function (i) { return i.locked; });
-    return (done ? '<button class="btn sm blue" type="button" data-a="pdf" title="Print on the lab’s pre-printed pad (no hospital header)">Print report</button><button class="btn sm ghost" type="button" data-a="pdf-view" title="Open the report with the hospital letterhead, as the patient and doctors get it">View report</button>' : '') +
+    // the Print / Approve & print button itself comes from the print path (lab7.js L.printButton) when it is there
+    return (done ? (L.printButton ? '' : '<button class="btn sm blue" type="button" data-a="pdf" title="Print on the lab’s pre-printed pad (no hospital header)">Print report</button>') + '<button class="btn sm ghost" type="button" data-a="pdf-view" title="Open the report with the hospital letterhead, as the patient and doctors get it">View report</button>' : '') +
       H.designSelect();
   };
   // the order page's less-used print buttons, for its "More" menu (lab.js)
