@@ -64,7 +64,8 @@
       ['approvals', 'To Do List (approve)', '', 'Approve, hold, send back'],
       ['verify', 'Verify', '', ''],
       ['print2', 'Print Report', '', 'Print list and worklist'],
-      ['dispatch', 'Send reports', '', 'Approved, not yet sent']]],
+      ['dispatch', 'Send reports', '', 'Approved, not yet sent'],
+      ['masters/signatories', 'Lab staff & signatures', 'masters', 'Who signs the reports']]],
     ['Partners', [
       ['outsource', 'Outsource: Dispatch / Receive', '', 'Tests sent to partner labs'],
       ['clients', 'Agent / Client & Test Rate', '', 'Centres, rates, statements'],
@@ -78,7 +79,7 @@
       ['masters/tests', 'Test Setup', 'masters', 'Tests, ranges, formulas'],
       ['masters/lists', 'Test Group & lists', 'masters', ''],
       ['masters/panels', 'Test Package', 'masters', 'Profiles and packages'],
-      ['masters/signatories', 'Signatures', 'masters', 'Lab staff on reports'],
+      ['masters/signatories', 'Lab staff & signatures', 'masters', 'Lab staff on reports'],
       ['designs', 'Print Design', '', 'Letterhead or the lab’s pad'],
       ['findings', 'Reference (finding templates)', '', ''],
       ['masters/doctors', 'Referring doctors', 'masters', ''],
@@ -273,7 +274,7 @@
       })) + '</div>' +
       '</div></div>' +
       '<p class="small muted l10-foot">' + (navShown('analysis') ? '<a href="#analysis" data-go="analysis">More figures (Analysis) →</a>' : '') +
-      (d.mmSync !== null && d.mmSync !== undefined ? '<span>' + (d.mmSync ? 'MediMaster bills copied up to ' + esc(L.when(d.mmSync)) : 'No bills copied from MediMaster yet') + '</span>' : '') + '</p>');
+      (d.mmSync !== null && d.mmSync !== undefined ? '<span>' + (d.mmSync ? 'MediMaster bills copied up to ' + esc(L.when(d.mmSync)) : 'No bills copied from MediMaster yet') + (d.mmWarn ? ' <span class="chip bad l10-mmwarn" title="' + esc(d.mmWarn) + '" data-go="mm" style="cursor:pointer;white-space:normal">⚠ ' + esc(d.mmWarn) + '</span>' : '') + '</span>' : '') + '</p>');
   }
   // a tile opens the Investigation list; 'all' keeps today's dates in its date boxes
   document.addEventListener('click', function (e) {

@@ -11,7 +11,7 @@
   var lab = function () { return S.me && S.me.lab; };
   L.NAV.push({ k: 'masters', label: 'Masters', show: lab }, { k: 'analyzers', label: 'Analyzers', show: function () { return lab() && (has('technician') || has('verifier') || has('lab-admin')); } });
   var admin = function () { return has('lab-admin'); };
-  var TABS = [['tests', 'Tests'], ['panels', 'Profiles & packages'], ['lists', 'Lists & test groups'], ['doctors', 'Referring doctors'], ['signatories', 'Signatures'], ['settings', 'Report settings'], ['csv', 'Import / export'], ['prices', 'Bulk prices']];
+  var TABS = [['tests', 'Tests'], ['panels', 'Profiles & packages'], ['lists', 'Lists & test groups'], ['doctors', 'Referring doctors'], ['signatories', 'Lab staff & signatures'], ['settings', 'Report settings'], ['csv', 'Import / export'], ['prices', 'Bulk prices']];
   function tabs(cur) { return '<h1>Masters</h1>' + (admin() ? '' : '<div class="alert">Read only — the lab admin (or the Director) changes the masters.</div>') + '<div class="tabs2">' + TABS.map(function (t) { return '<button type="button" data-go="masters/' + t[0] + '"' + (t[0] === cur ? ' aria-current="page"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div>'; }
 
   V.masters = function (parts) {
