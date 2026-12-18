@@ -162,6 +162,50 @@
     if (!nav || !window.MutationObserver) return;
     new MutationObserver(function (m) { if (m.some(function (x) { return x.attributeName === 'aria-current'; })) syncOpen(); }).observe(nav, { attributes: true, subtree: true, attributeFilter: ['aria-current'] });
   }());
+  // ================================================================ page header (MediMaster-style)
+  // Every screen draws its own <h1>. After it draws, that title goes into one header row: "Group / Screen" above the
+  // title on the left, the screen's top buttons on the right. Screens keep drawing what they always drew.
+  function crumb() {
+    var cur = $('#nav .navi [aria-current=page]'); if (!cur) return null;
+    var g = cur.closest('.navg'), gh = g && $('.navh span', g);
+    return { group: gh ? gh.textContent : '', screen: cur.textContent };
+  }
+  function onlyActions(el) { // a row of buttons / links / small selects and nothing else
+    if (!el || !el.children.length || el.querySelector('table,textarea,h2,.card,input:not([type=checkbox]):not([type=radio])')) return false;
+    // sub-screen tabs (every button goes to a screen, one is marked) stay under the title
+    if (Array.prototype.every.call(el.children, function (c) { return c.hasAttribute('data-go'); })) return false;
+    return Array.prototype.every.call(el.children, function (c) { return c.matches('.btn,a.btn,button,.seg,select,label,.row,span') && !c.matches('h1,h2,p,div.card'); });
+  }
+  function pageHead() {
+    var app = document.getElementById('app'); if (!app || app.querySelector(':scope > .pghd')) return;
+    var first = app.firstElementChild; if (!first) return;
+    var h1 = null, acts = [];
+    if (first.tagName === 'H1') {
+      h1 = first;
+      var nx = h1.nextElementSibling; // a bare row of top buttons right under the title moves up beside it
+      if (nx && nx.matches('div.row:not(.card)') && onlyActions(nx)) acts.push(nx);
+    } else if (first.matches('div.row') && first.firstElementChild && first.firstElementChild.tagName === 'H1') {
+      h1 = first.firstElementChild;
+      acts = Array.prototype.slice.call(first.children, 1);
+    }
+    if (!h1) return;
+    var c = crumb(), hd = document.createElement('div');
+    hd.className = 'pghd';
+    hd.innerHTML = '<div class="pgt">' + (c ? '<div class="crumb small">' + esc(c.group) + (c.group ? ' <i aria-hidden="true">/</i> ' : '') + '<span>' + esc(c.screen) + '</span></div>' : '') + '</div><div class="pga"></div>';
+    var wrap = first.tagName === 'H1' ? null : first;
+    app.insertBefore(hd, first);
+    h1.removeAttribute('style');
+    hd.firstChild.appendChild(h1);
+    acts.forEach(function (a) { hd.lastChild.appendChild(a); });
+    if (wrap && !wrap.children.length) wrap.parentNode.removeChild(wrap);
+    if (!hd.lastChild.children.length) hd.lastChild.hidden = true;
+  }
+  L.pageHead = pageHead;
+  (function watchApp() {
+    var app = document.getElementById('app');
+    if (!app || !window.MutationObserver) return;
+    new MutationObserver(function () { pageHead(); }).observe(app, { childList: true });
+  }());
   if (NF && NF.onChange) NF.onChange(function () { if (S.me) { L.drawNav(); } });
   function closeMenu() { document.body.classList.remove('navopen'); var mb = $('#menuBtn'); if (mb) mb.setAttribute('aria-expanded', 'false'); }
   A['l10-menu'] = function (el) { var open = !document.body.classList.contains('navopen'); document.body.classList.toggle('navopen', open); el.setAttribute('aria-expanded', open ? 'true' : 'false'); };
@@ -442,10 +486,10 @@
   // the Investigation list and the Dashboard then show our order in place of MediMaster's copy.
   var MN = { d: null, busy: false };
   V.mmniko = function (parts) {
-    var id = parts && parts[0]; if (!id) return L.go('inv');
+    var id = parts && parts[0]; if (!id) return L.go('inv', 'replace');
     L.loading();
     api('GET', '/api/l/mm/reports/' + encodeURIComponent(id) + '/niko').then(function (d) {
-      if (d.order) { L.go((navShown('quick') ? 'quick/' : 'ord/') + d.order.id); return; }
+      if (d.order) { L.go((navShown('quick') ? 'quick/' : 'ord/') + d.order.id, 'replace'); return; }
       MN.d = d; drawMn();
     }).catch(L.fail($('#app')));
   };

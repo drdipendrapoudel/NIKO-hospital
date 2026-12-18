@@ -85,7 +85,7 @@
         var next = me.lab ? api('GET', '/api/l/meta').then(function (m) { S.meta = m; }) : Promise.resolve();
         return next.then(function () {
           drawNav(); $('#scanForm').hidden = !me.lab;
-          go(location.hash.slice(1) || (me.lab ? (H.landing ? H.landing() : 'home') : me.client ? 'cdesk' : 'rider'));
+          go(location.hash.slice(1) || (me.lab ? (H.landing ? H.landing() : 'home') : me.client ? 'cdesk' : 'rider'), 'replace');
         });
       }, function (e) {
         if (e.status !== 403) throw e;
@@ -110,13 +110,16 @@
     { k: 'work', label: 'Worklist', show: function () { return lab() && (has('technician') || has('verifier')); } },
     { k: 'verify', label: 'Verify', show: function () { return lab() && has('verifier'); } }, { k: 'dispatch', label: 'Dispatch', show: lab });
 
-  function go(v) {
+  // how: 'replace' keeps the browser history as it is (the first screen, a screen the address already shows, a redirect);
+  // otherwise each new screen is a new history entry, so the phone / browser Back button returns to the previous lab
+  // screen and leaves the portal only from its first screen.
+  function go(v, how) {
     var parts = String(v || 'home').split('/'), name = parts[0];
     if (!V[name] || (NAV.some(function (x) { return x.k === name; }) && !NAV.filter(function (x) { return x.k === name; })[0].show())) name = lab() ? 'home' : S.me && S.me.client ? 'cdesk' : 'rider';
     if (!V[name]) name = 'home';
     if (name !== 'ord') S.order = null;
     S.view = name; S.hash = parts.length > 1 && name === parts[0] ? v : name;
-    if (location.hash.slice(1) !== S.hash) history.replaceState(null, '', '#' + S.hash);
+    if (location.hash.slice(1) !== S.hash) { if (how === 'replace' || !location.hash || name !== parts[0]) history.replaceState(null, '', '#' + S.hash); else history.pushState(null, '', '#' + S.hash); }
     markNav();
     $('#app').classList.remove('qr-full');
     V[name](parts.slice(1));
@@ -130,7 +133,17 @@
     if (!want) keys.forEach(function (k) { if (!want && k.split('/')[0] === name) want = k; });
     btns.forEach(function (b) { if (b.getAttribute('data-go') === want) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   }
-  window.addEventListener('hashchange', function () { var h = location.hash.slice(1); if (S.me && h !== S.hash) go(h); });
+  // Back / Forward (or a typed address): show that screen. Leaving Quick Report with typing not saved asks first; when
+  // the person stays, the bill's address goes back on top of the history.
+  window.addEventListener('hashchange', function () {
+    var h = location.hash.slice(1); if (!S.me || h === S.hash) return;
+    var NL = window.NikoLab || {};
+    if (S.view === 'quick' && NL.quickIsDirty && NL.quickIsDirty()) {
+      if (!confirm('Some results are typed but not saved. Leave them?')) { history.pushState(null, '', '#' + S.hash); return; }
+      if (NL.quickClean) NL.quickClean();
+    }
+    go(h, 'replace');
+  });
   function app(html) { $('#app').innerHTML = html; }
   function loading() { app('<p class="muted">Loading…</p>'); }
 
@@ -272,12 +285,12 @@
     loading();
     api('GET', '/api/l/inbound').then(function (j) {
       S.inbound = j;
-      var sec = function (title, rows, empty) { return '<div class="card"><h2>' + title + ' <span class="chip">' + rows.length + '</span></h2>' + (rows.length ? rows.join('') : '<p class="muted small">' + empty + '</p>') + '</div>'; };
-      app('<h1>Inbound orders</h1>' +
+      var sec = function (title, rows, empty) { return '<div class="card"><h2>' + title + ' <span class="chip">' + rows.length + '</span></h2>' + (rows.length ? rows.join('') : '<p class="muted small empty">' + empty + '</p>') + '</div>'; };
+      app('<h1>Inbound orders</h1><div class="cgrid">' +
         sec('OPD doctors’ orders', j.opd.map(function (x, i) { return '<div class="res"><div><b>' + esc(x.name) + '</b> ' + esc(x.age) + ' ' + esc(x.sex) + ' · ' + esc(x.doctorName) + '<br><span class="small">' + esc(x.orderText) + '</span><br><span class="small muted">' + esc(when(x.orderedAt)) + (x.hpatient ? ' · ' + esc(x.hpatient.hn) : ' · not linked to a hospital number') + '</span></div><button class="btn sm" type="button" data-a="ib-open" data-k="opd" data-i="' + i + '">Accept</button></div>'; }), 'No pending OPD lab orders.') +
         sec('Website home collection', j.online.map(function (x, i) { return '<div class="res"><div><b>' + esc(x.name) + '</b> ' + esc(x.age || '') + ' ' + esc(x.sex || '') + ' · ' + esc(x.phone) + ' · ' + chip(x.status) + '<br><span class="small">' + esc(x.tests.map(function (t) { return t.name; }).join(', ')) + '</span><br><span class="small muted">' + esc(bs(x.date)) + ' ' + esc(x.slot || '') + ' · ' + esc(x.address || '') + ' · ' + esc(x.code) + '</span></div><button class="btn sm" type="button" data-a="ib-open" data-k="online" data-i="' + i + '">Accept</button></div>'; }), 'No open home-collection bookings.') +
         sec('Ward investigation orders (today)', j.ward.map(function (x, i) { return '<div class="res"><div><b>' + esc(x.name) + '</b> ' + esc(x.ipNo) + ' · bed ' + esc(x.bedName) + '<br><span class="small">' + esc(x.text) + '</span><br><span class="small muted">' + esc(when(x.at)) + ' · ' + esc(x.by) + '</span></div><button class="btn sm" type="button" data-a="ib-open" data-k="ward" data-i="' + i + '">Accept</button></div>'; }), 'No open ward investigation orders.') +
-        sec('Client centre pickups', j.pickups.map(function (x, i) { return '<div class="res"><div><b>' + esc(x.patient && x.patient.name) + '</b> · ' + esc(x.client) + ' · ' + esc(x.code) + '<br><span class="small">' + esc((x.tests || []).join(', ')) + '</span></div><button class="btn sm" type="button" data-a="ib-open" data-k="pickup" data-i="' + i + '">Accept</button></div>'; }), 'No pickups waiting.'));
+        sec('Client centre pickups', j.pickups.map(function (x, i) { return '<div class="res"><div><b>' + esc(x.patient && x.patient.name) + '</b> · ' + esc(x.client) + ' · ' + esc(x.code) + '<br><span class="small">' + esc((x.tests || []).join(', ')) + '</span></div><button class="btn sm" type="button" data-a="ib-open" data-k="pickup" data-i="' + i + '">Accept</button></div>'; }), 'No pickups waiting.') + '</div>');
     }).catch(fail($('#app')));
   };
   A['ib-open'] = function (el) {
@@ -831,6 +844,6 @@
     // test master: the tests already on the screen
     TA.auto('[data-c=mtq]', { source: TA.local(function () { return (S.mtests || []).map(function (t) { return { label: t.name, sub: [t.code, t.dept].filter(Boolean).join(' · '), value: t.code, keys: t.code, tag: 'Test' }; }); }) });
   }
-  window.NikoLab = { S: S, V: V, A: A, F: F, IN: IN, NAV: NAV, api: api, esc: esc, opt: opt, bs: bs, when: when, npDay: npDay, clock: clock, money: money, age: age, sx: sx, chip: chip, flash: flash, fail: fail, has: has, app: app, loading: loading, printHtml: printHtml, openPdf: openPdf, go: function (v) { go(v); }, drawNav: drawNav, markNav: markNav, mins: mins, tube: tube, spark: spark, more: more, H: H, drawOrder: function () { drawOrder(); }, reloadOrder: reloadOrder };
+  window.NikoLab = { S: S, V: V, A: A, F: F, IN: IN, NAV: NAV, api: api, esc: esc, opt: opt, bs: bs, when: when, npDay: npDay, clock: clock, money: money, age: age, sx: sx, chip: chip, flash: flash, fail: fail, has: has, app: app, loading: loading, printHtml: printHtml, openPdf: openPdf, go: function (v, how) { go(v, how); }, drawNav: drawNav, markNav: markNav, mins: mins, tube: tube, spark: spark, more: more, H: H, drawOrder: function () { drawOrder(); }, reloadOrder: reloadOrder };
   document.addEventListener('DOMContentLoaded', start);
 }());

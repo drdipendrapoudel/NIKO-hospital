@@ -23,6 +23,7 @@
   L.quickOrder = function () { return S.view === 'quick' ? Q.order : null; };
   L.quickDirty = function () { Q.dirty = true; };
   L.quickIsDirty = function () { return !!Q.dirty; };
+  L.quickClean = function () { Q.dirty = false; };
   // New report (no bill, lab11.js): results typed with a new investigation go into the grid of the order it made
   L.quickPrefill = function (values, info) { Q.prefill = values || {}; Q.made = info || null; };
   // a note to show when the order with this lab no. opens (Enter results in NIKO, lab10.js)
@@ -312,8 +313,13 @@
   function cell(label, v) { return '<div class="qr-kv"><span>' + esc(label) + ':</span><b>' + (v ? esc(v) : '—') + '</b></div>'; }
   function col(title, rows) { return '<div class="qr-col"><div class="qr-sec">' + esc(title) + '</div>' + rows.map(function (r) { return cell(r[0], r[1]); }).join('') + '</div>'; }
   function designSel() { return H.designSelect ? H.designSelect(true) || '<span class="small muted">The lab’s print design</span>' : '<span class="small muted">The lab’s print design</span>'; }
+  // a table test with every row's Print tick off and nothing typed is left off the report: it is not "waiting"
+  function allOff(i) {
+    var shown = (i.params || []).filter(function (p) { return !p.hidden; }).map(function (p) { return p.code; }), off = i.hide || [];
+    return i.layout === 'table' && !locked(i) && i.status !== 'resulted' && shown.length > 0 && shown.every(function (c) { return off.indexOf(c) >= 0; });
+  }
   function statusOf() {
-    var its = Q.order.items.filter(function (i) { return i.status !== 'cancelled'; });
+    var its = Q.order.items.filter(function (i) { return i.status !== 'cancelled' && !allOff(i); });
     if (Q.dirty) return ['warn', '✎ Not saved'];
     if (its.length && its.every(locked)) return ['ok', '✓ Approved'];
     if (its.some(locked)) return ['ok', '✓ Partly approved'];

@@ -297,6 +297,7 @@
     api('POST', '/api/l/orders/' + encodeURIComponent(f.o.id) + '/items/' + encodeURIComponent(f.i.id) + '/rowctl', body).then(function (r) {
       t.disabled = false;
       f.i.hide = r.item.hide; f.i.pageBreak = r.item.pageBreak; f.i.noInterp = r.item.noInterp;
+      if (r.status) f.i.status = r.status; // unticking the only empty rows completes the test (lis-pad.js)
       if (body.code) { var tr = t.closest('tr'); if (tr) tr.classList.toggle('rc-off', !body.show); }
       if (body.hide) $$('input[data-c=rc-show][data-item="' + f.i.id + '"]').forEach(function (x) { var off = (f.i.hide || []).indexOf(x.getAttribute('data-code')) >= 0; x.checked = !off; var r = x.closest('tr'); if (r) r.classList.toggle('rc-off', off); });
       $$('input[data-c=rc-test][data-item="' + f.i.id + '"]').forEach(function (x) { x.checked = testPrinted(f.i); });
