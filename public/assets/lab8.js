@@ -50,9 +50,11 @@
     return d.list.map(function (x) { return opt(x.id, x.name + (x.id === pd ? ' (lab’s print design)' : ''), cur); }).join('');
   }
   function fillSelects() { $$('select[data-c=pdesign]').forEach(function (el) { el.innerHTML = designOptions(); }); }
-  H.designSelect = function () {
+  // bare: only the select (Quick Report puts its own label next to it); every select stays in step with the others
+  H.designSelect = function (bare) {
     if (!on('labPad') || !lab()) return '';
     loadDesigns();
+    if (bare) return '<select class="inp pd-sel" data-c="pdesign" data-feature="labPad" aria-label="Print design" title="How Print puts the report on paper. Viewing and sending always have the letterhead.">' + designOptions() + '</select>';
     return '<label class="pd-pick small" data-feature="labPad" title="How Print puts the report on paper (the pre-printed pad: no hospital header). Viewing and sending always have the letterhead.">Print design <select class="inp" data-c="pdesign">' + designOptions() + '</select></label>';
   };
   IN['ch:pdesign'] = function (t) {
@@ -79,8 +81,15 @@
   // the order page's print buttons
   H.printBtns = function (o) {
     var done = o.items.some(function (i) { return i.locked; });
-    return (done ? '<button class="btn sm blue" type="button" data-a="pdf" title="Print on the lab’s pre-printed pad (no hospital header)">Print report</button><button class="btn sm ghost" type="button" data-a="pdf-view" title="Open the report with the hospital letterhead, as the patient and doctors get it">View report</button>' + (on('labPad') ? '' : '<button class="btn sm ghost" type="button" data-a="pdf-plain">Plain paper</button>') : '') +
-      H.designSelect() + (done && on('labCombined') ? '<button class="btn sm ghost" type="button" data-a="cmb-open" data-feature="labCombined">Combined report…</button>' : '');
+    // the Print / Approve & print button itself comes from the print path (lab7.js L.printButton) when it is there
+    return (done ? (L.printButton ? '' : '<button class="btn sm blue" type="button" data-a="pdf" title="Print on the lab’s pre-printed pad (no hospital header)">Print report</button>') + '<button class="btn sm ghost" type="button" data-a="pdf-view" title="Open the report with the hospital letterhead, as the patient and doctors get it">View report</button>' : '') +
+      H.designSelect();
+  };
+  // the order page's less-used print buttons, for its "More" menu (lab.js)
+  H.printMore = function (o) {
+    var done = o.items.some(function (i) { return i.locked; });
+    return done ? (on('labPad') ? '' : '<button class="btn sm ghost" type="button" data-a="pdf-plain" role="menuitem">Plain paper</button>') +
+      (on('labCombined') ? '<button class="btn sm ghost" type="button" data-a="cmb-open" data-feature="labCombined" role="menuitem">Combined report…</button>' : '') : '';
   };
   H.orderBox = function () { return '<div id="cmbBox"></div>'; };
 
@@ -244,22 +253,42 @@
       ' tabindex="-1" title="Print this row on the report" aria-label="Print ' + esc(pp.name) + ' on the report"></td>';
   }
   H.rowCell = function (i, pp) { return showBox(i, pp, S.order); };
-  // Quick Report reads like MediMaster's pen page: S (this row on the report) and Print (this test on the report)
-  H.quickRowHead = function () { return rcOn() ? '<th class="rc-col" title="S (show): untick a row to leave it off the printed report">S</th><th class="rc-col qr-pr" title="Untick to leave the whole test off the printed report">Print</th>' : ''; };
-  H.quickRowCell = function (i, pp) { return rcOn() ? showBox(i, pp, L.quickOrder()) + '<td class="rc-col"></td>' : ''; };
+  // Quick Report reads like MediMaster's Perform Report: "S" in the head ticks or unticks every row at once, "Print" per
+  // row (this row on the printed report) and, on a test's heading, the whole test
+  H.quickRowHead = function () { return rcOn() ? '<th class="rc-col qr-s" title="S: tick or untick every row for the printed report"><label class="qr-sall">S <input type="checkbox" data-c="rc-all"' + (allPrinted() ? ' checked' : '') + ' tabindex="-1" aria-label="Print every row on the report"></label></th><th class="rc-col qr-pr" title="Untick a row to leave it off the printed report">Print</th>' : ''; };
+  H.quickRowCell = function (i, pp) { return rcOn() ? '<td class="rc-col"></td>' + showBox(i, pp, L.quickOrder()) : ''; };
   function shownCodes(i) { return (i.params || []).filter(function (pp) { return !pp.hidden; }).map(function (pp) { return pp.code; }); }
   function testPrinted(i) { var off = i.hide || []; return shownCodes(i).some(function (c) { return off.indexOf(c) < 0; }); }
+  function allPrinted() { var o = L.quickOrder && L.quickOrder(); return !o || o.items.every(function (i) { return i.status === 'cancelled' || i.layout !== 'table' || !(i.hide || []).some(function (c) { return shownCodes(i).indexOf(c) >= 0; }); }); }
   H.quickTestPrint = function (i) {
-    if (!rcOn() || i.status === 'cancelled' || i.layout !== 'table' || !shownCodes(i).length) return '<th class="rc-col qr-pr"></th>';
-    return '<th class="rc-col qr-pr"><input type="checkbox" data-c="rc-test" data-item="' + esc(i.id) + '"' + (testPrinted(i) ? ' checked' : '') + (canCtl(i, L.quickOrder()) ? '' : ' disabled') +
+    if (!rcOn() || i.status === 'cancelled' || i.layout !== 'table' || !shownCodes(i).length) return '<th class="rc-col"></th><th class="rc-col qr-pr"></th>';
+    return '<th class="rc-col"></th><th class="rc-col qr-pr"><input type="checkbox" data-c="rc-test" data-item="' + esc(i.id) + '"' + (testPrinted(i) ? ' checked' : '') + (canCtl(i, L.quickOrder()) ? '' : ' disabled') +
       ' tabindex="-1" title="Print this test on the report" aria-label="Print ' + esc(i.name) + ' on the report"></th>';
+  };
+  function paintItem(i) {
+    $$('input[data-c=rc-show][data-item="' + i.id + '"]').forEach(function (x) { var off = (i.hide || []).indexOf(x.getAttribute('data-code')) >= 0; x.checked = !off; var r = x.closest('tr'); if (r) r.classList.toggle('rc-off', off); });
+    $$('input[data-c=rc-test][data-item="' + i.id + '"]').forEach(function (x) { x.checked = testPrinted(i); });
+    $$('[data-rcn="' + i.id + '"]').forEach(function (el) { var n = (i.hide || []).length; el.textContent = n ? n + ' row' + (n === 1 ? '' : 's') + ' left off' : ''; });
+    $$('input[data-c=rc-all]').forEach(function (x) { x.checked = allPrinted(); });
+  }
+  // S: every test of the open bill that may still be changed, one call per test
+  IN['ch:rc-all'] = function (t) {
+    var o = L.quickOrder(); if (!o) return;
+    var want = t.checked;
+    t.disabled = true;
+    var jobs = o.items.filter(function (i) { return i.layout === 'table' && canCtl(i, o) && shownCodes(i).length; }).map(function (i) {
+      var other = (i.hide || []).filter(function (c) { return shownCodes(i).indexOf(c) < 0; });
+      return api('POST', '/api/l/orders/' + encodeURIComponent(o.id) + '/items/' + encodeURIComponent(i.id) + '/rowctl', { hide: want ? other : shownCodes(i).concat(other) }).then(function (r) { i.hide = r.item.hide; paintItem(i); });
+    });
+    Promise.all(jobs).then(function () { t.disabled = false; paintItem({ id: '' }); }).catch(function (e) { t.disabled = false; paintItem({ id: '' }); if (!e.login) alert(e.message); });
   };
   function toggles(i, o, cls) {
     if (!rcOn() || i.status === 'cancelled') return '';
-    var dis = canCtl(i, o) ? '' : ' disabled', n = (i.hide || []).length;
+    var dis = canCtl(i, o) ? '' : ' disabled', n = (i.hide || []).length, short = /\bqr-short\b/.test(cls || '');
+    // Quick Report (qr-short): MediMaster's short marks, PB (page break) and RI (remove interpretation)
     return '<span class="rc-tools ' + (cls || '') + '" data-feature="labRowCtl">' +
-      '<label title="Print this test from the top of a new page"><input type="checkbox" data-c="rc-pb" data-item="' + esc(i.id) + '"' + (i.pageBreak ? ' checked' : '') + dis + ' tabindex="-1"> New page</label>' +
-      '<label title="Leave this test’s notes, comments and interpretation off the printed report"><input type="checkbox" data-c="rc-ni" data-item="' + esc(i.id) + '"' + (i.noInterp ? ' checked' : '') + dis + ' tabindex="-1"> No comments on report</label>' +
+      '<label title="PB — page break: print this test from the top of a new page (Alt+B)"><input type="checkbox" data-c="rc-pb" data-item="' + esc(i.id) + '"' + (i.pageBreak ? ' checked' : '') + dis + ' tabindex="-1"> ' + (short ? 'PB' : 'New page') + '</label>' +
+      '<label title="RI — remove interpretation: leave this test’s notes, comments and interpretation off the printed report (Alt+I)"><input type="checkbox" data-c="rc-ni" data-item="' + esc(i.id) + '"' + (i.noInterp ? ' checked' : '') + dis + ' tabindex="-1"> ' + (short ? 'RI' : 'No comments on report') + '</label>' +
       '<span class="rc-n" data-rcn="' + esc(i.id) + '">' + (n ? n + ' row' + (n === 1 ? '' : 's') + ' left off' : '') + '</span></span>';
   }
   function rowCtl(t, body, undo) {
@@ -271,7 +300,7 @@
       if (body.code) { var tr = t.closest('tr'); if (tr) tr.classList.toggle('rc-off', !body.show); }
       if (body.hide) $$('input[data-c=rc-show][data-item="' + f.i.id + '"]').forEach(function (x) { var off = (f.i.hide || []).indexOf(x.getAttribute('data-code')) >= 0; x.checked = !off; var r = x.closest('tr'); if (r) r.classList.toggle('rc-off', off); });
       $$('input[data-c=rc-test][data-item="' + f.i.id + '"]').forEach(function (x) { x.checked = testPrinted(f.i); });
-      $$('[data-rcn="' + f.i.id + '"]').forEach(function (el) { var n = (f.i.hide || []).length; el.textContent = n ? n + ' row' + (n === 1 ? '' : 's') + ' left off' : ''; });
+      paintItem(f.i);
     }).catch(function (e) { t.disabled = false; undo(); if (!e.login) alert(e.message); });
   }
   IN['ch:rc-show'] = function (t) { rowCtl(t, { code: t.getAttribute('data-code'), show: t.checked }, function () { t.checked = !t.checked; }); };
@@ -361,13 +390,14 @@
     var rp = i.reportPdf, can = o.can.enter && !i.locked;
     if (!rp && !can) return '';
     var url = '/api/l/orders/' + encodeURIComponent(o.id) + '/items/' + encodeURIComponent(i.id) + '/report-pdf';
-    return '<div class="pdfrep small" data-feature="labPdfReport">' +
+    // compact: with no PDF yet, the upload box is folded under one small link
+    return (rp ? '' : '<details class="pdfrep-d" data-feature="labPdfReport"><summary>Upload a PDF as the report…</summary>') + '<div class="pdfrep small" data-feature="labPdfReport">' +
       (rp ? '<div><b>Report PDF:</b> <a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(rp.name) + '</a> · ' + esc(rp.pages) + ' page' + (rp.pages === 1 ? '' : 's') + ' · ' + (rp.mode === 'only' ? 'printed alone' : 'printed after our report page') + ' · ' + esc(rp.by) +
         (can ? ' <button class="btn sm ghost" type="button" data-a="rp-del" data-id="' + esc(i.id) + '">Take it off</button>' : '') + '</div>' : '') +
       (can ? '<div class="row"><label class="small" for="rpm-' + esc(i.id) + '">Print the PDF</label><select class="inp" id="rpm-' + esc(i.id) + '" data-c="rp-mode" data-id="' + esc(i.id) + '" style="max-width:220px">' + MODES.map(function (m) { return opt(m[0], m[1], rp ? rp.mode : 'append'); }).join('') + '</select>' +
-        '<label class="btn ghost sm" style="cursor:pointer">' + (rp ? 'Replace the PDF' : 'Upload a PDF as the report') + '<input type="file" accept="application/pdf,.pdf" data-c="rp-file" data-id="' + esc(i.id) + '" hidden></label></div>' +
+        '<label class="btn ghost sm" style="cursor:pointer">' + (rp ? 'Replace the PDF' : 'Choose the PDF…') + '<input type="file" accept="application/pdf,.pdf" data-c="rp-file" data-id="' + esc(i.id) + '" hidden></label></div>' +
         (rp ? '' : '<p class="muted" style="margin:4px 0 0">For an outside lab’s report or a scan (PDF, up to 10 MB). The test then counts as complete, ready to approve.</p>') : '') +
-      '<div class="msg" data-rpmsg="' + esc(i.id) + '"></div></div>';
+      '<div class="msg" data-rpmsg="' + esc(i.id) + '"></div></div>' + (rp ? '' : '</details>');
   }
   IN['ch:rp-file'] = function (t) {
     var id = t.getAttribute('data-id'), file = t.files && t.files[0]; if (!file) return;
@@ -390,7 +420,7 @@
     return (t || m ? '<div class="row small item-tools">' + t + m + '</div>' : '') + pdfBox(i, o);
   };
   H.quickTestTools = function (i, write) {
-    var t = toggles(i, L.quickOrder(), 'on-dark'), m = write ? menu(i, true) : '', pdf = on('labPdfReport') && i.reportPdf ? '<span class="qr-pdf" title="' + esc(i.reportPdf.name) + '">PDF report attached</span>' : '';
+    var t = toggles(i, L.quickOrder(), 'on-dark qr-short'), m = write ? menu(i, true) : '', pdf = on('labPdfReport') && i.reportPdf ? '<span class="qr-pdf" title="' + esc(i.reportPdf.name) + '">PDF report attached</span>' : '';
     return t || m || pdf ? '<span class="qr-tools">' + pdf + t + m + '</span>' : '';
   };
 

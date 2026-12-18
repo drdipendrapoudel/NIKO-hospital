@@ -339,3 +339,298 @@ table.mmd-cmp td{vertical-align:top}
 .po-ord{margin:6px 0 2px;color:var(--pd)}
 .po-paper{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:4px 0 6px}
 .po-btns{margin-top:8px;align-items:center}
+/* ===================================================================================================================
+   Compact (Dec 2026): the owner asked for a dense, MediMaster-like screen instead of big buttons everywhere.
+   Mulish 13px, 30px buttons / inputs, ~30px table rows, 12px card padding and gaps, muted secondary buttons and one
+   coloured action per area. Scoped to the lab portal (<body class="lab">) so counter.html, the public report check
+   (/v/...) and the certificates keep their own sizes. Phones (≤700px) keep ≥32px tap targets and 16px inputs. */
+body.lab{font-size:13px;line-height:1.45}
+body.lab .small{font-size:12px}
+body.lab .wrap{padding:12px}
+body.lab h1{font-size:18px;margin:2px 0 10px}
+body.lab h2{font-size:15px;margin:0 0 8px}
+body.lab h3{font-size:13.5px;margin:0 0 6px}
+body.lab .card{border-radius:8px;padding:12px;margin-bottom:12px;box-shadow:none}
+body.lab .row{gap:6px}
+body.lab .grid{gap:8px}
+body.lab .split{gap:12px}
+/* buttons: 30px default, 26px small; secondary buttons are quiet grey outlines */
+body.lab .btn{min-height:30px;padding:0 12px;border-radius:6px;font-size:13px;font-weight:600;gap:5px;line-height:1.2;white-space:nowrap}
+body.lab .btn.sm{min-height:26px;padding:0 9px;font-size:12px;border-radius:5px}
+body.lab .btn.ghost{background:#fff;color:#2b3a52;border:1px solid #cfd8e5}
+body.lab .btn.ghost:hover{background:#f3f6fa;border-color:#b9c6d8}
+body.lab .btn.red{border-width:1px}
+body.lab .btn:not(.ghost):not(.red):hover{filter:brightness(.95)}
+body.lab .btn .kbd{font-size:10.5px;padding:0 3px;border-radius:3px;line-height:15px}
+body.lab .btn.link{background:none;border:0;color:var(--p);padding:0 4px;min-height:24px;font-weight:600}
+body.lab .btn.link:hover{text-decoration:underline;background:none}
+body.lab .btn.link.red,body.lab .btn.link.bad{color:var(--bad)}
+/* form fields: 30px, 13px text, 12px labels */
+body.lab label.f{gap:3px;font-size:12px;font-weight:600;color:#44526a}
+body.lab label.f input,body.lab label.f select,body.lab label.f textarea,body.lab .inp{min-height:30px;border:1px solid #cfd8e5;border-radius:6px;padding:4px 8px;font-size:13px;color:#18243a}
+body.lab label.f textarea,body.lab textarea.inp{min-height:52px}
+body.lab input:focus,body.lab select:focus,body.lab textarea:focus{outline:2px solid #9cc3f5;outline-offset:0;border-color:var(--p)}
+body.lab .search{font-size:14px!important;min-height:34px!important}
+body.lab .seg{border-width:1px;border-radius:6px}
+body.lab .seg label{min-height:30px;font-size:12.5px}
+body.lab .bs-date-btn{min-height:30px}
+body.lab .row > .bs-date-btn{min-width:160px}
+body.lab .alert{padding:7px 10px;border-radius:6px;margin:6px 0}
+body.lab .chip{font-size:11px;padding:1px 7px;line-height:16px}
+body.lab .kbd{font-size:10.5px}
+/* tables: ~30px rows */
+body.lab table.t{font-size:13px}
+body.lab table.t th,body.lab table.t td{padding:5px 8px}
+body.lab table.t th{font-size:12px;font-weight:700;background:#f1f5fa;color:#33445e;white-space:nowrap}
+body.lab table.rg{font-size:13px}
+body.lab table.rg th,body.lab table.rg td{padding:3px 6px}
+body.lab table.rg th{font-size:12px;background:#f1f5fa;color:#33445e}
+body.lab table.rg input,body.lab table.rg select{min-height:26px;border-width:1px;border-radius:5px;padding:2px 6px;font-size:13px}
+body.lab table.rg .note{min-height:26px;font-size:12px}
+body.lab table.bi input,body.lab table.bi select{min-height:28px;border-width:1px;border-radius:5px;font-size:13px}
+body.lab .item{border-radius:8px;padding:8px 10px;margin-bottom:8px}
+body.lab .item h3{gap:6px}
+body.lab .kpis{gap:8px;margin-bottom:12px}
+body.lab .kpi{border-radius:8px;padding:8px 10px}body.lab .kpi b{font-size:20px}
+body.lab .res,body.lab .qrow{border-radius:6px;padding:6px 8px}
+body.lab .tabs2{gap:4px;margin-bottom:8px}
+body.lab .tabs2 button{min-height:28px;padding:0 10px;font-size:12.5px;border-width:1px;border-radius:6px}
+body.lab .tabs2 button[aria-current=page]{font-weight:700}
+body.lab .l9-n{font-size:11px;min-width:18px;padding:0 5px;line-height:16px}
+body.lab .lj{border-radius:6px}
+body.lab .bigbtns .btn{min-height:40px;font-size:14px}
+body.lab .rcard{border-radius:8px;padding:10px}
+/* header bar */
+body.lab .top{padding:5px 12px;gap:8px}
+body.lab .brand img{width:28px;height:28px}
+body.lab .brand b{font-size:13px}body.lab .brand small{font-size:11px}
+body.lab .who{font-size:12px;gap:6px}
+body.lab .who button,body.lab .helpLink,body.lab .menuBtn{min-height:26px;padding:0 9px;border-radius:5px;font-size:12px;display:inline-flex;align-items:center}
+body.lab .scan .inp{min-height:30px;padding:4px 12px;font-size:13px;border-radius:6px}
+/* left menu: 30px rows, 13px */
+@media(min-width:1000px){
+  body.lab.l10-side .lshell{grid-template-columns:208px minmax(0,1fr)}
+  body.lab.l10-side .lnav{top:40px;max-height:calc(100vh - 40px);min-height:calc(100vh - 40px)}
+}
+body.lab .lnav{padding:4px 4px 20px}
+body.lab .lnav button{min-height:28px;padding:3px 10px;font-size:13px;font-weight:500;border-radius:5px}
+body.lab .lnav button.navh{min-height:30px;margin-top:1px;padding:4px 8px;font-size:13px;font-weight:700;border-radius:5px}
+body.lab .lnav button.navh i{font-size:14px}
+body.lab .lnav .navi{padding:1px 0 4px 8px}
+body.lab .lnav .navg.has-cur > button.navh{border-radius:0 5px 5px 0}
+body.lab .lnav button[aria-current=page]{font-weight:600}
+/* Lab Dashboard: smaller tiles */
+body.lab .l10-dh{margin:0 0 10px}
+body.lab .l10-dash{gap:0 12px}
+body.lab .l10-tiles{padding:2px}
+body.lab .l10-tile{gap:10px;padding:10px 12px;border-radius:6px}
+body.lab .l10-tic{flex-basis:34px;height:34px}
+body.lab .l10-ic2{width:18px;height:18px}
+body.lab .l10-tx b{font-size:20px}
+body.lab .l10-tx span{font-size:12px}
+body.lab .l10-money{gap:10px 18px}
+body.lab .l10-money b{font-size:17px}body.lab .l10-money span{font-size:12px}
+body.lab .l10-list li,body.lab .l10-list li>a{padding:5px 2px;gap:8px}
+body.lab .l10-list li>a{padding:0}
+body.lab .xchart{height:130px}
+/* Investigation */
+body.lab .l9-filters{gap:8px}
+body.lab .l10-filt .f select,body.lab .l10-filt .f input{min-width:130px}
+.segbtns{display:inline-flex;border:1px solid #cfd8e5;border-radius:6px;overflow:hidden;background:#fff}
+body.lab .segbtns .btn,body.lab .segbtns .btn.sm{border:0;border-left:1px solid #cfd8e5;border-radius:0;min-height:28px;background:#fff;color:#2b3a52;font-weight:600}
+body.lab .segbtns .btn:first-child{border-left:0}
+body.lab .segbtns .btn.blue{background:var(--p);color:#fff}
+body.lab .l10-acts{gap:2px;align-items:center;flex-wrap:nowrap;max-width:none}
+body.lab .l10-acts .btn{min-height:24px;padding:0 7px;font-size:12px}
+body.lab table.l10-inv td.l10-act{white-space:nowrap}
+body.lab table.l10-inv td{padding:4px 8px}
+body.lab .l10-t{font-size:11.5px;line-height:16px}
+/* Quick Report */
+body.lab .qr-find{font-size:14px;min-height:34px}
+body.lab .qr-opt{border-width:1px;border-radius:6px;padding:5px 8px}
+body.lab table.rg.qr input,body.lab table.rg.qr textarea{min-height:26px;border-width:1px;border-radius:5px;padding:2px 6px;font-size:13px}
+body.lab table.rg.qr textarea.qn{min-height:40px}
+body.lab table.rg.qr tr.qr-test th{font-size:13px;padding:4px 8px}
+body.lab table.rg.qr .qv:focus{outline:2px solid #9cc3f5}
+body.lab .qr-tools{font-size:12px;gap:10px}
+body.lab td.rc-col input[type=checkbox],body.lab .rc-tools input[type=checkbox],body.lab table.rg td.rc-col input[type=checkbox],body.lab table.rg .rc-tools input[type=checkbox]{width:15px;height:15px}
+body.lab table.rg input[type=checkbox],body.lab table.rg.qr input[type=checkbox],body.lab table.rg input[type=radio]{min-height:0;width:15px;height:15px;max-width:none;padding:0;margin:0;vertical-align:middle}
+body.lab table.rg .tpl-menu,body.lab .tpl-menu{min-height:26px;font-size:12px;padding:1px 6px}
+body.lab .qn-tabs{gap:4px}
+body.lab .qn-tabs .btn{min-height:30px}
+body.lab .qn-linked,body.lab .qn-adhoc{border-width:1px;border-radius:6px}
+/* order page */
+body.lab .pd-pick select{min-height:26px;font-size:12px;padding:1px 6px;max-width:220px}
+body.lab .pdfrep{border-radius:6px;padding:6px 8px}
+body.lab .pdfrep-d{margin-top:6px;font-size:12px}
+body.lab .pdfrep-d > summary{color:var(--p);font-weight:600;list-style:none;display:inline-block}
+body.lab .pdfrep-d > summary::-webkit-details-marker{display:none}
+body.lab .pdfrep-d > summary::before{content:'▸ ';color:var(--muted)}
+body.lab .pdfrep-d[open] > summary::before{content:'▾ '}
+body.lab .item-tools{gap:10px;margin-top:4px}
+body.lab .l9-otools .btn{min-height:24px}
+body.lab .o-acts{flex-wrap:wrap;justify-content:flex-end}
+/* print options panel */
+body.lab .po{border-radius:8px;border-top-width:3px;padding:12px 14px;max-width:520px}
+body.lab .po h2{font-size:15px}
+body.lab .po-f{border-radius:6px;padding:4px 10px 6px;margin:0 0 8px}
+body.lab .po-f legend{font-size:12.5px}
+body.lab .po input[type=checkbox]{width:15px;height:15px}
+body.lab .po-r{padding:2px 0}
+body.lab .lmodal-box{border-radius:8px}
+body.lab .l12-seg button{padding:4px 10px}
+/* the "More ▾" menu: <details class="more"><summary>More</summary><div class="more-menu">…buttons…</div></details>.
+   Works without JS (lab.js only places it with position:fixed so a table's scroll box cannot clip it, and closes it). */
+.more{position:relative;display:inline-block}
+.more > summary{list-style:none;cursor:pointer;user-select:none}
+.more > summary::-webkit-details-marker{display:none}
+.more > summary::after{content:' ▾';font-size:10px}
+.more[open] > summary{background:#eef3fa;border-color:#b9c6d8}
+.more-menu{position:absolute;right:0;top:calc(100% + 3px);z-index:60;min-width:190px;max-width:300px;padding:4px;background:#fff;border:1px solid #cfd8e5;border-radius:6px;box-shadow:0 6px 20px rgba(14,30,60,.16);display:flex;flex-direction:column;gap:1px;text-align:left}
+.more-menu.fixed{position:fixed;right:auto}
+body.lab .more-menu .btn,body.lab .more-menu a.btn,.more-menu > label{display:flex;justify-content:flex-start;width:100%;min-height:28px;padding:0 10px;border:0;border-radius:4px;background:transparent;color:#18243a;font-size:13px;font-weight:500;text-align:left;cursor:pointer;white-space:nowrap;filter:none}
+body.lab .more-menu .btn:hover,body.lab .more-menu .btn:focus-visible,.more-menu > label:hover{background:var(--tint);color:var(--pd)}
+body.lab .more-menu .btn.red{color:var(--bad)}
+body.lab .more-menu .btn .kbd{margin-left:auto}
+.more-menu hr{border:0;border-top:1px solid var(--line);margin:3px 0}
+.more-menu .small{padding:4px 10px;white-space:normal}
+/* phones: bigger tap targets, 16px inputs (no iOS zoom) */
+@media(max-width:700px){
+  body.lab .btn{min-height:34px}
+  body.lab .btn.sm,body.lab .l10-acts .btn,body.lab .l9-otools .btn{min-height:32px}
+  body.lab label.f input,body.lab label.f select,body.lab label.f textarea,body.lab .inp,body.lab table.rg input,body.lab table.rg select,body.lab table.rg.qr input,body.lab table.rg.qr textarea,body.lab table.bi input,body.lab table.bi select{font-size:16px;min-height:36px}
+  body.lab .scan .inp{font-size:16px;min-height:34px}
+  body.lab .lnav button,body.lab .lnav button.navh{min-height:36px}
+  body.lab .tabs2 button,body.lab .segbtns .btn,body.lab .segbtns .btn.sm,body.lab .btn.link{min-height:32px}
+  body.lab .segbtns{display:flex;flex-wrap:wrap;width:100%}body.lab .segbtns .btn{flex:1 1 auto;border-bottom:1px solid #cfd8e5;margin-bottom:-1px}
+  body.lab .pd-pick select,body.lab .tpl-menu,body.lab table.rg .tpl-menu{font-size:16px;min-height:34px}
+  body.lab .who button,body.lab .helpLink,body.lab .menuBtn{min-height:32px}
+  body.lab .more-menu .btn,.more-menu > label{min-height:38px}
+}
+body.lab .l10-acts .l10-res{color:var(--p);border-color:#b9cde8}
+/* the print path (lab7.js): the one main button and its line */
+body.lab .pp-line{margin:4px 0 0;color:#5b4a00}
+body.lab .qr-btns .qr-main{font-weight:700}
+body.lab .l10-acts .btn.green,body.lab .l10-acts .btn.blue{font-weight:600}
+body.lab .pp-msg .row{gap:8px;align-items:center}
+/* Quick Report = MediMaster's Perform Report (lab7.js): top bar, header card, dense grid, General / Notification tabs
+   and the Actions card. Teal/green accent like MediMaster, inside the lab palette. */
+body.lab .qr2{--qt:#1d8a7a;--qtb:#e6f4f1}
+body.lab .qr-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+body.lab .qr-crumb{display:flex;gap:6px;align-items:center;font-size:14px;color:#2b3a52;margin-right:auto}
+body.lab .qr-crumb a{color:#2b3a52;text-decoration:none}body.lab .qr-crumb a:hover{text-decoration:underline}
+body.lab .qr-crumb span{color:var(--muted)}
+body.lab .qr-bill{margin:0}
+body.lab .qr-bill .inp{width:300px;max-width:60vw;min-height:28px;font-size:13px;padding:2px 8px}
+body.lab .btn.qr-teal{background:var(--qt);color:#fff;border:1px solid var(--qt);text-decoration:none}
+body.lab .btn.qr-teal:hover{filter:brightness(.95)}
+body.lab .qr-hd{padding:10px 14px}
+body.lab .qr-pline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:8px;border-bottom:1px dashed var(--line)}
+body.lab .qr-pname{font-size:16px;font-weight:800;color:#18243a}
+body.lab .qr-pill{display:inline-flex;gap:4px;align-items:center;border:1px solid #cfe3de;background:var(--qtb);color:#174e46;border-radius:999px;padding:1px 10px;font-size:12px}
+body.lab .qr-plinks{margin-left:auto}
+body.lab .qr-cols{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:0;padding:6px 0 8px;border-bottom:1px dashed var(--line)}
+body.lab .qr-col{padding:0 12px;border-left:1px solid var(--line)}body.lab .qr-col:first-child{padding-left:0;border-left:0}
+body.lab .qr-sec{color:var(--qt);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:4px 0 3px}
+body.lab .qr-kv{display:grid;grid-template-columns:92px 1fr;gap:6px;font-size:12.5px;line-height:1.55}
+body.lab .qr-kv span{color:#44526a;text-transform:uppercase;font-size:11.5px}
+body.lab .qr-kv b{font-weight:600;color:#18243a;overflow-wrap:anywhere}
+body.lab .qr-sels{display:flex;gap:10px 28px;flex-wrap:wrap;align-items:center;padding-top:8px}
+body.lab .qr-selw{display:flex;align-items:center;gap:8px;flex:1 1 320px;max-width:520px}
+body.lab .qr-lab{font-size:11.5px;text-transform:uppercase;color:#2b3a52;white-space:nowrap;font-weight:600}
+body.lab .qr-gbox{flex:1;display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-height:30px;border:1px solid #cfd8e5;border-radius:6px;padding:2px 4px;background:#fff}
+body.lab .qr-gchip{display:inline-flex;align-items:center;gap:2px;background:#eef3fa;border:1px solid #cfd8e5;border-radius:4px;padding:0 6px;font-size:12.5px}
+body.lab .qr-gchip.all{background:#f3f6fa}
+body.lab .qr-gchip button,body.lab .qr-gclr{border:0;background:none;color:#5a6880;cursor:pointer;font-size:14px;line-height:1;padding:0 2px}
+body.lab .qr-gclr{margin-left:auto}
+body.lab .qr-gadd{border:0;background:transparent;font:inherit;font-size:12.5px;color:var(--p);cursor:pointer;min-height:24px}
+body.lab .qr-selw .pd-sel{flex:1;min-height:30px;font-size:13px;max-width:none}
+body.lab .qr-gc{padding:10px 14px}
+body.lab .qr-gbar{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+body.lab .qr-gbtns{margin-left:auto;display:flex;gap:6px}
+body.lab .btn.qr-amber{background:#fff;color:#7a4500;border:1px solid #e8c26b}
+body.lab .qr-hint{text-align:right;color:#2b3a52;background:#f7f9fc;border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;padding:3px 8px}
+body.lab .qr-hint .kbd{font-size:10.5px}
+body.lab table.rg.qr{border:1px solid var(--line)}
+body.lab table.rg.qr thead th{background:#f3f6fa;font-size:12.5px;font-weight:700;color:#18243a;padding:5px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+body.lab table.rg.qr th.qr-ph span{margin-right:8px}
+body.lab table.rg.qr input.qr-pf{width:140px;max-width:150px;vertical-align:middle;min-height:22px;font-size:12px;border:1px solid #dde4ee;border-radius:4px;padding:1px 6px;font-weight:400}
+body.lab table.rg.qr td{padding:2px 8px;height:28px;font-size:13px}
+body.lab table.rg.qr tbody tr[data-code]:hover td{background:#f7fafd}
+body.lab table.rg.qr td.qr-fd{white-space:nowrap}
+body.lab table.rg.qr td.qr-fd .qv{display:inline-block;vertical-align:middle;max-width:180px;min-height:24px}
+body.lab table.rg.qr.qr-wide td.qr-fd .qv{max-width:none;width:calc(100% - 70px)}
+body.lab .qr-prev{margin-left:6px;font-size:11px;color:#97a2b3;vertical-align:middle}
+body.lab .qr-prev.qr-delta{color:#a15c00;font-weight:600}
+body.lab .qr-fx{font-size:10px;font-weight:700;color:var(--qt);border:1px solid #bfe0d9;border-radius:3px;padding:0 3px}
+body.lab table.rg.qr th.fl,body.lab table.rg.qr td.fl{text-align:center;width:44px}
+body.lab table.rg.qr tr.ab td .flag{font-weight:800}
+body.lab table.rg.qr tr.cr td{background:#fdecec}
+body.lab table.rg.qr tr.cr td.fl .flag{color:#fff;background:#b42318;border-radius:3px;padding:0 4px}
+body.lab table.rg.qr tr.cr .qv{border-color:#d55;background:#fff6f6}
+body.lab table.rg.qr tr.qr-test th{background:#e9f3f1;color:#123c36;border-top:1px solid #cfe3de;border-bottom:1px solid #cfe3de}
+body.lab table.rg.qr tr.qr-test th .muted,body.lab table.rg.qr .qr-tg{color:#4c6c66;font-size:12px;font-weight:400}
+body.lab table.rg.qr tr.qr-test th.rc-col{background:#e9f3f1}
+body.lab table.rg.qr tr.grp td{background:#fafbfd;font-size:12px;font-weight:700;color:#44526a;padding:2px 8px;height:auto}
+body.lab .qr-drag{cursor:grab;color:#7a9993;margin-right:6px;user-select:none}
+body.lab tr.qr-dragging{opacity:.5}
+body.lab .qr-tools2{float:right;display:inline-flex;gap:6px;align-items:center;font-weight:400}
+body.lab .qr-tools2 .qr-tools{float:none;font-size:12px}
+body.lab .rc-tools.on-dark .rc-n{color:#8a5a00}
+body.lab .qr-mk{border:1px solid #bcd6d1;background:#fff;color:#174e46;border-radius:4px;font-size:11px;font-weight:700;padding:0 5px;min-height:20px;cursor:pointer}
+body.lab .qr-mk.on{background:var(--qt);color:#fff;border-color:var(--qt)}
+body.lab table.rg.qr .qr-tools .tpl-menu{color:#174e46;font-size:12px;min-height:22px;padding:0 4px}
+body.lab table.rg.qr tr.qr-cm td{background:#fffdf3}
+body.lab table.rg.qr input.qcm{max-width:none;width:100%;min-height:24px;border:1px solid #e4d9a6;border-radius:4px;padding:1px 6px;font:inherit;font-size:12.5px}
+body.lab .qr-cml{color:#7a5d00}
+body.lab th.qr-s label.qr-sall{display:inline-flex;gap:4px;align-items:center;cursor:pointer}
+body.lab .qr-bot{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(340px,1fr);gap:12px;align-items:start}
+body.lab .qr-opts{padding:0 0 8px}
+body.lab .qr-tabs{display:flex;border-bottom:1px solid var(--line);background:#f7f9fc;border-radius:8px 8px 0 0}
+body.lab .qr-tabs button{border:0;background:none;padding:8px 16px;font:inherit;font-size:12.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#7a8698;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+body.lab .qr-tabs button[aria-selected=true]{color:var(--qt);border-bottom-color:var(--qt);background:#fff}
+body.lab .qr-dot{display:inline-block;background:var(--qt);color:#fff;border-radius:999px;font-size:10px;padding:0 5px;margin-left:3px;letter-spacing:0}
+body.lab .qr-tabp{padding:6px 14px 0}
+body.lab .qr-gen{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:8px 20px;align-items:start;padding-bottom:8px;border-bottom:1px dashed var(--line)}
+body.lab .qr-gen:has(> .qr-gd:only-child){grid-template-columns:1fr}
+body.lab .qr-up .qr-upr,body.lab .qr-gd{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:3px}
+body.lab .qr-gd{flex-direction:column;align-items:stretch}
+body.lab .qr-gd .pd-sel{max-width:none;min-height:30px;font-size:13px}
+body.lab .qr-file{font-size:12px;max-width:200px}
+body.lab .qr-upt{width:auto;min-height:26px;font-size:12px;padding:0 4px;max-width:120px}
+body.lab #qpdfmsg:empty{display:none}
+body.lab .btn.qr-go{background:#fff;color:#17603a;border:1px solid #6dbb8f}
+body.lab .btn.qr-rm{background:#fff;color:#b42318;border:1px solid #e7a3a3}
+body.lab #qpdfmsg{margin-top:3px}
+body.lab .qr-sws{display:flex;flex-wrap:wrap;gap:6px 26px;padding:2px 0 2px}
+body.lab .qr-sw{display:inline-flex;align-items:center;gap:10px;cursor:pointer;font-size:12.5px;text-transform:uppercase;color:#2b3a52;font-weight:600}
+body.lab .qr-sw input{position:absolute;opacity:0;width:1px;height:1px}
+body.lab .qr-swk{position:relative;width:62px;height:22px;border:1.5px solid var(--qt);border-radius:4px;background:#fff;flex:none}
+body.lab .qr-swk::before{content:'OFF';position:absolute;right:7px;top:2px;font-size:11px;font-weight:700;color:#8a96a8}
+body.lab .qr-swk::after{content:'';position:absolute;left:2px;top:2px;width:12px;height:15px;background:#fff;border:1px solid #b8c4d4;border-radius:2px;transition:left .12s}
+body.lab .qr-sw input:checked + .qr-swk{background:var(--qt)}
+body.lab .qr-sw input:checked + .qr-swk::before{content:'ON';left:9px;right:auto;color:#fff}
+body.lab .qr-sw input:checked + .qr-swk::after{left:44px;border-color:#fff}
+body.lab .qr-sw input:focus-visible + .qr-swk{outline:2px solid #9cc3f5;outline-offset:2px}
+body.lab .qr-sw.dis{opacity:.55;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){body.lab .qr-swk::after{transition:none}}
+body.lab .qr-chs{display:flex;gap:6px 18px;flex-wrap:wrap}
+body.lab .qr-ntfg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;max-width:560px}
+body.lab .qr-acts{padding:0}
+body.lab .qr-acth{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;border-bottom:1px solid var(--line);background:#f7f9fc;border-radius:8px 8px 0 0}
+body.lab .qr-st{font-size:12px;font-weight:700;border-radius:999px;padding:1px 10px}
+body.lab .qr-st.warn{background:#fff4d6;color:#8a5a00}
+body.lab .qr-st.info{background:#e7f0fb;color:#1a4f91}
+body.lab .qr-st.ok{background:var(--okb);color:var(--ok)}
+body.lab .qr-actb{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
+body.lab .qr-actb .qr-sp{flex:1}
+body.lab .qr-actb .btn{min-height:32px;font-size:13.5px}
+body.lab .qr-actb .btn.blue{padding:0 16px}
+body.lab .btn.qr-sp-btn{background:#fff;color:#17603a;border:1.5px solid #2e9e5b;font-weight:700}
+body.lab .btn.qr-sp-btn:hover{background:#eefaf2}
+body.lab .qr-actb .kbd,body.lab .qr-act2 .kbd{font-size:10px;opacity:.8}
+body.lab .qr-act2{display:flex;gap:6px;flex-wrap:wrap;padding:2px 12px 0}
+body.lab .qr-mode{margin:6px 12px 10px;color:#44526a}
+@media(max-width:900px){body.lab .qr-cols{grid-template-columns:1fr}body.lab .qr-col{border-left:0;padding:0}body.lab .qr-bot{grid-template-columns:1fr}body.lab .qr-gen{grid-template-columns:1fr}body.lab .qr-bill .inp{width:200px}}
+body.lab .btn.blue .kbd{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
+body.lab .qr-keys{display:block;margin-top:3px;color:#7a8698}

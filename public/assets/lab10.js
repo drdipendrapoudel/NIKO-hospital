@@ -11,8 +11,9 @@
                    print design) and More (report PDF, sample label, WhatsApp / email / SMS, cancel); bulk print and send.
      Special Report narrative and culture reports (histopathology, cytology, culture), waiting and recently approved.
    Bills still made in MediMaster (copied by the lab PC sync, lib/lis-mm.js) are listed and counted with ours, with a small
-   "MediMaster" chip: View opens the copied report (#mm/<id>, lab5.js), Print its PDF on the print design; they are read
-   only here (results are typed in MediMaster). The list says up to when MediMaster's bills were copied.
+   "MediMaster" chip: View opens the copied report (#mm/<id>, lab5.js), Print its PDF on the print design. A bill still
+   pending there offers "Enter results in NIKO" (#mmniko/<id>, lis-printpath.js): our order for the same patient and tests,
+   typed and printed in Quick Report. The list says up to when MediMaster's bills were copied.
    No inline scripts or handlers (CSP script-src 'self'); every action is a data-a attribute. */
 (function () {
   'use strict';
@@ -266,7 +267,7 @@
       tabsHtml(TABS.map(function (t) { return [t[0], t[1], d ? c[t[0]] : null]; }), IV.tab, 'data-l10-tab') +
       '<div class="card l10-filt"><div class="row l9-filters">' +
       '<label class="f l10-q">Search (lab no., bill no., name, phone, patient id)<input class="inp" data-c="l10-q" value="' + esc(IV.q) + '" placeholder="Searches every date" autocomplete="off"></label>' +
-      '<span class="row l9-quick">' + rangeBtn('today', 'Today') + rangeBtn('yesterday', 'Yesterday') + rangeBtn('week', 'Last 7 days') + rangeBtn('month', 'This month') + rangeBtn('all', 'All dates') + '</span></div>' +
+      '<span class="segbtns l9-quick" role="group" aria-label="Dates">' + rangeBtn('today', 'Today') + rangeBtn('yesterday', 'Yesterday') + rangeBtn('week', 'Last 7 days') + rangeBtn('month', 'This month') + rangeBtn('all', 'All dates') + '</span></div>' +
       '<details class="l10-fdet"' + (IV.fopen != null ? IV.fopen : window.innerWidth > 700 ? ' open' : '') + '><summary class="l10-fsum">More filters, dates and bulk print</summary><div class="row l9-filters" style="margin-top:8px">' +
       '<label class="f">Approval status<select class="inp" data-c="l10-ap">' + APPROVAL.map(function (a) { return opt(a[0], a[1], IV.approval); }).join('') + '</select></label>' +
       '<label class="f">Client / agent<select class="inp" data-c="l10-cl">' + opt('', 'Every client', IV.client) + opt('none', 'Hospital patients (no client)', IV.client) + f.clients.map(function (x) { return opt(x.id, x.name, IV.client); }).join('') + '</select></label>' +
@@ -276,7 +277,9 @@
       '<div id="l10msg" aria-live="polite"></div><div id="l10list"><p class="muted">Loading…</p></div>');
   }
   var ivSeq = 0;
-  function loadInv() {
+  // after Approve & print on a row (lab7.js): the list again, then the message
+  H.invReload = function (m) { IV.msg = null; loadInv(function () { if (m && L.printSay) L.printSay(m); }); };
+  function loadInv(then) {
     var my = ++ivSeq;
     api('GET', '/api/l/inv?' + ivQs()).then(function (d) {
       if (my !== ivSeq || S.view !== 'inv') return;
@@ -284,6 +287,7 @@
       if (first) { var q = $('[data-c=l10-q]'), had = q && document.activeElement === q; drawInvFrame(); if (had) { q = $('[data-c=l10-q]'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
       else $$('[data-l10-tab]').forEach(function (b) { var n = $('.l9-n', b); if (n) n.textContent = d.counts[b.getAttribute('data-l10-tab')]; });
       drawRows(); drawMsg();
+      if (typeof then === 'function') then();
     }).catch(L.fail($('#l10list')));
   }
   function testsCell(r) {
@@ -306,19 +310,20 @@
     }
     box.innerHTML = '<div class="card tw"><table class="t l10-inv"><thead><tr><th><input type="checkbox" data-c="l10-all" aria-label="Select all"></th><th>Sn</th><th>Lab / bill no.</th><th class="hide-s">Patient id</th><th>Date (BS)</th><th>Patient</th><th>Age/Sex</th><th class="hide-s">Referred by</th><th>Tests</th><th>Status</th><th class="l10-act">Actions</th></tr></thead><tbody>' +
       d.rows.map(function (r, n) {
-        if (r.source === 'mm') return mmRowHtml(r, n) + (IV.more === r.id ? mmMoreRow(r) : '');
+        if (r.source === 'mm') return mmRowHtml(r, n);
         var done = r.done > 0, ap = APLABEL[r.approval];
         var row = '<tr data-l10row="' + esc(r.id) + '" class="' + (r.tab === 'cancelled' ? 'dim' : '') + '"><td><input type="checkbox" data-c="l10-sel" value="' + esc(r.id) + '"' + (done ? '' : ' disabled title="Nothing approved yet"') + ' aria-label="Select ' + esc(r.labNo) + '"></td><td>' + (n + 1) + '</td>' +
-          '<td class="mono"><b>' + esc(r.labNo) + '</b>' + (r.priority !== 'routine' ? ' ' + chip(r.priority, r.priority.toUpperCase()) : '') + '<div class="small muted">' + esc(r.billNo ? 'bill ' + r.billNo : r.mode === 'later' ? 'not billed' : r.mode === 'nobill' ? 'no bill' : r.mode) + '</div></td>' +
+          '<td class="mono"><a href="#ord/' + esc(r.id) + '" title="View the bill and its tests"><b>' + esc(r.labNo) + '</b></a>' + (r.priority !== 'routine' ? ' ' + chip(r.priority, r.priority.toUpperCase()) : '') + (r.fromMm ? ' <span class="chip l10-mm" title="Billed in MediMaster; its results are typed here (Enter results in NIKO)">MediMaster bill</span>' : '') + '<div class="small muted">' + esc(r.billNo ? 'bill ' + r.billNo : r.mode === 'later' ? 'not billed' : r.mode === 'nobill' ? 'no bill' : r.mode) + '</div></td>' +
           '<td class="hide-s mono small">' + esc(r.hn) + '</td><td class="small">' + esc(L.bs(r.date)) + '<div class="muted">' + esc(r.date) + ' · ' + esc(L.clock(r.at)) + '</div></td>' +
           '<td><b>' + esc(r.patient) + '</b>' + (r.client ? '<div class="small muted">' + esc(r.client) + '</div>' : '') + '</td><td>' + esc(r.ageSex) + '</td><td class="hide-s small">' + esc(r.ref) + '</td>' +
           '<td class="small l10-tests">' + testsCell(r) + '</td><td>' + chip(TABCLS[r.tab] || r.tab, TABLABEL[r.tab] || r.tab) + (r.tab === 'partial' || r.tab === 'pending' ? ' <span class="small muted">' + r.done + '/' + r.total + '</span>' : '') + (ap ? '<div>' + chip(r.approval === 'waiting' ? 'resulted' : 'urgent', ap) + '</div>' : '') + '</td>' +
           '<td class="l10-act"><span class="row l10-acts">' +
-          '<button class="btn sm ghost l10-ic" type="button" data-go="ord/' + esc(r.id) + '" title="View the bill and its tests" aria-label="View ' + esc(r.labNo) + '">View</button>' +
-          (r.tab !== 'cancelled' ? '<button class="btn sm l10-ic" type="button" data-go="' + (quick ? 'quick/' : 'ord/') + esc(r.id) + '" title="' + (quick ? 'Enter results (Quick Report)' : 'Enter results') + '" aria-label="Enter results for ' + esc(r.labNo) + '">✎ Results</button>' : '') +
-          (done ? '<button class="btn sm blue l10-ic" type="button" data-a="l10-print" data-id="' + esc(r.id) + '" title="Print the report with the chosen print design">Print</button>' : '') +
-          '<button class="btn sm ghost l10-ic" type="button" data-a="l10-more" data-id="' + esc(r.id) + '" aria-expanded="' + (IV.more === r.id) + '">More ▾</button></span></td></tr>';
-        return row + (IV.more === r.id ? moreRow(r, can) : '');
+          (r.tab !== 'cancelled' ? '<button class="btn sm ghost l10-ic l10-res" type="button" data-go="' + (quick ? 'quick/' : 'ord/') + esc(r.id) + '" title="' + (quick ? 'Enter results (Quick Report)' : 'Enter results') + '" aria-label="Enter results for ' + esc(r.labNo) + '">✎ Results</button>' : '') +
+          // the print path (lab7.js): Print report / Approve & print / Print that says why not yet, on every row
+          (r.tab === 'cancelled' ? '' : L.printButton ? L.printButton(r.id, L.printState(r, can.approve, can.approvers), 'sm l10-ic') : done ? '<button class="btn sm ghost l10-ic" type="button" data-a="l10-print" data-id="' + esc(r.id) + '" title="Print the report with the chosen print design">Print</button>' : '') +
+          // compact: View (the bill) is the lab no. link and the first entry under More, so the row keeps Results · Print · More
+          L.more(moreRow(r, can)) + '</span></td></tr>';
+        return row;
       }).join('') + '</tbody></table>' + (d.total > d.rows.length ? '<p class="small muted">The newest ' + d.rows.length + ' of ' + d.total + ' are shown. Narrow the dates or search.</p>' : '') +
       '<p class="small muted">Tests: <span class="l10-t done"><span>green</span></span> approved · <span class="l10-t wait"><span>blue</span></span> waiting for approval · <span class="l10-t open"><span>grey</span></span> not entered · <span class="l10-t held"><span>amber</span></span> on hold. Red letters: an abnormal result.</p></div>' + syncLine;
   }
@@ -326,31 +331,39 @@
   function mmRowHtml(r, n) {
     var done = r.done > 0, ap = APLABEL[r.approval];
     return '<tr data-l10row="' + esc(r.id) + '" class="l10-mmrow' + (r.tab === 'cancelled' ? ' dim' : '') + '"><td><input type="checkbox" data-c="l10-sel" value="' + esc(r.id) + '"' + (done ? '' : ' disabled title="Not approved in MediMaster yet"') + ' aria-label="Select ' + esc(r.labNo || r.billNo) + '"></td><td>' + (n + 1) + '</td>' +
-      '<td class="mono"><b>' + esc(r.labNo || '—') + '</b> ' + mmChip() + '<div class="small muted">' + esc(r.billNo ? 'bill ' + r.billNo : '') + '</div></td>' +
+      '<td class="mono"><a href="#mm/' + esc(r.id) + '" title="Open the report copied from MediMaster"><b>' + esc(r.labNo || '—') + '</b></a> ' + mmChip() + '<div class="small muted">' + esc(r.billNo ? 'bill ' + r.billNo : '') + '</div></td>' +
       '<td class="hide-s mono small">' + esc(r.hn) + '</td><td class="small">' + esc(r.date ? L.bs(r.date) : r.bs || '—') + '<div class="muted">' + esc(r.date || 'no date') + (r.at ? ' · ' + esc(L.clock(r.at)) : '') + '</div></td>' +
       '<td><b>' + esc(r.patient) + '</b>' + (r.client ? '<div class="small muted">' + esc(r.client) + '</div>' : '') + '</td><td>' + esc(r.ageSex) + '</td><td class="hide-s small">' + esc(r.ref) + '</td>' +
       '<td class="small l10-tests">' + testsCell(r) + '</td><td>' + chip(TABCLS[r.tab] || r.tab, TABLABEL[r.tab] || r.tab) + (ap ? '<div>' + chip(r.approval === 'waiting' ? 'resulted' : 'urgent', ap) + '</div>' : '') + '</td>' +
       '<td class="l10-act"><span class="row l10-acts">' +
-      '<button class="btn sm ghost l10-ic" type="button" data-go="mm/' + esc(r.id) + '" title="Open the report copied from MediMaster" aria-label="View ' + esc(r.labNo || r.billNo) + '">View</button>' +
-      (done ? '<button class="btn sm blue l10-ic" type="button" data-a="l10-mmprint" data-id="' + esc(r.id) + '" title="Print the report with the chosen print design">Print</button>' : '') +
-      '<button class="btn sm ghost l10-ic" type="button" data-a="l10-more" data-id="' + esc(r.id) + '" aria-expanded="' + (IV.more === r.id) + '">More ▾</button></span></td></tr>';
+      (done ? '<button class="btn sm ghost l10-ic" type="button" data-a="l10-mmprint" data-id="' + esc(r.id) + '" title="Print the report with the chosen print design">Print</button>' :
+        // still pending in MediMaster: its results are typed there — or here, after "Enter results in NIKO" makes our order
+        r.tab !== 'cancelled' ? (IV.d.can.enter ? '<button class="btn sm ghost l10-ic l10-res" type="button" data-go="mmniko/' + esc(r.id) + '" title="Make a NIKO order for this patient and tests, then type, approve and print here">✎ Enter results in NIKO</button>' : '') +
+          '<button class="btn sm blue l10-ic" type="button" data-a="l10-mmwhy" data-id="' + esc(r.id) + '" title="Not approved in MediMaster yet">Print</button>' : '') +
+      (r.done ? '<button class="btn link sm l10-ic" type="button" data-go="mm/' + esc(r.id) + '" title="Open the report copied from MediMaster" aria-label="View ' + esc(r.labNo || r.billNo) + '">View</button>' : '') +
+      L.more(mmMoreRow(r)) + '</span></td></tr>';
   }
+  // the row's "More" menu (L.more): for a MediMaster bill
   function mmMoreRow(r) {
-    return '<tr class="l10-morerow"><td colspan="11"><div class="row l10-menu" role="group" aria-label="More for ' + esc(r.labNo || r.billNo) + '">' +
-      '<button class="btn sm ghost" type="button" data-a="l10-mmview" data-id="' + esc(r.id) + '">View report (PDF, letterhead)</button>' +
-      '<button class="btn sm ghost" type="button" data-go="mm/' + esc(r.id) + '">Open the copied report</button>' +
-      '<span class="small muted">Made in MediMaster: results, approval, sending and cancelling are done there; this copy updates at the next sync.</span>' +
-      '</div></td></tr>';
+    return '<button class="btn sm ghost" type="button" data-a="l10-mmview" data-id="' + esc(r.id) + '" role="menuitem">View report (PDF, letterhead)</button>' +
+      '<button class="btn sm ghost" type="button" data-go="mm/' + esc(r.id) + '" role="menuitem">Open the copied report</button>' +
+      (r.done ? '' : '<button class="btn sm ghost" type="button" data-go="mmniko/' + esc(r.id) + '" role="menuitem">Enter results in NIKO…</button>') +
+      '<hr><span class="small muted">' + (r.done ? 'Made in MediMaster: results, approval, sending and cancelling are done there; this copy updates at the next sync.' : 'This bill is MediMaster’s copy — enter results in MediMaster, or click “Enter results in NIKO” to type, approve and print them here.') + '</span>';
   }
+  A['l10-mmwhy'] = function (el) {
+    var r = rowOf(el.getAttribute('data-id'));
+    L.printSay({ kind: 'warn', title: (r.labNo || r.billNo) + ' · ' + r.patient + ': this bill is MediMaster’s copy and is not approved there yet, so there is no report to print.',
+      html: '<p class="small" style="margin:4px 0">Enter the results in MediMaster, or click <b>Enter results in NIKO</b>: it makes a NIKO order for the same patient and tests (no new bill), opens Quick Report, and <b>Save &amp; print</b> prints it.</p>' +
+        (IV.d.can.enter ? '<button class="btn sm" type="button" data-go="mmniko/' + esc(r.id) + '">✎ Enter results in NIKO</button>' : '') });
+  };
   function moreRow(r, can) {
-    var done = r.done > 0, b = function (a, l, extra) { return '<button class="btn sm ghost" type="button" data-a="' + a + '" data-id="' + esc(r.id) + '"' + (extra || '') + '>' + esc(l) + '</button>'; };
-    return '<tr class="l10-morerow"><td colspan="11"><div class="row l10-menu" role="group" aria-label="More for ' + esc(r.labNo) + '">' +
-      (done ? b('l10-view', 'View report (PDF)') : b('l10-draft', 'Preview report (draft)')) +
+    var done = r.done > 0, b = function (a, l, extra) { return '<button class="btn sm ghost" type="button" data-a="' + a + '" data-id="' + esc(r.id) + '" role="menuitem"' + (extra || '') + '>' + esc(l) + '</button>'; };
+    return '<button class="btn sm ghost" type="button" data-go="ord/' + esc(r.id) + '" role="menuitem">View the bill</button>' +
+      (done ? b('l10-view', 'View report (PDF)') : b('l10-draft', 'Preliminary (not approved)')) +
       b('l10-label', 'Print sample label') +
       (done && can.send ? b('l10-wa', 'Send to WhatsApp') + b('l10-mail', 'Send by email…') + b('l10-sms', 'Send SMS') : '') +
-      '<button class="btn sm ghost" type="button" data-go="ord/' + esc(r.id) + '">Report log, combined report…</button>' +
-      (can.cancel && r.tab !== 'cancelled' && r.tab !== 'completed' && r.tab !== 'dispatched' ? b('l10-cancel', 'Cancel the bill…', ' style="color:var(--bad)"') : '') +
-      '</div></td></tr>';
+      '<button class="btn sm ghost" type="button" data-go="ord/' + esc(r.id) + '" role="menuitem">Report log, combined report…</button>' +
+      (can.cancel && r.tab !== 'cancelled' && r.tab !== 'completed' && r.tab !== 'dispatched' ? '<hr>' + b('l10-cancel', 'Cancel the bill…', ' style="color:var(--bad)"') : '');
   }
   function drawMsg() { var m = IV.msg, box = $('#l10msg'); if (!box) return; box.innerHTML = m ? '<div class="alert ' + (m.kind || 'ok') + '">' + esc(m.text) + (m.links || []).map(function (l) { return ' <a class="btn sm green" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.text) + '</a>'; }).join('') + '</div>' : ''; }
   function say(m) { IV.msg = m; drawMsg(); }
@@ -370,7 +383,6 @@
   IN['ch:l10-to'] = function (el) { if (!el.value) return; IV.to = el.value; if (IV.range === 'all' || IV.from > IV.to) IV.from = IV.to; IV.range = 'dates'; drawInvFrame(); loadInv(); };
   IN['ch:l10-all'] = function (el) { $$('[data-c=l10-sel]').forEach(function (x) { if (!x.disabled) x.checked = el.checked; }); };
   A['l10-range'] = function (el) { setRange(el.getAttribute('data-r')); drawInvFrame(); loadInv(); };
-  A['l10-more'] = function (el) { var id = el.getAttribute('data-id'); IV.more = IV.more === id ? '' : id; drawRows(); var x = $('.l10-morerow button'); if (x && IV.more) x.focus(); };
   function pdfUrl(id) { return '/api/l/orders/' + encodeURIComponent(id) + '/pdf'; }
   A['l10-print'] = function (el) { L.openPdf(withDesign(pdfUrl(el.getAttribute('data-id')))); };
   // viewing has the hospital letterhead; only Print uses the print design (the pre-printed pad)
@@ -422,6 +434,59 @@
       say({ kind: 'ok', text: 'Put on the patients’ accounts: ' + j.sent.length + '.' + (skipped ? ' ' + skipped + ' MediMaster bill' + (skipped > 1 ? 's were' : ' was') + ' left out (send those from MediMaster).' : '') + ' Tap each WhatsApp button to send:', links: j.sent.map(function (s) { var w = s.results.filter(function (x) { return x.waUrl; })[0]; return w ? { url: w.waUrl, text: s.labNo + ' · ' + s.name } : null; }).filter(Boolean) });
       loadInv();
     }).catch(function (e) { el.disabled = false; if (!e.login) say({ kind: 'err', text: e.message }); });
+  };
+
+  // ================================================================ a MediMaster bill → a NIKO order (lis-printpath.js)
+  // MediMaster's pending bills are copied here read only. "Enter results in NIKO" makes our order for the same patient
+  // and tests (no new bill: it was paid in MediMaster), so the results are typed, approved and printed in Quick Report;
+  // the Investigation list and the Dashboard then show our order in place of MediMaster's copy.
+  var MN = { d: null, busy: false };
+  V.mmniko = function (parts) {
+    var id = parts && parts[0]; if (!id) return L.go('inv');
+    L.loading();
+    api('GET', '/api/l/mm/reports/' + encodeURIComponent(id) + '/niko').then(function (d) {
+      if (d.order) { L.go((navShown('quick') ? 'quick/' : 'ord/') + d.order.id); return; }
+      MN.d = d; drawMn();
+    }).catch(L.fail($('#app')));
+  };
+  function testSelect(k, cur, choices) {
+    return '<select class="inp" data-mnt="' + k + '" aria-label="Our test">' + opt('', '— leave out —', cur) + choices.map(function (c) { return opt(c.kind + ':' + c.id, c.name + ' (' + c.code + ')', cur); }).join('') + '</select>';
+  }
+  function drawMn(msg) {
+    var d = MN.d, p = d.patient, np = d.newPatient, mm = d.mm, unmatched = d.tests.filter(function (t) { return !t.match; });
+    var pt = p ? '<p><b>' + esc(p.name) + '</b> <span class="mono">' + esc(p.hn) + '</span> <span class="small muted">' + esc(L.age(p)) + ' / ' + esc(p.sex || '') + (p.phone ? ' · ' + esc(p.phone) : '') + ' — ' + esc(p.why) + '</span></p>' :
+      '<p class="small">Not in the hospital register yet: a new patient is registered (provisional, the desk completes it later), as Quick Report’s New report does.</p>' +
+      '<div class="row l9-filters"><label class="f">Name<input class="inp" data-mnp="name" value="' + esc(np.name) + '"></label><label class="f" style="max-width:90px">Age<input class="inp" data-mnp="age" value="' + esc(np.age) + '" inputmode="numeric"></label>' +
+      '<label class="f" style="max-width:90px">Unit<select class="inp" data-mnp="ageUnit">' + opt('Y', 'Years', np.ageUnit) + opt('M', 'Months', np.ageUnit) + opt('D', 'Days', np.ageUnit) + '</select></label>' +
+      '<label class="f" style="max-width:120px">Sex<select class="inp" data-mnp="sex">' + opt('', 'Choose…', np.sex) + opt('Male', 'Male', np.sex) + opt('Female', 'Female', np.sex) + opt('Other', 'Other', np.sex) + '</select></label>' +
+      '<label class="f">Phone<input class="inp" data-mnp="phone" value="' + esc(np.phone) + '"></label></div>';
+    var rows = d.tests.map(function (t, k) {
+      return '<tr><td>' + esc(t.mm) + '</td><td>' + testSelect(k, t.match ? t.match.kind + ':' + t.match.id : '', d.choices) + (t.match ? '' : ' <span class="chip urgent">not matched: choose ours, or leave out</span>') + '</td></tr>';
+    }).join('') + '<tr><td class="muted small">Add a test</td><td>' + testSelect('x', '', d.choices) + '</td></tr>';
+    L.app('<div class="row" style="justify-content:space-between"><h1 style="margin:0">Enter results in NIKO <span class="small muted">MediMaster bill ' + esc(d.billNo || d.labNo) + '</span></h1><button class="btn ghost sm" type="button" data-go="inv">← Investigation</button></div>' +
+      '<div class="alert warn">This bill is MediMaster’s copy' + (d.done ? ' and is already approved there: print it from the Investigation list.' : ' — enter the results in MediMaster, or make a NIKO order here for the same patient and tests: no new bill (it was paid in MediMaster). Quick Report opens to type the results; <b>Save &amp; print</b> approves and prints. The Investigation list and the Dashboard then show this bill once, as ours.') + '</div>' +
+      '<div id="mnmsg" aria-live="polite">' + (msg ? '<div class="alert err">' + esc(msg) + '</div>' : '') + '</div>' +
+      '<div class="card"><h2>Patient</h2><p class="small muted">From MediMaster: ' + esc(mm.name) + ' · ' + esc((mm.age || '') + ' ' + (mm.ageType || '')) + ' / ' + esc(mm.sex || '?') + (mm.mobile ? ' · ' + esc(mm.mobile) : '') + (mm.patientCode ? ' · patient ' + esc(mm.patientCode) : '') + (d.referredBy ? ' · Ref. ' + esc(d.referredBy) : '') + '</p>' + pt + '</div>' +
+      '<div class="card"><h2>Tests</h2>' + (unmatched.length ? '<p class="small">' + unmatched.length + ' of MediMaster’s tests ' + (unmatched.length === 1 ? 'is' : 'are') + ' not matched to ours: ' + esc(unmatched.map(function (t) { return t.mm; }).join(', ')) + '. Choose our test for each, or leave it out.</p>' : '') +
+      '<div class="tw"><table class="t"><tr><th>MediMaster test</th><th>Our test</th></tr>' + rows + '</table></div>' +
+      '<div class="row" style="margin-top:8px"><button class="btn green" type="button" data-a="mn-go"' + (d.done || d.cancelled ? ' disabled' : '') + '>Make the NIKO order and type results</button><span class="small muted">Then type the results → Save &amp; print.</span></div></div>');
+  }
+  function mnSay(t) { var b = $('#mnmsg'); if (b) { b.innerHTML = '<div class="alert err">' + esc(t) + '</div>'; b.scrollIntoView({ block: 'nearest' }); } }
+  A['mn-go'] = function (el) {
+    if (MN.busy) return;
+    var d = MN.d, items = [], seen = {};
+    $$('[data-mnt]').forEach(function (s) { var v = s.value; if (!v || seen[v]) return; seen[v] = 1; var k = v.indexOf(':'); items.push({ kind: v.slice(0, k), id: v.slice(k + 1) }); });
+    if (!items.length) return mnSay('Choose at least one of our tests.');
+    var body = { items: items };
+    if (d.patient) body.hpatientId = d.patient.hpatientId;
+    else { body.patient = {}; $$('[data-mnp]').forEach(function (x) { body.patient[x.getAttribute('data-mnp')] = x.value.trim(); }); }
+    MN.busy = true; el.disabled = true;
+    api('POST', '/api/l/mm/reports/' + encodeURIComponent(d.id) + '/niko', body).then(function (r) {
+      MN.busy = false;
+      if (L.quickNote) L.quickNote(r.labNo, { kind: 'ok', title: (r.existed ? 'Opened the NIKO order already made for' : 'Made NIKO order ' + r.labNo + ' for') + ' MediMaster bill ' + (d.billNo || d.labNo) + '. Type the results, then Save & print.',
+        lines: r.registered ? ['New patient ' + r.hn + ' added to the hospital register (provisional; the desk can complete the details later).'] : [] });
+      L.go((navShown('quick') ? 'quick/' : 'ord/') + r.id);
+    }).catch(function (e) { MN.busy = false; el.disabled = false; if (!e.login) mnSay(e.message); });
   };
 
   // ================================================================ Special Report
