@@ -442,10 +442,10 @@
   // the Investigation list and the Dashboard then show our order in place of MediMaster's copy.
   var MN = { d: null, busy: false };
   V.mmniko = function (parts) {
-    var id = parts && parts[0]; if (!id) return L.go('inv');
+    var id = parts && parts[0]; if (!id) return L.go('inv', 'replace');
     L.loading();
     api('GET', '/api/l/mm/reports/' + encodeURIComponent(id) + '/niko').then(function (d) {
-      if (d.order) { L.go((navShown('quick') ? 'quick/' : 'ord/') + d.order.id); return; }
+      if (d.order) { L.go((navShown('quick') ? 'quick/' : 'ord/') + d.order.id, 'replace'); return; }
       MN.d = d; drawMn();
     }).catch(L.fail($('#app')));
   };
