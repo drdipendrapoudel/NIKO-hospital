@@ -94,19 +94,25 @@
   H.orderBox = function () { return '<div id="cmbBox"></div>'; };
 
   // ---------------------------------------------------------------- the Print designs screen (lab admin)
-  var X = { list: null, def: '', sel: '', dirty: false, show: 'cal', msg: null, caps: { top: 100, bottom: 100, left: 50, right: 50 }, mm: [], mmInfo: null };
+  var X = { list: null, def: '', sel: '', dirty: false, show: 'cal', msg: null, caps: { top: 100, bottom: 100, left: 50, right: 50, gap: 30 }, mm: [], mmInfo: null };
   L.NAV.push({ k: 'designs', label: 'Print designs', show: function () { return admin() && on('labPad'); } });
   V.designs = function () {
     L.loading();
     loadDesigns(true).then(function (d) {
       if (!d) return L.app('<div class="card alert err">The print designs could not be loaded. <button class="btn sm ghost" type="button" data-a="reload">Try again</button></div>');
-      X.list = d.list.map(function (x) { return Object.assign({}, x); }); X.def = d.printDesign || d['default']; X.caps = d.caps; X.mm = d.mmDesigns || []; X.dirty = false;
+      X.list = d.list.map(function (x) { return Object.assign({}, x); }); X.def = d.printDesign || d['default']; X.caps = Object.assign({ gap: 30 }, d.caps); X.mm = d.mmDesigns || []; X.dirty = false;
       if (!X.list.some(function (x) { return x.id === X.sel; })) X.sel = (X.list.filter(function (x) { return !x.letterhead; })[0] || X.list[0]).id;
       drawDesigns();
     });
   };
   function sel() { return X.list.filter(function (x) { return x.id === X.sel; })[0]; }
-  function summary(x) { return x.letterhead ? 'Hospital letterhead printed at the top' : 'Blank space: top ' + x.top + ' mm, bottom ' + x.bottom + ' mm, left ' + x.left + ' mm, right ' + x.right + ' mm'; }
+  function summary(x) { return (x.letterhead ? 'Hospital letterhead printed at the top' : 'Blank space: top ' + x.top + ' mm, bottom ' + x.bottom + ' mm, left ' + x.left + ' mm, right ' + x.right + ' mm') + (x.testGap || x.deptGap ? ' · ' + (x.testGap || 0) + ' mm between tests' + (x.deptGap ? ', +' + x.deptGap + ' mm between departments' : '') : '') + (x.deptPage === false ? ' · departments run on' : ' · each department on a new page'); }
+  // the live line under "Space between tests": what the numbers do on paper
+  function gapHint(d) {
+    var t = Number(d.testGap) || 0, g = Number(d.deptGap) || 0;
+    return 'e.g. the blank space between CBC and CRP: ' + (t ? t + ' mm (about ' + (t / 10).toFixed(1) + ' cm) of extra space' : 'none extra, as reports have always printed') +
+      (g ? '; where a new department starts (Haematology → Biochemistry) ' + (t + g) + ' mm in all' : '') + '.';
+  }
   var FONT = [['0', 'As in Lab settings'], ['0.9', 'Smaller'], ['0.95', 'A little smaller'], ['1.05', 'A little larger'], ['1.1', 'Larger']];
   function drawDesigns() {
     var d = sel(), m = X.msg; X.msg = null;
@@ -121,6 +127,7 @@
       (X.mm.length ? '<p class="small muted" style="margin-top:8px">MediMaster had: ' + esc(X.mm.join(', ')) + '. Its “Without letterhead” design is rebuilt here as the pre-printed pad design; “Use MediMaster’s margins” reads its top and bottom gaps from its HTML.</p>' : '') + '</div>';
     var cap = function (k) { return X.caps[k]; };
     var num = function (k, label) { return '<label class="f">' + label + ' <span class="small muted">(0–' + cap(k) + ' mm)</span><input class="inp" type="number" min="0" max="' + cap(k) + '" step="0.5" name="' + k + '" data-c="pd-f" value="' + esc(d[k]) + '"' + (d.letterhead ? ' disabled' : '') + '></label>'; };
+    var gapNum = function (k, label) { return '<label class="f">' + label + ' (mm) <span class="small muted">(0–' + cap('gap') + ' mm, 0 = as now)</span><input class="inp" type="number" min="0" max="' + cap('gap') + '" step="0.5" name="' + k + '" data-c="pd-f" value="' + esc(d[k] || 0) + '" aria-describedby="pdGapHint"></label>'; };
     var form = '<form class="card grid" data-form="pd-save" autocomplete="off"><h2>' + esc(d.name) + (d.builtIn ? ' <span class="chip">built in</span>' : '') + '</h2>' +
       '<label class="f">Name<input class="inp" name="name" data-c="pd-f" maxlength="60" value="' + esc(d.name) + '" required></label>' +
       '<fieldset class="pd-kind"><legend class="small">What is printed at the top</legend>' +
@@ -130,6 +137,10 @@
         '<p class="small">Blank space to leave for what is already printed on the pad. Print the calibration page on the real pad to measure it.</p>') +
       '<div class="grid g2">' + num('top', 'Top blank space') + num('bottom', 'Bottom blank space') + num('left', 'Left') + num('right', 'Right') + '</div>' +
       '<label class="f">Font size<select class="inp" name="fontScale" data-c="pd-f">' + FONT.map(function (f) { return opt(f[0], f[1], String(d.fontScale || 0)); }).join('') + '</select></label>' +
+      '<div class="grid g2">' + gapNum('testGap', 'Space between tests') + gapNum('deptGap', 'Space between departments') + '</div>' +
+      '<p class="small muted" id="pdGapHint" aria-live="polite">' + esc(gapHint(d)) + '</p>' +
+      '<p class="small muted">MediMaster’s own spacing between tests cannot be read from its print designs (they are DevExpress report files), so it was not copied: set it here if you want more room.</p>' +
+      '<label class="row small"><input type="checkbox" name="deptPage" data-c="pd-f"' + (d.deptPage !== false ? ' checked' : '') + '> Start each department on a new page (Haematology, Biochemistry, Serology … each with the patient details, signatures and footer note, as MediMaster printed)</label>' +
       '<div class="msg" id="pdmsg">' + (m ? '<div class="alert ' + (m.kind || 'ok') + '">' + esc(m.text) + '</div>' : '') + '</div>' +
       (!d.letterhead && X.mm.length ? '<div class="row"><button class="btn ghost" type="button" data-a="pd-mm" title="Fill the blank space with the margins of MediMaster’s “Without LetterHead” design; check and save">Use MediMaster’s margins</button></div>' : '') +
       mmBox() +
@@ -160,7 +171,7 @@
         [0, 1, 2, 3, 4, 5, 6, 7].map(function (k) { var yy = y0 + 14 + k * 9; return yy < y1 - 6 ? '<rect x="' + (x0 + 6) + '" y="' + yy + '" width="' + Math.max(10, (x1 - x0 - 12) * (k % 3 === 0 ? 0.5 : 0.85)) + '" height="3" fill="#c9d5e6"/>' : ''; }).join('') +
         '<text x="' + ((x0 + x1) / 2) + '" y="' + (y0 + 9) + '" font-size="6.5" text-anchor="middle" fill="#b42318">The report prints here</text>' : '<text x="105" y="150" font-size="8" text-anchor="middle" fill="#b42318">No room left: make the margins smaller</text>') + '</svg>';
   }
-  function asQuery(d) { return encodeURIComponent(JSON.stringify({ id: d.id, name: d.name, letterhead: d.letterhead, top: d.top, bottom: d.bottom, left: d.left, right: d.right, fontScale: d.fontScale })); }
+  function asQuery(d) { return encodeURIComponent(JSON.stringify({ id: d.id, name: d.name, letterhead: d.letterhead, top: d.top, bottom: d.bottom, left: d.left, right: d.right, fontScale: d.fontScale, testGap: d.testGap || 0, deptGap: d.deptGap || 0, deptPage: d.deptPage !== false })); }
   var pvT = null;
   function preview() {
     clearTimeout(pvT);
@@ -174,6 +185,10 @@
     if (k === 'name') d.name = t.value;
     else if (k === 'letterhead') { d.letterhead = t.value === '1'; X.dirty = true; return drawDesigns(); }
     else if (k === 'fontScale') d.fontScale = Number(t.value) || 0;
+    else if (k === 'deptPage') d.deptPage = !!t.checked;
+    else if (k === 'testGap' || k === 'deptGap') { d[k] = Math.max(0, Math.min(X.caps.gap || 30, Math.round((Number(t.value) || 0) * 2) / 2)); var gh = $('#pdGapHint'); if (gh) gh.textContent = gapHint(d);
+      var raw = Number(t.value), pm = $('#pdmsg');
+      if (pm) pm.innerHTML = t.value !== '' && (!isFinite(raw) || raw < 0 || raw > (X.caps.gap || 30)) ? '<div class="alert warn">' + esc((k === 'testGap' ? 'Space between tests' : 'Space between departments') + ' is 0–' + (X.caps.gap || 30) + ' mm: ' + d[k] + ' mm will be saved.') + '</div>' : ''; }
     else { var v = Math.max(0, Math.min(X.caps[k], Number(t.value) || 0)); d[k] = v; }
     X.dirty = true; var dd = $('#pddirty'); if (dd) dd.hidden = false;
     var g = $('#pdDiag'); if (g) g.innerHTML = diagram(d);
@@ -185,7 +200,7 @@
   A['pd-show'] = function (el) { X.show = el.getAttribute('data-k'); drawDesigns(); };
   A['pd-add'] = function () {
     var n = 1; while (X.list.some(function (x) { return x.name === 'New pad design ' + n; })) n++;
-    var d = { id: 'new' + Date.now(), name: 'New pad design ' + n, letterhead: false, top: 45, bottom: 30, left: 15, right: 15, fontScale: 0 };
+    var d = { id: 'new' + Date.now(), name: 'New pad design ' + n, letterhead: false, top: 45, bottom: 30, left: 15, right: 15, fontScale: 0, testGap: 0, deptGap: 0, deptPage: true };
     X.list.push(d); X.sel = d.id; X.dirty = true; drawDesigns();
     var i = $('[data-form=pd-save] [name=name]'); if (i) { i.focus(); i.select(); }
   };
