@@ -50,7 +50,7 @@
     tableFontSize: 'Table text size (px)', logoSize: 'Logo size (px)', primaryDark: 'Primary dark', mutedText: 'Muted text', fontFamily: 'Font style',
     conditionPrepare: 'General “How to prepare” text', conditionDisclaimer: 'Health information disclaimer', portalIntro: 'Patient portal text', footerNote: 'Footer copyright text',
     patientName: 'Patient name (or initials)', consent: 'Patient gave written consent to publish',
-    eyebrow: 'Small label above the title', tab: 'Short text on the slide tab', seconds: 'Show this slide for … seconds', startDate: 'Show from (optional)', endDate: 'Show until (optional)',
+    tab: 'Short text on the slide tab', seconds: 'Show this slide for … seconds', startDate: 'Show from (optional)', endDate: 'Show until (optional)',
     instant: 'Offer “Consult right now” (no appointment time)', instantStart: 'Consult right now: when does the video room open?',
     employment: 'Full-time, part-time or visiting', paymentRequired: 'Ask patients to pay and upload a receipt before a video consultation (off during the trial)', alertWords: 'Chat alert words – other hospitals, clinics etc. (one per line)', patientWarning: 'Warning shown to patients (pay and follow up only through NIKO)', partTime: 'Standard hours for part-time doctors', switchDate: 'Evening hours change on this date (15 Magh 2083 = 2027-01-29)', eveningAfter: 'Evening hours from that date', weekend: 'Saturday and Sunday hours',
     degreeLevel: 'Degree level (sets video consultation fee)', videoConsult: 'Takes video consultations', fonepayQr: 'Fonepay QR code image', esewaQr: 'eSewa QR code image', accountName: 'Account name shown under the QR',
@@ -82,7 +82,7 @@
   };
   var LONG = /^(intro|notFor|body|message|description|summary|what|symptoms|prepare|treatment|recovery|urgent|bio|story|text|a|intro|mission|vision|privacy|portalIntro|conditionPrepare|conditionDisclaimer|instructions|note)$/;
   var IMAGES = /^(image|photo|logo|fonepayQr|esewaQr|pillarsImage)$/;
-  var HIDE = { meta: 1, answeredQuestions: 1, notifyChannels: 1, source: 1, fromForm: 1, no: 1, off: 1, visitDates: 1, dayHours: 1, videoHours: 1, private: 1, template: 1 };
+  var HIDE = { eyebrow: 1, meta: 1, answeredQuestions: 1, notifyChannels: 1, source: 1, fromForm: 1, no: 1, off: 1, visitDates: 1, dayHours: 1, videoHours: 1, private: 1, template: 1 };
   var COLORS = /^(primary|primaryDark|accent|emergency|background|surface|text|mutedText)$/;
 
   var t = function (en, ne) { return { en: en || '', ne: ne || '' }; };
@@ -402,7 +402,7 @@
     feedback: function () {
       var list = A.inbox.feedback;
       $('#inboxBody').innerHTML = (list.length ? list.map(function (f) {
-        return '<div class="card"' + (f.read ? '' : ' style="border-left:4px solid #f2a900"') + '><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>' + esc(f.name || 'Anonymous') + '</b><span class="small muted">' + esc(f.phone || '') + ' ' + esc(f.email || '') + '</span><span style="color:#f2a900">' + '★★★★★'.slice(0, f.rating || 0) + '</span><span class="small muted" style="margin-left:auto">' + new Date(f.at).toLocaleString() + '</span></div>' +
+        return '<div class="card"' + (f.read ? '' : ' style="border-color:#f2a900"') + '><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>' + esc(f.name || 'Anonymous') + '</b><span class="small muted">' + esc(f.phone || '') + ' ' + esc(f.email || '') + '</span><span style="color:#f2a900">' + '★★★★★'.slice(0, f.rating || 0) + '</span><span class="small muted" style="margin-left:auto">' + new Date(f.at).toLocaleString() + '</span></div>' +
           '<p style="white-space:pre-line;margin:8px 0">' + esc(f.message) + '</p><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost sm" data-a="fb-read" data-id="' + f.id + '">' + (f.read ? 'Mark unread' : 'Mark read') + '</button><button class="btn ghost sm" data-a="fb-pub" data-id="' + f.id + '">Publish as testimonial</button><button class="btn red sm" data-a="fb-del" data-id="' + f.id + '">Delete</button></div></div>';
       }).join('') : '<p class="muted">No feedback yet.</p>');
     },

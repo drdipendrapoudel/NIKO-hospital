@@ -43,19 +43,19 @@
       return P.me;
     }).catch(function () { P.loaded = true; return P.me; });
   }
-  // Update the header, side tab and phone bar after sign-in or a new message, without redrawing the page.
+  // Update the header and phone bar after sign-in or a new message, without redrawing the page.
   function refreshChrome() {
     if (!C() || !document.getElementById('main') || !N.shell) return;
     var tmp = document.createElement('div'); tmp.innerHTML = N.shell();
-    ['#acctSlot', '.sidetab', '.mbar', '#drawer .panel'].forEach(function (s) { var a = $(s), b = $(s, tmp); if (a && b) a.innerHTML = b.innerHTML; });
+    ['#acctSlot', '.mbar', '#drawer .panel'].forEach(function (s) { var a = $(s), b = $(s, tmp); if (a && b) a.innerHTML = b.innerHTML; });
     var m1 = $('.hdr [data-act=menu]'), m2 = $('.hdr [data-act=menu]', tmp); if (m1 && m2) m1.innerHTML = m2.innerHTML;
     if (N.fitLayout) N.fitLayout();
   }
   setInterval(function () { if (P.me && document.visibilityState === 'visible') fetchMe(); }, 60000);
 
   function needLogin(next) {
-    return '<div class="card" style="text-align:center;padding:30px"><span class="eyebrow">' + esc(t('Account needed', 'खाता आवश्यक')) + '</span><h2>' + esc(t('Please sign in to continue', 'कृपया साइन इन गर्नुहोस्')) + '</h2>' +
-      '<p class="muted">' + esc(t('It is free. Use your email — we send a code to check it.', 'नि:शुल्क छ । इमेलमा कोड पठाइन्छ ।')) + '</p><p style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn" href="#/login?next=' + encodeURIComponent(next || location.hash) + '">' + esc(T('signIn')) + '</a><a class="btn ghost" href="#/login?signup=1&next=' + encodeURIComponent(next || location.hash) + '">' + esc(T('signUp')) + '</a></p></div>';
+    return '<div class="card" style="text-align:center;padding:30px"><h2>' + esc(t('Please sign in to continue', 'कृपया साइन इन गर्नुहोस्')) + '</h2>' +
+      '<p class="muted">' + esc(t('It is free. You only need an email address.', 'नि:शुल्क छ । इमेलमा कोड पठाइन्छ ।')) + '</p><p style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn" href="#/login?next=' + encodeURIComponent(next || location.hash) + '">' + esc(T('signIn')) + '</a><a class="btn ghost" href="#/login?signup=1&next=' + encodeURIComponent(next || location.hash) + '">' + esc(T('signUp')) + '</a></p></div>';
   }
   function needPatient(next) {
     if (!P.loaded) return '<p class="muted">' + esc(T('loading')) + '</p>';
@@ -71,12 +71,12 @@
     if (q.signup && a.mode === 'login' && !a.touched) a.mode = 'email';
     a.next = q.next || a.next || '';
     if (P.me && !P.me.needsProfile) { setTimeout(function () { location.hash = a.next || '#/dashboard'; }, 0); return ''; }
-    return head(a.mode === 'login' ? T('signIn') : t('Create an account or reset password', 'खाता खोल्नुहोस् वा पासवर्ड बदल्नुहोस्'), t('For patients and NIKO Hospital staff', 'बिरामी तथा निको अस्पतालका कर्मचारीका लागि')) +
-      section('<div class="card" id="authBox">' + authHTML() + '</div><p class="muted small" style="text-align:center;margin-top:14px">' + esc(t('Staff: sign up with your own email, choose “Staff” on the next page, and the Director will approve your account.', 'कर्मचारी: आफ्नै इमेलले खाता खोली “Staff” छान्नुहोस् ।')) + '</p>', 480);
+    return head(a.mode === 'login' ? T('signIn') : t('Create an account or reset password', 'खाता खोल्नुहोस् वा पासवर्ड बदल्नुहोस्')) +
+      section('<div class="card" id="authBox">' + authHTML() + '</div><p class="muted small" style="text-align:center;margin-top:14px">' + esc(t('Staff: create an account with your own email, then choose “Staff”. The Director approves it.', 'कर्मचारी: आफ्नै इमेलले खाता खोली “Staff” छान्नुहोस् ।')) + '</p>', 480);
   };
   function authHTML() {
     var a = P.auth;
-    if (a.mode === 'login') return '<form class="form-grid" data-pform="login"><h2 style="margin:0">' + esc(T('signIn')) + '</h2>' +
+    if (a.mode === 'login') return '<form class="form-grid" data-pform="login">' +
       '<label class="f">' + esc(t('Email', 'इमेल')) + '<input name="email" type="email" autocomplete="email" required value="' + esc(a.email || '') + '"></label>' +
       '<label class="f">' + esc(t('Password', 'पासवर्ड')) + '<input name="password" type="password" autocomplete="current-password" required></label>' +
       '<button class="btn" type="submit">' + esc(T('signIn')) + '</button><div class="msg" role="status"></div>' +
@@ -159,7 +159,7 @@
     if (all) tabs.push(['send', 'send', t('Send message / notice', 'सन्देश पठाउनुहोस्')]);
     if (a.roles.indexOf('director') >= 0) tabs.push(['approvals', 'shield', t('Approvals', 'स्वीकृति')], ['people', 'users', t('People & access', 'व्यक्ति तथा पहुँच')]);
     if (all) tabs.push(['website', 'globe', t('Website editor', 'वेबसाइट सम्पादन')]); // the old admin panel, opened with this sign-in
-    tabs.push(['account', 'user', t('Settings', 'सेटिङ')]);
+    tabs.push(['account', 'user', t('My account', 'मेरो खाता')]);
     if (N.portalTabs) tabs = N.portalTabs(a, tabs) || tabs;
     var NF = window.NikoFeatures; // Phase 7: tabs of switched-off features are not shown (the server refuses them too)
     var seen = {}; return tabs.filter(function (x) { if (seen[x[0]]) return false; seen[x[0]] = 1; return !NF || NF.tabOn(x[0], a); });
@@ -177,7 +177,7 @@
     var role = a.type === 'staff' ? roleName(a.staffRole) : t('Patient', 'बिरामी');
     var extra = a.roles.map(function (r) { return { director: 'Director', owner: 'Owner', verifier: 'Payment checker' }[r]; }).filter(Boolean).join(', ');
     var nm = ((a.profile && a.profile.name) || a.email).split(' '), first = /^dr\.?$/i.test(nm[0]) && nm[1] ? nm[0] + ' ' + nm[1] : nm[0];
-    return head(t('Hello', 'नमस्ते') + ', ' + first, role + (extra ? ' · ' + extra : '')) +
+    return head(t('Hello', 'नमस्ते') + ', ' + first, a.type === 'staff' ? role + (extra ? ', ' + extra : '') : '') +
       '<section class="section"><div class="container dash"><nav class="dside" aria-label="' + esc(T('dashboard')) + '"><div class="who"><b>' + esc((a.profile && a.profile.name) || a.email) + '</b><small>' + esc(a.email) + '</small></div>' +
       tabs.map(function (x) { return '<a href="#/dashboard' + (x[0] ? '/' + x[0] : '') + '"' + (x[0] === P.tab ? ' aria-current="page"' : '') + '>' + icon(x[1]) + esc(x[2]) + (x[0] === 'notes' && a.unread ? '<span class="badge">' + a.unread + '</span>' : '') + '</a>'; }).join('') +
       '</nav><div class="dmain" id="dmain">' + (a.type === 'staff' && a.status !== 'active' && !a.seesAll ? '<div class="alert warn" style="margin-bottom:14px">' + esc(a.status === 'rejected' ? t('Your staff account was not approved. Please contact the hospital management.', 'तपाईंको कर्मचारी खाता स्वीकृत भएन ।') : t('Your staff account is waiting for the Director’s approval. You will get an email when it is approved.', 'तपाईंको कर्मचारी खाता सञ्चालकको स्वीकृतिको पर्खाइमा छ ।')) + '</div>' : '') +
@@ -203,7 +203,7 @@
     Promise.all([api('GET', 'api/p/overview'), api('GET', 'api/p/notes')]).then(function (r) {
       if (P.tab) return; // another tab was opened meanwhile (e.g. drawn again once the last dashboard script loaded)
       var o = r[0], a = P.me, k = [];
-      k.push(['notes', o.unread, t('New messages', 'नयाँ सन्देश'), o.unread]);
+      if (a.type !== 'patient' || o.unread) k.push(['notes', o.unread, t('New messages', 'नयाँ सन्देश'), o.unread]);
       if (o.paymentsToCheck !== undefined) k.push(['payments', o.paymentsToCheck, t('Payments to check', 'भुक्तानी जाँच'), o.paymentsToCheck]);
       if (o.approvals !== undefined) k.push(['approvals', o.approvals, t('Approvals waiting', 'स्वीकृति बाँकी'), o.approvals]);
       if (o.consultsToday !== undefined) k.push(['consults', o.consultsToday, t('Video consultations today', 'आजका भिडियो परामर्श')]);
@@ -217,7 +217,7 @@
       if (o.ipOverdue !== undefined) k.push(['ward', o.ipOverdue, t('Medicine doses overdue', 'ढिला भएका औषधि खुराक'), o.ipOverdue], ['ward', o.ipNews5, t('Patients with NEWS 5 or more', 'NEWS ५ वा बढी भएका बिरामी'), o.ipNews5], ['ward', o.ipDrafts, t('Discharge summaries in draft', 'ड्राफ्टमा डिस्चार्ज सारांश'), 0]);
       if (o.erOpen !== undefined) k.push(['er', o.erOpen, t('In Emergency now', 'अहिले आकस्मिकमा'), 0], ['er', o.erRed, t('Red (immediate) in Emergency', 'आकस्मिकमा रातो'), o.erRed]);
       var quick = a.type === 'patient' ? '<div class="grid" style="margin-bottom:18px">' + [['#/consult', 'video', T('videoConsult')], ['#/lab', 'flask', T('labTests')], ['#/book', 'cal', T('book')], ['#/packages', 'box', T('packages')]].map(function (x) { return '<a class="card svc" style="min-height:0" href="' + x[0] + '"><span class="ic">' + icon(x[1]) + '</span><h3>' + esc(x[2]) + '</h3></a>'; }).join('') + '</div>' : '';
-      var mail = o.mail ? '<p class="small muted">' + esc(t('Emails sent today', 'आज पठाइएका इमेल')) + ': ' + o.mail.sentToday + ' / ' + o.mail.limit + (o.mail.via === 'none' ? ' · <b style="color:#9b1c1c">' + esc(t('Email sending is not set up yet (BREVO_API_KEY).', 'इमेल सेटअप गरिएको छैन ।')) + '</b>' : '') + (o.mail.waiting ? ' · ' + o.mail.waiting + ' ' + esc(t('people have notices waiting for tomorrow’s summary email', 'जनाको सूचना भोलिको इमेलमा जानेछ')) : '') + '</p>' : '';
+      var mail = o.mail ? '<p class="small muted">' + esc(t('Emails sent today', 'आज पठाइएका इमेल')) + ': ' + o.mail.sentToday + ' / ' + o.mail.limit + (o.mail.via === 'none' ? ' · <b style="color:#9b1c1c">' + esc(t('Email sending is not set up yet.', 'इमेल सेटअप गरिएको छैन ।')) + '</b>' : '') + (o.mail.waiting ? ' · ' + o.mail.waiting + ' ' + esc(t('people have notices waiting for tomorrow’s summary email', 'जनाको सूचना भोलिको इमेलमा जानेछ')) : '') + '</p>' : '';
       D('<div class="kpis">' + k.map(function (x) { return '<a class="kpi' + (x[3] ? ' hot' : '') + '" href="#/dashboard/' + x[0] + '"><b>' + (x[1] || 0) + '</b><span>' + esc(x[2]) + '</span></a>'; }).join('') + '</div>' + quick + mail +
         '<h2 style="font-size:1.2rem">' + esc(t('Latest messages & notices', 'पछिल्ला सन्देश')) + '</h2>' + notesList(r[1].notes.slice(0, 5)));
     }).catch(fail);
@@ -258,7 +258,7 @@
           (c.receipt && (a.seesAll || a.canVerify || !doc) ? fileLink(c.receipt, t('Receipt', 'रसिद')) : '') + '</div></div>';
       }
       D('<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><h2 style="margin:0;font-size:1.3rem">' + esc(t('Upcoming', 'आगामी')) + '</h2>' + (a.type === 'patient' ? '<a class="btn sm" href="#/consult">' + icon('video') + esc(t('Book or consult now', 'बुक वा अहिले नै परामर्श')) + '</a>' : a.seesAll || (a.staffRole === 'doctor' && a.doctorId && !payOn()) ? '<button class="btn sm" data-pact="c-startbox">' + icon('video') + esc(t('Start a video call now', 'अहिले नै भिडियो कल सुरु')) + '</button>' : '') + '</div>' +
-        (a.type === 'patient' ? '' : a.seesAll ? '' : '<div id="nowSwitch"></div><p class="small muted">' + esc(t('Video calls start from the patient’s booking. Switch on “Available now” during your hours so patients can consult you right now. Patients’ phone numbers and emails are not shown; the join link is emailed to the patient by the website.', 'भिडियो कल बिरामीको बुकिङबाट सुरु हुन्छ ।')) + '</p>') + (a.type === 'patient' || !(a.seesAll || (a.staffRole === 'doctor' && a.doctorId && !payOn())) ? '' : '<form class="card form-grid" data-pform="c-start" id="cStart" hidden style="margin-bottom:16px"><h3 style="margin:0">' + esc(t('Start a video call right now', 'अहिले नै भिडियो कल')) + '</h3><p class="small muted" style="margin:0">' + esc(t('Opens a video room at once. You wait in the room and send the patient a quick link by WhatsApp or email — they tap it and come straight into the call, no sign-in.', 'कोठा तुरुन्त खुल्छ । बिरामीलाई व्हाट्सएप वा इमेलबाट लिङ्क पठाउनुहोस् ।')) + '</p>' + (a.seesAll ? '' : '<p class="alert info small" style="margin:0">' + esc(t('The website emails the join link to the patient. Calls you start yourself are listed for the Director.', 'वेबसाइटले बिरामीलाई लिङ्क इमेल गर्छ । तपाईंले सुरु गरेका कल सञ्चालकले देख्नुहुन्छ ।')) + '</p>') +
+        (a.type === 'patient' ? '' : a.seesAll ? '' : '<div id="nowSwitch"></div><p class="small muted">' + esc(t('The website emails the join link to the patient. Patients’ phone numbers and emails are not shown.', 'भिडियो कल बिरामीको बुकिङबाट सुरु हुन्छ ।')) + '</p>') + (a.type === 'patient' || !(a.seesAll || (a.staffRole === 'doctor' && a.doctorId && !payOn())) ? '' : '<form class="card form-grid" data-pform="c-start" id="cStart" hidden style="margin-bottom:16px"><h3 style="margin:0">' + esc(t('Start a video call right now', 'अहिले नै भिडियो कल')) + '</h3><p class="small muted" style="margin:0">' + esc(t('The room opens at once. Send the patient the link by WhatsApp or email; they do not need to sign in.', 'कोठा तुरुन्त खुल्छ । बिरामीलाई व्हाट्सएप वा इमेलबाट लिङ्क पठाउनुहोस् ।')) + '</p>' + (a.seesAll ? '' : '<p class="alert info small" style="margin:0">' + esc(t('The website emails the join link to the patient. Calls you start yourself are listed for the Director.', 'वेबसाइटले बिरामीलाई लिङ्क इमेल गर्छ । तपाईंले सुरु गरेका कल सञ्चालकले देख्नुहुन्छ ।')) + '</p>') +
           (a.seesAll ? '<label class="f">' + esc(t('Doctor', 'डाक्टर')) + '<select name="doctorId" required><option value="">—</option>' + N.doctors().map(function (x) { return opt(x.id, L(x.name), a.doctorId); }).join('') + '</select></label>' : '') +
           '<div class="two"><label class="f">' + esc(t('Patient’s name', 'बिरामीको नाम')) + '<input name="patientName" maxlength="80" required></label><label class="f">' + esc(t('Age (optional)', 'उमेर')) + '<input name="age" maxlength="10"></label></div>' +
           (a.seesAll ? '<div class="two"><label class="f">' + esc(t('WhatsApp / mobile number', 'व्हाट्सएप / मोबाइल')) + '<input name="phone" type="tel" maxlength="20"></label><label class="f">' + esc(t('Email (optional)', 'इमेल')) + '<input name="email" type="email" maxlength="120"></label></div>' : '<label class="f">' + esc(t('Patient’s email (the join link is sent here)', 'बिरामीको इमेल (लिङ्क यहीँ जान्छ)')) + '<input name="email" type="email" maxlength="120" required></label>') +
@@ -296,7 +296,7 @@
       var j = r[0], inbox = r[1]; P.cache.lab = j;
       var open = j.online.filter(function (o) { return ['done', 'cancelled'].indexOf(o.status) < 0; }), done = j.online.filter(function (o) { return open.indexOf(o) < 0; }).slice(0, 30);
       var opdOpen = j.opd.filter(function (o) { return o.status === 'pending'; }), opdDone = j.opd.filter(function (o) { return o.status !== 'pending'; });
-      D('<div class="alert info" style="margin-bottom:12px">' + esc(t('The new lab portal has orders, samples, results, verification, reports, clients and QC in one place.', 'नयाँ ल्याब पोर्टलमा अर्डर, नमुना, नतिजा, रिपोर्ट सबै एकै ठाउँमा छ ।')) + ' <a class="btn sm" href="/lab.html">' + esc(t('Open the lab portal', 'ल्याब पोर्टल खोल्नुहोस्')) + '</a></div>' + '<div class="tabs">' + [['#lab-opd', t('OPD orders', 'ओपीडी अर्डर'), opdOpen.length], ['#lab-home', t('Home collections', 'घरमै संकलन'), open.length], ['#lab-inbox', t('Unmatched reports', 'नमिलेका रिपोर्ट'), inbox.length], ['#lab-upload', t('Upload a report', 'रिपोर्ट अपलोड'), 0]].map(function (x) { return '<a href="' + location.hash.split('#').slice(0, 2).join('#') + x[0] + '" data-pact="jump" data-t="' + x[0].slice(1) + '">' + esc(x[1]) + (x[2] ? ' <span class="badge">' + x[2] + '</span>' : '') + '</a>'; }).join('') + '</div>' +
+      D('<div class="dhd"><h2>' + esc(t('Lab', 'ल्याब')) + '</h2><a class="btn sm" href="/lab.html">' + esc(t('Open the lab portal', 'ल्याब पोर्टल खोल्नुहोस्')) + '</a></div>' + '<div class="tabs">' + [['#lab-opd', t('OPD orders', 'ओपीडी अर्डर'), opdOpen.length], ['#lab-home', t('Home collections', 'घरमै संकलन'), open.length], ['#lab-inbox', t('Unmatched reports', 'नमिलेका रिपोर्ट'), inbox.length], ['#lab-upload', t('Upload a report', 'रिपोर्ट अपलोड'), 0]].map(function (x) { return '<a href="' + location.hash.split('#').slice(0, 2).join('#') + x[0] + '" data-pact="jump" data-t="' + x[0].slice(1) + '">' + esc(x[1]) + (x[2] ? ' <span class="badge">' + x[2] + '</span>' : '') + '</a>'; }).join('') + '</div>' +
         '<h2 id="lab-opd" style="font-size:1.2rem">' + esc(t('Orders from doctors’ OPD cards', 'डाक्टरको ओपीडी कार्डबाट आएका अर्डर')) + '</h2>' +
         (opdOpen.length ? '<div class="list">' + opdOpen.map(opdRow).join('') + '</div>' : '<p class="empty">' + esc(t('No open OPD lab orders.', 'खुला अर्डर छैन ।')) + '</p>') +
         (opdDone.length ? '<details style="margin-top:10px"><summary class="small">' + esc(t('Sent in the last 7 days', 'पछिल्ला ७ दिनमा पठाइएका')) + ' (' + opdDone.length + ')</summary><div class="list" style="margin-top:10px">' + opdDone.map(opdRow).join('') + '</div></details>' : '') +
@@ -318,7 +318,7 @@
   }
   function opdRow(o) {
     return '<div class="item"><div class="top"><h3>#' + esc(o.id) + ' ' + esc(o.name) + ' <span class="small muted">' + esc(o.age) + (o.sex ? ' ' + esc(o.sex) : '') + '</span></h3>' + status(o.status === 'pending' ? 'pending' : 'done') + '</div>' +
-      '<div class="small muted">' + esc(o.doctorName) + ' · ' + esc(when(o.orderedAt)) + '</div><pre>' + esc(o.orderText) + '</pre><div class="acts"><button class="btn xs" data-pact="opd-open" data-doc="' + esc(o.doctorId) + '" data-pid="' + esc(o.id) + '">' + esc(o.status === 'pending' ? t('Enter results', 'नतिजा लेख्नुहोस्') : t('Open', 'खोल्नुहोस्')) + '</button></div><div class="opd-ed" id="opd-' + esc(o.doctorId) + '-' + esc(o.id) + '"></div></div>';
+      '<div class="small muted">' + esc(o.doctorName) + ' · ' + esc(when(o.orderedAt)) + '</div><pre>' + esc(o.orderText) + '</pre><div class="acts"><button class="btn xs ghost" data-pact="opd-open" data-doc="' + esc(o.doctorId) + '" data-pid="' + esc(o.id) + '">' + esc(o.status === 'pending' ? t('Enter results', 'नतिजा लेख्नुहोस्') : t('Open', 'खोल्नुहोस्')) + '</button></div><div class="opd-ed" id="opd-' + esc(o.doctorId) + '-' + esc(o.id) + '"></div></div>';
   }
   function onlineRow(o) {
     return '<div class="item" id="lo-' + esc(o.id) + '"><div class="top"><h3>' + esc(o.code) + ' · ' + esc(o.name) + ' <span class="small muted">' + esc(o.age) + (o.sex ? ' ' + esc(o.sex) : '') + '</span></h3>' + status(o.status) + '</div>' +
@@ -326,7 +326,7 @@
       '<dt>' + esc(t('Payment', 'भुक्तानी')) + '</dt><dd>' + esc(o.payMethod === 'online' ? 'Online' : t('Pay when collected', 'संकलनमा')) + ' ' + status(o.payStatus) + (o.total ? ' · ' + money(o.total) : '') + ' ' + (o.receipt ? fileLink(o.receipt, t('receipt', 'रसिद')) : '') + '</dd>' + (o.note ? '<dt>' + esc(t('Note', 'टिप्पणी')) + '</dt><dd>' + esc(o.note) + '</dd>' : '') + '</dl>' +
       '<div class="acts"><select data-pchange="lo-status" data-id="' + esc(o.id) + '" style="min-height:36px;max-width:200px">' + ['new', 'scheduled', 'collected', 'processing', 'done', 'cancelled'].map(function (s) { return opt(s, s, o.status); }).join('') + '</select>' +
       (o.payMethod === 'onsite' && o.payStatus !== 'paid' ? '<button class="btn xs ghost" data-pact="lo-paid" data-id="' + esc(o.id) + '">' + esc(t('Cash received', 'नगद प्राप्त')) + '</button>' : '') +
-      '<button class="btn xs" data-pact="lo-results" data-id="' + esc(o.id) + '">' + esc(t('Results', 'नतिजा')) + '</button></div><div class="lo-ed"></div></div>';
+      '<button class="btn xs ghost" data-pact="lo-results" data-id="' + esc(o.id) + '">' + esc(t('Results', 'नतिजा')) + '</button></div><div class="lo-ed"></div></div>';
   }
   function resultsTable(rows) {
     return '<div class="table-wrap" style="margin-top:10px"><table class="results-table"><thead><tr><th>' + esc(t('Test', 'जाँच')) + '</th><th>' + esc(t('Result', 'नतिजा')) + '</th><th>Unit</th><th>' + esc(t('Reference', 'सन्दर्भ')) + '</th><th>Flag</th></tr></thead><tbody>' +
@@ -412,8 +412,8 @@
       '<div class="f"><span style="font-weight:600;font-size:.88rem">' + esc(t('…and/or to chosen people', '…वा छानिएका व्यक्ति')) + '</span><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><input type="search" data-people="q" placeholder="' + esc(t('Search name or email', 'नाम वा इमेल खोज्नुहोस्')) + '" style="max-width:320px"><select data-people="type" style="max-width:160px">' + opt('', t('Staff & patients', 'सबै')) + opt('staff', t('Staff', 'कर्मचारी')) + opt('patient', t('Patients', 'बिरामी')) + '</select></div><div id="peopleRes" class="picker" style="margin-top:8px"></div><div id="sendTo" class="picker" style="margin-top:8px"></div></div>' +
       '<label class="f">' + esc(t('Title', 'शीर्षक')) + '<input name="title" required maxlength="160"></label><label class="f">' + esc(t('Message', 'सन्देश')) + '<textarea name="body" rows="6"></textarea></label>' +
       '<label class="f">' + esc(t('Link (optional)', 'लिङ्क (ऐच्छिक)')) + '<input name="link" placeholder="#/notices or https://…"></label>' +
-      '<p class="small muted" style="margin:0">' + esc(t('Everyone gets it on their dashboard straight away, and by email (up to about 290 emails a day on the free plan — extra ones go out in a summary email the next morning).', 'ड्यासबोर्ड र इमेलमा पठाइन्छ ।')) + '</p>' +
-      '<button class="btn" type="submit">' + icon('send') + esc(t('Send', 'पठाउनुहोस्')) + '</button><div class="msg"></div></form>');
+      '<p class="small muted" style="margin:0">' + esc(t('Everyone gets it on their dashboard straight away, and by email (about 290 emails a day; the rest go out the next morning).', 'ड्यासबोर्ड र इमेलमा पठाइन्छ ।')) + '</p>' +
+      '<button class="btn" type="submit">' + icon('send') + esc(t('Send message', 'सन्देश पठाउनुहोस्')) + '</button><div class="msg"></div></form>');
     drawSendTo(); searchPeople('');
   };
   function drawSendTo() { var el = $('#sendTo'); if (el) el.innerHTML = P.sendTo.map(function (p) { return '<label style="background:var(--tint)">' + esc(p.name) + ' <button type="button" class="btn xs ghost" data-pact="to-remove" data-id="' + esc(p.id) + '" aria-label="Remove">×</button></label>'; }).join(''); }
@@ -455,12 +455,12 @@
       var docs = N.doctors();
       var nsOld = $('#newStaff'), nsVals = nsOld ? $$('input,select', nsOld).map(function (x) { return x.type === 'checkbox' ? x.checked : x.value; }) : null;
       var shown = list.filter(function (a) { return (!f.type || a.type === f.type || (f.type === 'pending' && a.status === 'pending')) && (!f.q || (a.email + ' ' + (a.profile.name || '')).toLowerCase().indexOf(f.q.toLowerCase()) >= 0); });
-      D('<h2 style="font-size:1.3rem">' + esc(t('People & access', 'व्यक्ति तथा पहुँच')) + '</h2><p class="muted small">' + esc(t('Give roles: Owner (sees everything, checks payments), Payment checker, or another Director. For OPD, choose which doctors’ OPD cards a person may open.', 'भूमिका र ओपीडी पहुँच दिनुहोस् ।')) + '</p>' +
+      D('<h2 style="font-size:1.3rem">' + esc(t('People & access', 'व्यक्ति तथा पहुँच')) + '</h2>' +
         '<p style="margin:0 0 12px"><button class="btn sm" data-pact="ns-open" aria-expanded="' + (P.newStaff ? 'true' : 'false') + '">+ ' + esc(t('Create staff account', 'कर्मचारी खाता बनाउनुहोस्')) + '</button></p>' + (P.newStaff ? newStaffHTML(list) : '') + (P.newStaffDone ? newStaffDoneHTML() : '') +
         '<div class="filters" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)"><input type="search" data-pf="q" placeholder="' + esc(t('Search', 'खोज्नुहोस्')) + '" value="' + esc(f.q) + '"><select data-pf="type">' + opt('staff', t('Staff', 'कर्मचारी'), f.type) + opt('patient', t('Patients', 'बिरामी'), f.type) + opt('pending', t('Waiting approval', 'स्वीकृति बाँकी'), f.type) + opt('', t('Everyone', 'सबै'), f.type) + '</select></div>' +
         '<div class="list">' + shown.slice(0, 200).map(function (a) {
           var isDoc = a.staffRole === 'doctor', d = isDoc ? docs.find(function (x) { return x.id === a.doctorId; }) : null;
-          return '<details class="item"><summary style="cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>' + esc(a.profile.name || a.email) + '</b> <span class="small muted">' + esc(a.email) + '</span> ' + status(a.status) + ' <span class="tag">' + esc(a.type === 'staff' ? roleName(a.staffRole) : a.type || '—') + '</span>' + (a.mustChangePassword ? ' <span class="tag amber">' + esc(t('must choose own password', 'आफ्नै पासवर्ड राख्न बाँकी')) + '</span>' : '') + a.roles.map(function (r) { return ' <span class="tag orange">' + esc(r) + '</span>'; }).join('') + '</summary>' +
+          return '<details class="item"><summary style="cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>' + esc(a.profile.name || a.email) + '</b> <span class="small muted">' + esc(a.email) + '</span> <span class="small">' + esc(a.type === 'staff' ? roleName(a.staffRole) : a.type || '—') + a.roles.map(function (r) { return ', ' + esc({ director: t('Director', 'सञ्चालक'), owner: t('Owner', 'मालिक'), verifier: t('Payment checker', 'भुक्तानी जाँचकर्ता') }[r] || r); }).join('') + '</span>' + (a.status === 'active' ? '' : ' ' + status(a.status)) + (a.mustChangePassword ? ' <span class="tag amber">' + esc(t('must choose own password', 'आफ्नै पासवर्ड राख्न बाँकी')) + '</span>' : '') + '</summary>' +
             '<div class="form-grid" style="margin-top:12px" data-acct="' + esc(a.id) + '"><div class="two"><label class="f">' + esc(t('Status', 'स्थिति')) + '<select data-k="status">' + ['active', 'pending', 'rejected', 'disabled'].map(function (s) { return opt(s, s, a.status); }).join('') + '</select></label>' +
             (a.type === 'staff' ? '<label class="f">' + esc(t('Staff type', 'प्रकार')) + '<select data-k="staffRole">' + ['doctor', 'nursing', 'lab', 'pharmacy', 'management', 'counter', 'radiology', 'labclient', 'rider'].map(function (r) { return opt(r, roleName(r), a.staffRole); }).join('') + '</select></label>' : '<span></span>') + '</div>' +
             (a.type === 'staff' && a.staffRole === 'lab' ? '<label class="f">' + esc(t('Lab portal roles (none chosen = reception, phlebotomy, technician)', 'ल्याब पोर्टल भूमिका')) + '<select data-k="labRoles" multiple size="6">' + [['reception', 'Reception'], ['phlebotomy', 'Phlebotomy'], ['technician', 'Technician'], ['verifier', 'Verifier / pathologist'], ['lab-admin', 'Lab admin (masters, clients, money)'], ['rider', 'Rider']].map(function (r) { return '<option value="' + r[0] + '"' + ((a.labRoles || []).indexOf(r[0]) >= 0 ? ' selected' : '') + '>' + esc(r[1]) + '</option>'; }).join('') + '</select><span class="hint">Ctrl/⌘-click ' + esc(t('to choose more than one', 'धेरै छान्न')) + '</span></label>' : '') +
@@ -899,8 +899,8 @@
       return head(L(p.name), L(p.description), T('packages')) + section('<div class="split" style="align-items:start"><div class="card"><h2 style="font-size:1.2rem">' + esc(t('What is included', 'के के समावेश')) + '</h2><ul>' + (p.tests || []).map(function (x) { return '<li>' + esc(L(x)) + '</li>'; }).join('') + '</ul>' + (L(p.forWhom) ? '<p class="muted small">' + esc(t('For', 'कसका लागि')) + ': ' + esc(L(p.forWhom)) + '</p>' : '') + '<p class="amount">' + (p.price ? 'Rs ' + esc(p.price) : esc(t('Price at the hospital', 'मूल्य अस्पतालमा'))) + '</p></div>' +
         '<div>' + (gate || '<form class="card form-grid" data-pform="request" data-kind="package"><input type="hidden" name="packageId" value="' + esc(p.id) + '"><h2 style="font-size:1.2rem;margin:0">' + esc(t('Book this check-up', 'यो जाँच बुक गर्नुहोस्')) + '</h2><label class="f">' + esc(t('Preferred date', 'मिति')) + '<input type="date" name="date" min="' + N.today() + '" required></label><label class="f">' + esc(t('Mobile number', 'मोबाइल')) + '<input name="phone" type="tel" value="' + esc((P.me.profile || {}).phone || '') + '" required></label><label class="f">' + esc(t('Note (optional)', 'टिप्पणी')) + '<input name="details"></label><p class="small muted" style="margin:0">' + esc(t('Come fasting (8–10 hours, water is fine) unless the hospital tells you otherwise. Pay at the hospital.', 'खाली पेट आउनुहोस् । भुक्तानी अस्पतालमा ।')) + '</p><button class="btn" type="submit">' + esc(t('Book', 'बुक')) + '</button><div class="msg" role="status"></div></form>') + '</div></div>', 1000);
     }
-    return head(T('packages'), t('Preventive check-ups for you and your family', 'तपाईं र परिवारका लागि स्वास्थ्य जाँच'), T('packages')) + section('<div class="grid g3">' + list.map(function (p, i) {
-      return '<div class="card svc' + (i === 0 ? ' feature' : '') + '"><span class="ic">' + icon('box') + '</span><h3>' + esc(L(p.name)) + '</h3><p>' + esc(L(p.description)) + '</p><ul class="small" style="margin:0;padding-left:18px">' + (p.tests || []).slice(0, 6).map(function (x) { return '<li>' + esc(L(x)) + '</li>'; }).join('') + '</ul><p style="margin:6px 0 0;font-weight:800;font-size:1.2rem">' + (p.price ? 'Rs ' + esc(p.price) : esc(t('Price at the hospital', 'मूल्य अस्पतालमा'))) + '</p><a class="btn sm' + (i === 0 ? ' light' : '') + '" href="#/packages/' + esc(p.id) + '">' + esc(t('Book', 'बुक')) + '</a></div>';
+    return head(T('packages'), t('Preventive check-ups for you and your family', 'तपाईं र परिवारका लागि स्वास्थ्य जाँच'), T('packages')) + section('<div class="grid g3">' + list.map(function (p) {
+      return '<div class="card svc"><h3>' + esc(L(p.name)) + '</h3><p>' + esc(L(p.description)) + '</p><ul class="small" style="margin:0;padding-left:18px">' + (p.tests || []).slice(0, 6).map(function (x) { return '<li>' + esc(L(x)) + '</li>'; }).join('') + '</ul><p style="margin:6px 0 0;font-weight:800;font-size:1.2rem">' + (p.price ? 'Rs ' + esc(p.price) : esc(t('Price at the hospital', 'मूल्य अस्पतालमा'))) + '</p><a class="btn sm" href="#/packages/' + esc(p.id) + '">' + esc(t('Book', 'बुक')) + '</a></div>';
     }).join('') + '</div>');
   };
 
@@ -928,7 +928,7 @@
   // ------------------------------------------------------ grievance & incident (public)
   N.PAGES.grievance = function () {
     var g = C().grievance || {};
-    return head(T('grievance'), L(g.intro)) + section('<div class="split" style="align-items:start"><div class="card"><span class="eyebrow">' + esc(L(g.designation)) + '</span><h2 style="font-size:1.3rem">' + esc(g.officerName || t('Information & Grievance Officer', 'सूचना तथा गुनासो अधिकारी')) + '</h2>' +
+    return head(T('grievance'), L(g.intro)) + section('<div class="split" style="align-items:start"><div class="card"><h2 style="font-size:1.3rem">' + esc(g.officerName || t('Information & Grievance Officer', 'सूचना तथा गुनासो अधिकारी')) + '</h2>' +
       '<dl class="kv">' + (g.phone ? '<dt>' + esc(t('Phone', 'फोन')) + '</dt><dd><a href="' + N.tel(g.phone) + '">' + esc(g.phone) + '</a></dd>' : '') + (g.email ? '<dt>Email</dt><dd><a href="mailto:' + esc(g.email) + '">' + esc(g.email) + '</a></dd>' : '') + '</dl>' +
       '<p class="small muted" style="margin-top:12px">' + esc(t('You can also report a safety concern or incident confidentially:', 'सुरक्षासम्बन्धी घटना गोप्य रूपमा जानकारी दिन:')) + ' <a href="#/incident">' + esc(T('reportIncident')) + '</a></p></div>' +
       '<form class="card form-grid" data-pform="request" data-kind="grievance"><h2 style="font-size:1.2rem;margin:0">' + esc(t('Send a complaint or request information', 'गुनासो वा सूचना माग')) + '</h2>' +
@@ -954,13 +954,13 @@
   N.PAGES.risk = function () {
     function q(name, label, opts) { return '<div class="risk-q"><b>' + esc(label) + '</b><div class="opts">' + opts.map(function (o, i) { return '<label><input type="radio" name="' + name + '" value="' + o[1] + '"' + (i === 0 ? ' required' : '') + '> ' + esc(o[0]) + '</label>'; }).join('') + '</div></div>'; }
     return head(T('riskCheck'), t('Two quick self-checks. They do not replace a doctor’s check-up.', 'दुई छिटो स्व-जाँच । यो डाक्टरको जाँचको विकल्प होइन ।')) + '<section class="section"><div class="container"><div class="split" style="align-items:start">' +
-      '<form class="card" data-pform="idrs"><span class="eyebrow">IDRS</span><h2 style="font-size:1.3rem">' + esc(t('Diabetes risk', 'मधुमेहको जोखिम')) + '</h2>' +
+      '<form class="card" data-pform="idrs"><h2 style="font-size:1.3rem">' + esc(t('Diabetes risk', 'मधुमेहको जोखिम')) + '</h2>' +
       q('age', t('Age', 'उमेर'), [[t('Under 35 years', '३५ वर्षमुनि'), 0], ['35–49', 20], [t('50 or older', '५० वा माथि'), 30]]) +
       q('waist', t('Waist (measure at the belly button)', 'कम्मरको नाप (नाभिमा)'), [[t('Women under 80 cm (31.5 in) / Men under 90 cm (35.5 in)', 'महिला ८० सेमी / पुरुष ९० सेमीभन्दा कम'), 0], [t('Women 80–89 cm / Men 90–99 cm', 'महिला ८०–८९ / पुरुष ९०–९९ सेमी'), 10], [t('Women 90 cm or more / Men 100 cm or more', 'महिला ९० / पुरुष १०० सेमी वा बढी'), 20]]) +
       q('act', t('Physical activity', 'शारीरिक गतिविधि'), [[t('Regular exercise or hard physical work', 'नियमित व्यायाम वा कडा शारीरिक काम'), 0], [t('Some exercise or physical work', 'केही व्यायाम वा काम'), 20], [t('No exercise and sitting work', 'व्यायाम नगर्ने, बसेर काम'), 30]]) +
       q('fam', t('Parents with diabetes', 'आमाबुबामा मधुमेह'), [[t('Neither', 'कोही पनि छैन'), 0], [t('One parent', 'एक जना'), 10], [t('Both parents', 'दुवै'), 20]]) +
       '<button class="btn" type="submit">' + esc(t('See my score', 'मेरो स्कोर')) + '</button><div class="msg" role="status" style="margin-top:14px"></div></form>' +
-      '<form class="card" data-pform="bp"><span class="eyebrow">BP</span><h2 style="font-size:1.3rem">' + esc(t('What does my blood pressure mean?', 'मेरो रक्तचापको अर्थ')) + '</h2><p class="small muted">' + esc(t('Sit quietly for 5 minutes, then measure. Enter the two numbers.', '५ मिनेट आराम गरी नाप्नुहोस् ।')) + '</p>' +
+      '<form class="card" data-pform="bp"><h2 style="font-size:1.3rem">' + esc(t('What does my blood pressure mean?', 'मेरो रक्तचापको अर्थ')) + '</h2><p class="small muted">' + esc(t('Sit quietly for 5 minutes, then measure. Enter the two numbers.', '५ मिनेट आराम गरी नाप्नुहोस् ।')) + '</p>' +
       '<div class="form-grid"><div class="two"><label class="f">' + esc(t('Top number (systolic)', 'माथिल्लो (सिस्टोलिक)')) + '<input name="sys" inputmode="numeric" required></label><label class="f">' + esc(t('Bottom number (diastolic)', 'तल्लो (डायस्टोलिक)')) + '<input name="dia" inputmode="numeric" required></label></div><button class="btn" type="submit">' + esc(t('Check', 'जाँच्नुहोस्')) + '</button><div class="msg" role="status"></div></div></form></div></div></section>';
   };
 
@@ -1182,7 +1182,7 @@
   // The website editor (admin.html) inside the dashboard: the Director / owner open it with this same sign-in.
   TABS.website = function () {
     var sec = [['hospital', t('Hospital details', 'अस्पतालको विवरण')], ['doctors', t('Doctors', 'डाक्टर')], ['notices', t('Notices & vacancies', 'सूचना')], ['slides', t('Slideshow', 'स्लाइड')], ['articles', t('Articles', 'लेख')], ['gallery', t('Gallery', 'ग्यालेरी')], ['bookings', t('Appointments', 'बुकिङ')], ['feedback', t('Feedback', 'प्रतिक्रिया')], ['questions', t('Questions', 'प्रश्न')]];
-    D('<div class="card"><h2 style="font-size:1.3rem;margin-top:0">' + esc(t('Edit the website', 'वेबसाइट सम्पादन')) + '</h2><p class="muted">' + esc(t('Pages, doctors, notices, photos and every text of the website, with a live preview before you save. Appointments, feedback and questions from the website are there too. You are signed in already — no second password.', 'वेबसाइटका पेज, डाक्टर, सूचना, फोटो र सबै पाठ; सेभ गर्नुअघि हेर्न मिल्छ । फेरि पासवर्ड चाहिँदैन ।')) + '</p>' +
+    D('<div class="card"><h2 style="font-size:1.3rem;margin-top:0">' + esc(t('Edit the website', 'वेबसाइट सम्पादन')) + '</h2><p class="muted">' + esc(t('You see a preview before you save.', 'वेबसाइटका पेज, डाक्टर, सूचना, फोटो र सबै पाठ; सेभ गर्नुअघि हेर्न मिल्छ । फेरि पासवर्ड चाहिँदैन ।')) + '</p>' +
       '<p><a class="btn" href="admin.html">' + icon('globe') + esc(t('Open the website editor', 'वेबसाइट सम्पादक खोल्नुहोस्')) + '</a></p>' +
       '<div class="drows">' + sec.map(function (x) { return '<a class="drow" href="admin.html#' + x[0] + '"><span><b>' + esc(x[1]) + '</b></span><span class="chev" aria-hidden="true">›</span></a>'; }).join('') + '</div></div>');
   };

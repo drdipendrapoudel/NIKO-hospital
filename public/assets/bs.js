@@ -193,7 +193,7 @@
   function label(inp) {
     if (!inp._bsBtn) return;
     var v = valDesc.get.call(inp), lang = pageLang();
-    inp._bsBtn.innerHTML = '<span>' + (v ? B.format(v, lang, { weekday: 'short', day: true, month: 'long', year: true }) : (lang === 'ne' ? 'मिति छान्नुहोस्' : 'Choose a date')) + '</span><span aria-hidden="true" style="opacity:.6">📅</span>';
+    inp._bsBtn.innerHTML = '<span>' + (v ? B.format(v, lang, { weekday: 'short', day: true, month: 'long', year: true }) : String(inp.getAttribute('data-empty') || (lang === 'ne' ? 'मिति छान्नुहोस्' : 'Choose a date')).replace(/[<&]/g, '')) + '</span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity:.6;flex:none"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>';
   }
   function set(inp, v) { valDesc.set.call(inp, v); label(inp); inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); }
   function upgrade(inp) {

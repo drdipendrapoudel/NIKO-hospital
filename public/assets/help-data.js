@@ -16,9 +16,9 @@ window.NikoHelpData = {
       'Settings tab: the area’s settings in groups. Only one group is open at a time and the dashboard remembers the last one you opened. You see only the groups you may change; the Director and owner also see the area’s on / off switches here.',
       'Old links such as Dashboard → Ward & admissions still work: they open the same screen inside its area.' ] },
     { h: ['Fingerprint / face sign-in', 'औँठाछाप वा अनुहारबाट साइन इन'], f: 'passkeys', steps: [
-      'Dashboard → Settings → “Fingerprint / face sign-in” → type a name (e.g. “Counter PC”) → Add this device. Your phone or laptop asks for your fingerprint, face or PIN.',
+      'Dashboard → My account → “Fingerprint / face sign-in” → type a name (e.g. “Counter PC”) → Add this device. Your phone or laptop asks for your fingerprint, face or PIN.',
       'Next time press “Use fingerprint / face” under the sign-in form (website, counter desk or lab portal).',
-      'Your password keeps working. Remove a passkey from Settings if a phone is lost or changes hands.',
+      'Your password keeps working. Remove a passkey from My account if a phone is lost or changes hands.',
       'Fingerprint machines at the gate (attendance devices) are not connected to this system.' ] },
     { h: ['Install as an app', 'एपको रूपमा राख्ने'], f: 'pwa', steps: [
       'Android / Chrome: open the website, then the browser menu → “Install app” (or “Add to home screen”).',
@@ -130,7 +130,7 @@ window.NikoHelpData = {
         'Dashboard → People & access → “Create staff account”: type the name, email, staff type (a doctor is picked from the doctors not yet linked to an account; lab staff get their lab roles) and a first password — or press “Generate”.',
         'Press “Copy sign-in details” and give the address, email and password to the person privately. The account is active at once: they can sign in straight away (counter staff at /counter.html, lab staff at /lab.html, others on the website).',
         'At the first sign-in they must choose their own password before anything else; until then the list shows “must choose own password”.',
-        'Forgotten password: open the person in the list → “Set new password”. They are signed out everywhere and choose their own again at the next sign-in. Your own password is changed in Settings. Both actions are in the Activity log (never the password).' ] },
+        'Forgotten password: open the person in the list → “Set new password”. They are signed out everywhere and choose their own again at the next sign-in. Your own password is changed in My account. Both actions are in the Activity log (never the password).' ] },
       { h: ['Who writes which report', 'कसले कुन रिपोर्ट लेख्ने'], f: 'imaging', steps: [
         'Each kind of report has default writers: USG — USG / Echo staff and doctors of Radiology; Echo — doctors of Cardiology and Internal Medicine. Change the defaults in Report formats → Edit the kind (staff types and departments).',
         'For one person: People & access → open the person → “Reports this person may write”: untick “Use the defaults” and tick the kinds (none ticked = cannot write any). Tick “Use the defaults” again to go back. Each change is in the Activity log.',

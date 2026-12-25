@@ -170,7 +170,7 @@ table.l9-ap td.mono,table.l9-reg td.mono,.l9-link td.mono{white-space:nowrap}
 .lnav button.navh i{font-style:normal;font-size:1.15rem;line-height:1;color:var(--muted);transition:transform .15s ease}
 .lnav button.navh[aria-expanded=true]{background:var(--tint)}
 .lnav button.navh[aria-expanded=true] i{transform:rotate(90deg)}
-.lnav .navg.has-cur > button.navh{border-left:3px solid var(--p);border-radius:0 8px 8px 0}
+.lnav .navg.has-cur > button.navh{background:var(--tint)}
 .lnav .navi{padding:2px 0 6px 10px}
 .lnav .navi[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.lnav button.navh i{transition:none}}

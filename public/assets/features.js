@@ -56,7 +56,7 @@
   }
   function offHTML(id) {
     var N = window.NIKO_SITE, ne = N && N.lang === 'ne';
-    return '<section class="section"><div class="container" style="max-width:640px"><div class="card" style="text-align:center;padding:30px"><span class="eyebrow">' + (ne ? 'सेवा बन्द' : 'Not available') + '</span><h1 tabindex="-1">' +
+    return '<section class="section"><div class="container" style="max-width:640px"><div class="card" style="text-align:center;padding:30px"><h1 tabindex="-1">' +
       (ne ? 'यो सेवा अहिले उपलब्ध छैन' : 'This service is not available right now') + '</h1><p class="muted">' + (ne ? 'कृपया अस्पतालमा फोन गर्नुहोस्: ' : 'Please call the hospital: ') + '<a href="tel:057520223">057-520223</a></p><p><a class="btn" href="#/">' + (ne ? 'गृहपृष्ठ' : 'Home page') + '</a></p></div></div></section>';
   }
   window.NikoFeatures = { on: on, pageOff: pageOff, homeOff: homeOff, tabOn: tabOn, prune: prune, set: set, load: load, offHTML: offHTML, onChange: function (f) { F.subs.push(f); }, gates: G };

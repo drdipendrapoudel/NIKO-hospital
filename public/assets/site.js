@@ -190,9 +190,14 @@
     if (d.dayHours || d.employment === 'part') { // hours can differ by day: show them grouped
       var g = [], base = new Date(); base.setHours(0, 0, 0, 0);
       for (var i = 0; i < 7; i++) { var dt = new Date(base.getTime() + i * 864e5), s = S.ymd(dt); if (!S.availableOn(d, s, C.booking)) continue; var h = S.hoursOn(d, s, C.booking), last = g[g.length - 1]; if (last && last.h === h) last.days.push(dt.getDay()); else g.push({ h: h, days: [dt.getDay()] }); }
-      var seen = {}; return g.filter(function (x) { if (seen[x.h]) { seen[x.h].days = seen[x.h].days.concat(x.days); return false; } seen[x.h] = x; return true; }).map(function (x) { x.days.sort(); return (x.days.length === 7 ? '' : x.days.map(function (n) { return dayName(S.DAYS[n]); }).join(', ') + ': ') + x.h; }).join(' · ');
+      var seen = {}; return g.filter(function (x) { if (seen[x.h]) { seen[x.h].days = seen[x.h].days.concat(x.days); return false; } seen[x.h] = x; return true; }).map(function (x) { x.days.sort(); return (x.days.length === 7 ? '' : dayRange(x.days) + ': ') + x.h; }).join(' · ');
     }
     return d.hours && /\d/.test(d.hours) ? d.hours : (C.booking && C.booking.defaultHours) || '';
+  }
+  // sorted weekday numbers as "Sun–Fri" when they follow each other, otherwise "Sun, Tue, Fri"
+  function dayRange(n) {
+    var run = n.length > 2 && n.every(function (x, i) { return !i || x === n[i - 1] + 1; }), nm = function (x) { return dayName(S.DAYS[x]); };
+    return run ? nm(n[0]) + '–' + nm(n[n.length - 1]) : n.map(nm).join(', ');
   }
   function scheduleOf(d) {
     var note = L(d.scheduleNote);
@@ -299,19 +304,19 @@
     }).join('');
     return '<a class="skip" href="#/" data-act="skip">' + esc(T('skip')) + '</a>' +
       '<div class="topwrap"><div class="ubar" role="region" aria-label="' + esc(T('emergency24')) + '"><div class="container">' +
-      '<a class="em" href="' + tel(h.phone24) + '"><span class="dot" aria-hidden="true"></span><span class="hide-s">' + esc(T('emergency24')) + ':</span> ' + esc(h.phone24) + '</a>' +
-      (h.ambulance ? '<a href="' + tel(h.ambulance) + '">' + icon('phone') + esc(T('ambulance')) + ': ' + esc(h.ambulance) + '</a>' : '') +
-      '<span class="hide-s">' + icon('clock') + '&nbsp;' + esc(T('open247short')) + '</span>' +
+      '<a class="em pub" href="' + tel(h.phone24) + '"><span class="hide-s">' + esc(T('emergency24')) + ':</span> ' + esc(h.phone24) + '</a>' +
+      (h.ambulance ? '<a class="pub" href="' + tel(h.ambulance) + '">' + icon('phone') + esc(T('ambulance')) + ': ' + esc(h.ambulance) + '</a>' : '') +
+      '<span class="hide-s pub">' + icon('clock') + '&nbsp;' + esc(T('open247short')) + '</span>' +
       '<span class="spacer"></span>' +
-      '<a class="ub-pill hide-s" href="#/dashboard/reports">' + icon('file') + esc(T('labReport')) + '</a>' +
+      '<a class="ub-pill hide-s pub" href="#/dashboard/reports">' + icon('file') + esc(T('labReport')) + '</a>' +
       '<span class="hide-m" style="gap:6px"><button class="fz" data-act="font-down" aria-label="' + esc(T('smaller')) + '">A−</button><button class="fz" data-act="font-up" aria-label="' + esc(T('larger')) + '">A+</button><button class="fz" data-act="contrast" aria-pressed="' + st.hc + '" aria-label="' + esc(T('contrast')) + '">' + icon('contrast') + '</button></span>' +
-      '<a href="' + esc(h.directionsUrl) + '" target="_blank" rel="noopener">' + icon('nav') + '<span class="hide-s">' + esc(T('directions')) + '</span></a>' +
+      '<a class="pub" href="' + esc(h.directionsUrl) + '" target="_blank" rel="noopener">' + icon('nav') + '<span class="hide-s">' + esc(T('directions')) + '</span></a>' +
       '<button data-act="lang" aria-label="' + esc(T('language')) + '" lang="' + (lang === 'ne' ? 'en' : 'ne') + '">' + icon('globe') + (lang === 'ne' ? 'English' : 'नेपाली') + '</button></div></div>' +
       '<header class="hdr"><div class="container"><a class="brand" href="#/" aria-label="' + esc(L(h.name)) + ' — ' + esc(T('home')) + '">' + img(h.logo, '', '', true) +
       '<span><b>' + esc(L(h.shortName) || L(h.name)) + '</b><small>' + esc(L(h.slogan)) + '</small></span></a>' +
       '<nav class="nav" aria-label="Main">' + nav + '</nav>' +
-      '<div class="tools"><button class="search-btn hide-m" data-act="search" aria-label="' + esc(T('search')) + '">' + icon('search') + '<span>' + esc(T('search')) + '</span></button>' +
-      '<button class="icon-btn hide-l" data-act="search" aria-label="' + esc(T('search')) + '">' + icon('search') + '</button>' +
+      '<div class="tools"><button class="search-btn hide-m pub" data-act="search" aria-label="' + esc(T('search')) + '">' + icon('search') + '<span>' + esc(T('search')) + '</span></button>' +
+      '<button class="icon-btn hide-l pub" data-act="search" aria-label="' + esc(T('search')) + '">' + icon('search') + '</button>' +
       '<span id="acctSlot">' + acctButton('acct-btn hide-m') + '</span>' +
       '<button class="icon-btn hide-l" data-act="menu" aria-label="' + esc(T('menu')) + '" aria-expanded="false" aria-controls="drawer">' + icon('menu') + (a && a.unread ? '<span class="badge">' + a.unread + '</span>' : '') + '</button></div></div></header></div>' + ticker +
       '<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="' + esc(T('menu')) + '"><div class="scrim" data-act="menu-close"></div><div class="panel">' +
@@ -326,24 +331,22 @@
       '<nav class="mbar" aria-label="Quick actions"><a class="red" href="' + tel(h.phone24) + '">' + icon('phone') + esc(T('call')) + '</a><a class="book" href="#/book">' + icon('cal') + esc(T('bookShort')) + '</a>' +
       '<a href="#/consult">' + icon('video') + esc(T('videoShort')) + '</a><a href="#/lab">' + icon('flask') + esc(T('labShort')) + '</a>' +
       (a ? '<a href="#/dashboard">' + icon('user') + esc(T('account')) + (a.unread ? '<span class="badge">' + a.unread + '</span>' : '') + '</a>' : '<a href="#/login">' + icon('user') + esc(T('signIn')) + '</a>') + '</nav>' +
-      '<div class="sidetab" aria-label="' + esc(T('account')) + '">' + (a ? '<a href="#/dashboard">' + icon('grid') + esc(T('dashboard')) + (a.unread ? '<span class="badge">' + a.unread + '</span>' : '') + '</a><a href="#/dashboard/notes">' + icon('bell') + esc(T('messages')) + '</a>'
-        : '<a href="#/login">' + icon('user') + esc(T('signIn')) + '</a><a href="#/login?signup=1">' + icon('users') + esc(T('signUp')) + '</a>') + '</div>' +
       '<button class="totop" data-act="totop" aria-label="Back to top">' + icon('up') + '</button>' +
       (st.demo ? '<div class="preview-badge">' + esc(T('offline')) + '</div>' : '') + '<div class="sr-only" aria-live="polite" id="announce"></div>';
   }
   function footer() {
     var h = C.hospital, s = C.social || {}, r = C.registration || {};
     function fl(x) { return '<li><a href="' + x[0] + '">' + esc(T(x[1])) + '</a></li>'; }
-    return '<footer><div class="container"><div class="cols"><div><div class="brand">' + img(h.logo, '') + '<span><b>' + esc(L(h.name)) + '</b><small style="color:#a9bbd6">' + esc(L(h.slogan)) + '</small></span></div>' +
-      '<p style="margin-top:14px">' + esc(L(h.tagline)) + '</p><p>' + esc(L(h.address)) + '</p>' + socialLinks(s, true) + '</div>' +
+    return '<footer><div class="container"><div class="cols"><div><div class="brand">' + img(h.logo, '') + '<span><b>' + esc(L(h.name)) + '</b></span></div>' +
+      '<p style="margin-top:14px">' + esc(L(h.address)) + '</p>' + socialLinks(s, true) + '</div>' +
       '<div><h3>' + esc(T('forPatients')) + '</h3><ul>' + [['#/book', 'book'], ['#/consult', 'videoConsult'], ['#/doctors', 'doctors'], ['#/lab', 'labTests'], ['#/packages', 'packages'], ['#/refill', 'refill'], ['#/second-opinion', 'secondOpinion'], ['#/risk', 'riskCheck'], ['#/dashboard/reports', 'myReports']].map(fl).join('') + '</ul></div>' +
-      '<div><h3>' + esc(T('quickLinks')) + '</h3><ul>' + [['#/about', 'about'], ['#/departments', 'departments'], ['#/articles', 'articles'], ['#/gallery', 'gallery'], ['#/notices', 'notices'], ['#/qa', 'qa'], ['#/feedback', 'feedback'], ['#/grievance', 'grievance'], ['#/incident', 'reportIncident'], ['#/privacy', 'privacy']].map(fl).join('') + '</ul></div>' +
+      '<div><h3>' + esc(T('quickLinks')) + '</h3><ul>' + [['#/about', 'about'], ['#/departments', 'departments'], ['#/articles', 'articles'], ['#/gallery', 'gallery'], ['#/notices', 'notices'], ['#/qa', 'qa'], ['#/feedback', 'feedback'], ['#/grievance', 'grievance'], ['#/incident', 'reportIncident']].map(fl).join('') + '</ul></div>' +
       '<div><h3>' + esc(T('getInTouch')) + '</h3><ul><li>' + esc(L(h.openingHours)) + '</li>' +
       (h.phones || []).map(function (p) { return '<li><a href="' + tel(p) + '">' + icon('phone', ' width="14" height="14" style="display:inline;vertical-align:-2px"') + ' ' + esc(p) + '</a></li>'; }).join('') +
       (h.email ? '<li><a href="mailto:' + esc(h.email) + '">' + esc(h.email) + '</a></li>' : '') +
-      (r.showOnWebsite !== false ? '<li>' + esc(L(r.registeredWith)) + (r.panNo ? ' · ' + esc(T('pan')) + ' ' + esc(r.panNo) : '') + (r.registrationNo ? ' · ' + esc(T('regNo')) + ' ' + esc(r.registrationNo) : '') + '</li>' : '') + '</ul>' +
+      (r.showOnWebsite !== false ? [L(r.registeredWith), r.panNo ? T('pan') + ' ' + r.panNo : '', r.registrationNo ? T('regNo') + ' ' + r.registrationNo : ''].filter(Boolean).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') : '') + '</ul>' +
       '<div class="em-box"><a href="' + tel(h.phone24) + '">' + esc(T('emergency24')) + ' ' + esc(h.phone24) + '</a><a class="o" href="' + esc(h.directionsUrl) + '" target="_blank" rel="noopener">' + esc(T('directions')) + '</a></div></div></div>' +
-      '<div class="base"><span>' + esc(L(C.pages.footerNote)) + '</span><a href="#/privacy">' + esc(T('privacy')) + '</a>' + (C.staffMail && C.staffMail.enabled ? '<a href="#/staff-mail">' + esc(T('staffMail')) + '</a>' : '') + '<a href="#/login">' + esc(T('signIn')) + '</a><a href="admin.html">' + esc(T('websiteAdmin')) + '</a></div></div></footer>';
+      '<div class="base"><span>' + esc(L(C.pages.footerNote)) + '</span><a href="#/privacy">' + esc(T('privacy')) + '</a>' + (C.staffMail && C.staffMail.enabled ? '<a href="#/staff-mail">' + esc(T('staffMail')) + '</a>' : '') + '<a href="admin.html">' + esc(T('websiteAdmin')) + '</a></div></div></footer>';
   }
   function socialLinks(s, light) {
     var items = [['facebook', s.facebook, 'Facebook'], ['tiktok', s.tiktok, 'TikTok'], ['instagram', s.instagram, 'Instagram'], ['youtube', s.youtube, 'YouTube'],
@@ -355,22 +358,15 @@
   function head(title, sub, crumbs) {
     return '<div class="page-head"><div class="container">' + (crumbs ? '<div class="crumbs"><a href="#/">' + esc(T('home')) + '</a> › ' + crumbs + '</div>' : '') + '<h1 tabindex="-1">' + esc(title) + '</h1>' + (sub ? '<p>' + esc(sub) + '</p>' : '') + '</div></div>';
   }
-  function gradTitle(t) {
-    t = String(t || ''); var i = t.trim().lastIndexOf(' ');
-    return i > 0 ? esc(t.slice(0, i + 1)) + '<span class="grad">' + esc(t.slice(i + 1)) + '</span>' : '<span class="grad">' + esc(t) + '</span>';
-  }
   function secHead(sec, link, linkText, center) {
-    var eb = L(sec.eyebrow);
-    return '<div class="sec-head' + (center ? ' center' : '') + '"><div>' + (eb ? '<span class="eyebrow">' + esc(eb) + '</span>' : '') + '<h2>' + gradTitle(L(sec.title)) + '</h2>' + (L(sec.subtitle) ? '<p' + (center ? ' style="margin:.6em auto 0"' : '') + '>' + esc(L(sec.subtitle)) + '</p>' : '') + '</div>' + (link && !center ? '<a class="btn ghost sm" href="' + link + '">' + esc(linkText || T('viewAll')) + ' →</a>' : '') + '</div>';
+    return '<div class="sec-head' + (center ? ' center' : '') + '"><div>' + '<h2>' + esc(L(sec.title)) + '</h2>' + (L(sec.subtitle) ? '<p' + (center ? ' style="margin:.6em auto 0"' : '') + '>' + esc(L(sec.subtitle)) + '</p>' : '') + '</div>' + (link && !center ? '<a class="btn ghost sm" href="' + link + '">' + esc(linkText || T('viewAll')) + ' →</a>' : '') + '</div>';
   }
   function docCard(d) {
-    var dp = deptOf(d.dept), a = availToday(d), visit = isVisiting(d);
-    return '<article class="card doc"><a class="ph" href="#/doctor/' + esc(d.id) + '" tabindex="-1" aria-hidden="true">' + img(photoOf(d), '') + '</a><div class="bd">' +
+    var visit = isVisiting(d), hours = S.hasFixedSchedule(d) && hoursOf(d);
+    return '<article class="card doc"><a class="ph' + (isPlaceholder(d.photo) ? ' nophoto' : '') + '" href="#/doctor/' + esc(d.id) + '" tabindex="-1" aria-hidden="true">' + img(photoOf(d), '') + '</a><div class="bd">' +
       '<h3><a href="#/doctor/' + esc(d.id) + '" style="text-decoration:none">' + esc(L(d.name)) + '</a></h3><div class="ttl">' + esc(L(d.title)) + '</div>' +
-      (dp ? '<div><span class="tag">' + esc(L(dp.name)) + '</span></div>' : '') +
-      '<div class="meta">' + icon('clock', ' width="14" height="14" style="vertical-align:-2px"') + ' ' + esc(scheduleOf(d)) + (S.hasFixedSchedule(d) && hoursOf(d) ? ' · ' + esc(hoursOf(d)) : '') + '</div>' +
-      (visit ? '<div class="avail">' + esc(T('nextVisit')) + ': ' + esc(fmtDate(nextVisit(d))) + '</div>' : S.hasFixedSchedule(d) ? '<div class="avail' + (a ? '' : ' off') + '">' + esc(a ? T('today') : T('schedule') + ': ' + scheduleOf(d)) + '</div>' : '') +
-      (d.nmc ? '<div class="meta">' + esc(T('nmc')) + ' ' + esc(d.nmc) + '</div>' : '') +
+      (hours && hours.indexOf(': ') > 0 ? hours.split(' · ') : [scheduleOf(d), hours]).filter(Boolean).map(function (x) { return '<div class="meta">' + esc(x) + '</div>'; }).join('') +
+      (visit ? '<div class="avail">' + esc(T('nextVisit')) + ': ' + esc(fmtDate(nextVisit(d))) + '</div>' : availToday(d) ? '<div class="avail">' + esc(T('today')) + '</div>' : '') +
       '<div class="acts"><a class="btn sm" href="#/book?doctor=' + esc(d.id) + '">' + esc(T('bookShort')) + '</a><a class="btn sm ghost" href="#/doctor/' + esc(d.id) + '">' + esc(T('seeProfile')) + '</a></div></div></article>';
   }
   function deptCard(d) {
@@ -396,20 +392,18 @@
   var HOME = {
     slideshow: function () {
       var slides = liveSlides(); if (!slides.length) return '';
-      var cur = st.slideIdx % slides.length, h = C.hospital, r = C.registration || {};
-      var badge = L(r.registeredWith) || L(h.tagline);
+      var cur = st.slideIdx % slides.length;
       var PLAY = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>', PAUSE = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
       return '<section class="hero hero2" aria-roledescription="carousel" aria-label="Highlights"><div class="container hero-in"><div class="slides">' + slides.map(function (s, i) {
         var on = i === cur, link = s.buttonLink || '#/book';
         var second = link === '#/book' ? ['#/consult', T('videoConsult')] : ['#/book', T('book')];
         return '<div class="slide' + (on ? ' on' : '') + '" role="group" aria-roledescription="slide" aria-label="' + (i + 1) + ' / ' + slides.length + '"' + (on ? '' : ' aria-hidden="true"') + '>' +
-          '<div class="cap">' + (badge ? '<div class="badge-pill">' + esc(badge) + '</div>' : '') +
-          (L(s.eyebrow) ? '<div class="eb">' + esc(L(s.eyebrow)) + '</div>' : '') + '<h2>' + esc(L(s.title)) + '</h2>' + (L(s.text) ? '<p>' + esc(L(s.text)) + '</p>' : '') +
+          '<div class="cap"><h' + (i ? 2 : 1) + '>' + esc(L(s.title)) + '</h' + (i ? 2 : 1) + '>' + (L(s.text) ? '<p>' + esc(L(s.text)) + '</p>' : '') +
           '<div class="acts">' + (L(s.buttonText) ? '<a class="btn" href="' + esc(link) + '"' + (on ? '' : ' tabindex="-1"') + '>' + esc(L(s.buttonText)) + '</a>' : '') +
           '<a class="btn ghost" href="' + second[0] + '"' + (on ? '' : ' tabindex="-1"') + '>' + esc(second[1]) + '</a></div></div>' +
           '<div class="media">' + img(s.image, L(s.title), '', i === 0) + '</div></div>';
       }).join('') + '</div>' + (slides.length > 1 ? '<div class="tabs-row">' + slides.map(function (s, i) {
-        return '<button class="htab" data-act="slide-go" data-i="' + i + '" aria-current="' + (i === cur) + '" style="--dur:' + slideSecs(s) + 's"><small>' + esc(L(s.eyebrow) || ('0' + (i + 1))) + '</small><b>' + esc(L(s.tab) || L(s.title)) + '</b><span class="bar"><i></i></span></button>';
+        return '<button class="htab" data-act="slide-go" data-i="' + i + '" aria-current="' + (i === cur) + '" style="--dur:' + slideSecs(s) + 's"><b>' + esc(L(s.tab) || L(s.title)) + '</b><span class="bar"><i></i></span></button>';
       }).join('') + '</div><button class="pause" data-act="slide-pause" aria-label="' + (st.slidePaused ? 'Play slideshow' : 'Pause slideshow') + '">' + (st.slidePaused ? PLAY : PAUSE) + '</button>' : '') + '</div></section>';
     },
     emBand: function () {
@@ -420,8 +414,8 @@
       var h = C.hospital;
       var tiles = [['#/book', 'cal', 'book', 'bookOnline'], ['#/consult', 'video', 'videoConsult', 'qVideo'], ['#/doctors', 'user', 'doctors', 'findDoctor'], ['#/lab', 'flask', 'labTests', 'qLab'],
         ['#/packages', 'box', 'packages', 'qPackages'], ['#/dashboard/reports', 'file', 'labReport', 'qReports'], ['#/second-opinion', 'chat', 'secondOpinion', 'qSecond']];
-      return '<section class="quick" aria-label="Quick actions"><div class="container"><div class="tiles">' + tiles.map(function (t, i) {
-        return '<a class="qa-card' + (i === 1 ? ' orange' : '') + '" href="' + t[0] + '"><span class="ic">' + icon(t[1]) + '</span><span><b>' + esc(T(t[2])) + '</b><small>' + esc(T(t[3])) + '</small></span></a>';
+      return '<section class="quick" aria-label="Quick actions"><div class="container"><div class="tiles">' + tiles.map(function (t) {
+        return '<a class="qa-card" href="' + t[0] + '"><span class="ic">' + icon(t[1]) + '</span><span><b>' + esc(T(t[2])) + '</b><small>' + esc(T(t[3])) + '</small></span></a>';
       }).join('') + '<a class="qa-card red" href="' + tel(h.phone24) + '"><span class="ic">' + icon('phone') + '</span><span><b>' + esc(T('emergencyNow')) + '</b><small>' + esc(h.phone24) + '</small></span></a></div></div></section>';
     },
     stats: function () {
@@ -440,23 +434,22 @@
         '<div class="dgrid">' + (C.departments || []).slice(0, 6).map(deptCard).join('') + '</div></div></section>';
     },
     director: function (sec) {
-      var d = C.director; if (!d || d.show === false || !L(d.message) || /will appear here/i.test(L(d.message))) return '';
-      return '<section class="section dband"><div class="container inner"><div class="portrait">' + img(photoOf(d), L(d.name)) + '<div class="nm"><b>' + esc(L(d.name)) + '</b><small>' + esc(L(d.designation)) + '</small></div></div>' +
-        '<div><span class="eyebrow">' + esc(L(sec.title) || T('directorMessage')) + '</span><div class="q" aria-hidden="true">“</div><blockquote>' + esc(truncate(L(d.message), 520)) + '</blockquote>' +
-        '<div class="who"><b>' + esc(L(d.name)) + '</b><span>' + esc(L(d.designation)) + ' · ' + esc(L(C.hospital.shortName)) + '</span></div>' +
-        (L(d.message).length > 520 ? '<p style="margin-top:14px"><a class="btn glass sm" href="#/about#director">' + esc(T('readMore')) + '</a></p>' : '') + '</div></div></section>';
+      var d = C.director; if (!directorReady(d)) return '';
+      return '<section class="section dband"><div class="container inner"><div class="portrait">' + img(photoOf(d), L(d.name)) + '</div>' +
+        '<div><h2>' + esc(L(sec.title) || T('directorMessage')) + '</h2><blockquote>' + esc(truncate(L(d.message), 520)) + '</blockquote>' +
+        '<div class="who"><b>' + esc(L(d.name)) + '</b><span>' + esc(L(d.designation)) + '</span></div>' +
+        (L(d.message).length > 520 ? '<p style="margin-top:14px"><a class="btn ghost sm" href="#/about#director">' + esc(T('readMore')) + '</a></p>' : '') + '</div></div></section>';
     },
     pillars: function (sec) {
       var p = vis(C.pillars).slice(0, 5); if (!p.length) return '';
-      return '<section class="section tint"><div class="container">' + secHead(sec, null, null, true) + '<div class="orbit">' +
-        p.map(function (x, i) { return '<div class="pillar"><span class="num">' + (i + 1) + '</span><div><h3>' + esc(L(x.title)) + '</h3><p>' + esc(L(x.text)) + '</p></div></div>'; }).join('') +
-        '<div class="center">' + img(C.pillarsImage || 'img/P01-building.jpg', L(C.hospital.name)) + '</div></div></div></section>';
+      return '<section class="section tint"><div class="container">' + secHead(sec, null, null, true) + '<div class="pillars">' +
+        p.map(function (x) { return '<div class="pillar"><h3>' + esc(L(x.title)) + '</h3><p>' + esc(L(x.text)) + '</p></div>'; }).join('') + '</div></div></section>';
     },
     services: function (sec) {
-      var list = [['#/consult', 'video', 'videoConsult', 'sVideo', 'feature'], ['#/lab', 'flask', 'labTests', 'sLab'], ['#/packages', 'box', 'packages', 'sPackages'], ['#/refill', 'refill', 'refill', 'sRefill'],
-        ['#/second-opinion', 'chat', 'secondOpinion', 'sSecond'], ['#/risk', 'gauge', 'riskCheck', 'sRisk'], ['#/dashboard/reports', 'file', 'labReport', 'sReports'], ['tel:' + String(C.hospital.phone24).replace(/[^\d+]/g, ''), 'phone', 'emergencyNow', 'sEmergency', 'red']];
+      var list = [['#/consult', 'video', 'videoConsult', 'sVideo'], ['#/lab', 'flask', 'labTests', 'sLab'], ['#/packages', 'box', 'packages', 'sPackages'], ['#/refill', 'refill', 'refill', 'sRefill'],
+        ['#/second-opinion', 'chat', 'secondOpinion', 'sSecond'], ['#/risk', 'gauge', 'riskCheck', 'sRisk'], ['#/dashboard/reports', 'file', 'labReport', 'sReports'], ['tel:' + String(C.hospital.phone24).replace(/[^\d+]/g, ''), 'phone', 'emergencyNow', 'sEmergency']];
       return '<section class="section alt"><div class="container">' + secHead(sec, null, null, true) + '<div class="grid">' + list.map(function (x) {
-        return '<a class="card svc ' + (x[4] || '') + '" href="' + x[0] + '"><span class="ic">' + icon(x[1]) + '</span><h3>' + esc(T(x[2])) + '</h3><p>' + esc(T(x[3])) + '</p><span class="link-arrow">' + esc(T('knowMore')) + '</span></a>';
+        return '<a class="card svc" href="' + x[0] + '"><span class="ic">' + icon(x[1]) + '</span><h3>' + esc(T(x[2])) + '</h3><p>' + esc(T(x[3])) + '</p><span class="link-arrow">' + esc(T('knowMore')) + '</span></a>';
       }).join('') + '</div></div></section>';
     },
     articles: function (sec) {
@@ -484,8 +477,8 @@
     },
     about: function (sec) {
       var a = C.about, d = C.director, band = (C.home.sections || []).some(function (x) { return x.id === 'director' && x.visible !== false; });
-      return '<section class="section alt"><div class="container split"><div>' + (L(sec.eyebrow) ? '<span class="eyebrow">' + esc(L(sec.eyebrow)) + '</span>' : '') + '<h2>' + gradTitle(L(sec.title) || L(a.title)) + '</h2><p>' + esc(L(a.intro)) + '</p>' +
-        (d && d.show !== false && !band ? '<div class="director" style="margin-top:18px">' + img(photoOf(d), L(d.name)) + '<div><h3>' + esc(T('directorMessage')) + '</h3><blockquote>' + esc(truncate(L(d.message), 260)) + '</blockquote><p style="margin-top:8px"><b>' + esc(L(d.name)) + '</b><br><span class="muted">' + esc(L(d.designation)) + '</span></p></div></div>' : '') +
+      return '<section class="section alt"><div class="container split"><div>' + '<h2>' + esc(L(sec.title) || L(a.title)) + '</h2><p>' + esc(L(a.intro)) + '</p>' +
+        (directorReady(d) && !band ? '<div class="director" style="margin-top:18px">' + img(photoOf(d), L(d.name)) + '<div><h3>' + esc(T('directorMessage')) + '</h3><blockquote>' + esc(truncate(L(d.message), 260)) + '</blockquote><p style="margin-top:8px"><b>' + esc(L(d.name)) + '</b><br><span class="muted">' + esc(L(d.designation)) + '</span></p></div></div>' : '') +
         '<a class="btn ghost" href="#/about">' + esc(T('readMore')) + '</a></div><div>' + img(a.image, L(C.hospital.name)) + '</div></div></section>';
     },
     news: function (sec) {
@@ -497,8 +490,8 @@
       return '<section class="section alt"><div class="container">' + secHead(sec, '#/stories') + '<div class="grid">' + s.slice(0, 3).map(storyCard).join('') + '</div></div></section>';
     },
     reviews: function (sec) {
-      var t = vis(C.testimonials);
-      return '<section class="section"><div class="container">' + secHead(sec, '#/feedback', T('feedback')) + '<div id="reviewsBox">' + reviewsHTML(t) + '</div></div></section>';
+      var html = reviewsHTML(); // stays hidden until there is a review to show (Google's arrive after the page)
+      return '<section class="section" data-reviews' + (html ? '' : ' hidden') + '><div class="container">' + secHead(sec, '#/feedback', T('feedback')) + '<div id="reviewsBox">' + html + '</div></div></section>';
     },
     accreditations: function (sec) {
       var a = vis(C.accreditations), r = C.registration || {}; if (!a.length) return '';
@@ -516,26 +509,28 @@
         (h.mapEmbedUrl ? '<iframe class="map" src="' + esc(h.mapEmbedUrl) + '" title="Map: ' + esc(L(h.name)) + '" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>' : '') + '</div></div></section>';
     },
   };
+  // the default text is a note to the admin, so the section stays hidden until a real message is saved
+  function directorReady(d) { return !!d && d.show !== false && !!L(d.message) && !/will appear here/i.test((d.message && d.message.en) || ''); }
   function truncate(s, n) { s = String(s || ''); return s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '') + '…' : s; }
   function byDateDesc(a, b) { return String(b.date || '').localeCompare(String(a.date || '')); }
   function storyCard(s) {
     return '<article class="card news">' + img(s.image, '') + '<div class="bd"><h3>' + esc(L(s.title)) + '</h3><p class="muted small">' + esc(s.patientName || '') + (s.condition ? ' · ' + esc(L(s.condition)) : '') + '</p><p class="quote">' + esc(truncate(L(s.story), 320)) + '</p></div></article>';
   }
-  function reviewsHTML(t) {
-    var g = C.integrations || {};
+  function reviewsHTML() {
+    var g = C.integrations || {}, t = vis(C.testimonials).filter(function (r) { return !r.sample; }); // samples are only an example for the editor
     var html = '';
     if (st.reviews && st.reviews.enabled && g.showGoogleReviews !== false) {
       html += '<div class="card" style="margin-bottom:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><b style="font-size:2rem;color:var(--primary)">' + esc((+st.reviews.rating || 0).toFixed(1)) + '</b><div>' + stars(st.reviews.rating) + '<div class="muted small">' + esc(st.reviews.count) + ' ' + esc(T('reviewsOnGoogle')) + '</div></div></div>';
       t = st.reviews.reviews.map(function (r) { return { name: r.author, text: r.text, rating: r.rating, date: r.when, source: 'Google' }; }).concat(t);
     }
-    html += t.length ? '<div class="grid">' + t.slice(0, 6).map(function (r) { return '<figure class="card review" style="margin:0">' + (r.sample ? '<span class="tag amber" style="align-self:flex-start">' + esc(lang === 'ne' ? 'नमुना' : 'Sample') + '</span>' : '') + stars(r.rating || 5) + '<blockquote class="quote" style="margin:0">' + esc(truncate(L(r.text), 300)) + '</blockquote><figcaption class="muted small">— ' + esc(r.name || '') + (r.source ? ' · ' + esc(r.source) : '') + (r.date ? ' · ' + esc(/^\d{4}-\d{2}-\d{2}/.test(r.date) ? fmtDate(r.date, { day: true, month: 'long', year: true }) : r.date) : '') + '</figcaption></figure>'; }).join('') + '</div>' : '';
+    html += t.length ? '<div class="grid">' + t.slice(0, 6).map(function (r) { return '<figure class="card review" style="margin:0">' + stars(r.rating || 5) + '<blockquote class="quote" style="margin:0">' + esc(truncate(L(r.text), 300)) + '</blockquote><figcaption class="muted small">— ' + esc(r.name || '') + (r.source ? ' · ' + esc(r.source) : '') + (r.date ? ' · ' + esc(/^\d{4}-\d{2}-\d{2}/.test(r.date) ? fmtDate(r.date, { day: true, month: 'long', year: true }) : r.date) : '') + '</figcaption></figure>'; }).join('') + '</div>' : '';
     if (g.googleReviewUrl) html += '<p style="margin-top:16px"><a class="btn ghost" href="' + esc(g.googleReviewUrl) + '" target="_blank" rel="noopener">' + icon('star') + esc(T('reviewGoogle')) + '</a></p>';
     return html;
   }
   function loadReviews() {
     if (st.reviews !== null || st.demo || st.preview) return;
     st.reviews = { enabled: false };
-    fetch('api/reviews').then(function (r) { return r.json(); }).then(function (j) { st.reviews = j; var b = $('#reviewsBox'); if (b && j.enabled) b.innerHTML = reviewsHTML(vis(C.testimonials)); }).catch(function () {});
+    fetch('api/reviews').then(function (r) { return r.json(); }).then(function (j) { st.reviews = j; var b = $('#reviewsBox'); if (b && j.enabled) { b.innerHTML = reviewsHTML(); var w = b.closest('[data-reviews]'); if (w && b.innerHTML) w.hidden = false; } }).catch(function () {});
   }
   function socialEmbeds(s, noLinks) {
     var parts = [];
@@ -568,14 +563,15 @@
     },
     about: function () {
       var a = C.about, d = C.director, r = C.registration || {};
+      // only the numbers not already shown on this page (awards, figures) or in the footer
+      var regs = [['Company Reg. No.', r.companyRegNo], ['Licence', r.licenceNo && (r.licenceNo + (r.licenceAuthority ? ' — ' + r.licenceAuthority : ''))]].filter(function (x) { return x[1]; });
       return head(L(a.title), L(C.hospital.tagline)) + '<section class="section"><div class="container split" style="align-items:start"><div><p style="font-size:1.1rem"><b>' + esc(L(a.intro)) + '</b></p><p style="white-space:pre-line">' + esc(L(a.body)) + '</p>' +
         (L(a.mission) ? '<h2>' + esc(T('mission')) + '</h2><p>' + esc(L(a.mission)) + '</p>' : '') + (L(a.vision) ? '<h2>' + esc(T('vision')) + '</h2><p>' + esc(L(a.vision)) + '</p>' : '') +
         ((a.values || []).length ? '<h2>' + esc(T('values')) + '</h2><ul class="chips">' + a.values.map(function (v) { return '<li>' + esc(L(v)) + '</li>'; }).join('') + '</ul>' : '') + '</div><div>' + img(a.image, L(C.hospital.name)) + '</div></div></section>' +
-        (d && d.show !== false ? '<section class="section alt" id="director"><div class="container"><h2>' + esc(T('directorMessage')) + '</h2><div class="director">' + img(photoOf(d), L(d.name)) + '<div><blockquote>' + esc(L(d.message)) + '</blockquote><p style="margin-top:10px"><b>' + esc(L(d.name)) + '</b><br><span class="muted">' + esc(L(d.designation)) + '</span></p></div></div></div></section>' : '') +
-        HOME.stats() + HOME.pillars({ title: { en: T('whyNiko'), ne: T('whyNiko') }, eyebrow: { en: '' } }) + HOME.accreditations({ title: { en: T('awardsTitle'), ne: T('awardsTitle') } }) +
-        (r.showOnWebsite !== false ? '<section class="section"><div class="container"><div class="table-wrap"><table><tbody>' +
-          [[T('registration'), L(r.registeredWith)], [T('regNo'), r.registrationNo], ['Company Reg. No.', r.companyRegNo], [T('pan'), r.panNo], ['Licence', r.licenceNo && (r.licenceNo + (r.licenceAuthority ? ' — ' + r.licenceAuthority : ''))], [T('beds'), C.hospital.beds]]
-            .filter(function (x) { return x[1]; }).map(function (x) { return '<tr><th scope="row">' + esc(x[0]) + '</th><td>' + esc(x[1]) + '</td></tr>'; }).join('') + '</tbody></table></div></div></section>' : '');
+        (directorReady(d) ? '<section class="section alt" id="director"><div class="container"><h2>' + esc(T('directorMessage')) + '</h2><div class="director">' + img(photoOf(d), L(d.name)) + '<div><blockquote>' + esc(L(d.message)) + '</blockquote><p style="margin-top:10px"><b>' + esc(L(d.name)) + '</b><br><span class="muted">' + esc(L(d.designation)) + '</span></p></div></div></div></section>' : '') +
+        HOME.stats() + HOME.pillars({ title: { en: T('whyNiko'), ne: T('whyNiko') } }) + HOME.accreditations({ title: { en: T('awardsTitle'), ne: T('awardsTitle') } }) +
+        (r.showOnWebsite !== false && regs.length ? '<section class="section"><div class="container"><div class="table-wrap"><table><tbody>' +
+          regs.map(function (x) { return '<tr><th scope="row">' + esc(x[0]) + '</th><td>' + esc(x[1]) + '</td></tr>'; }).join('') + '</tbody></table></div></div></section>' : '');
     },
     departments: function () {
       return head(T('departments'), T('deptIntro'), esc(T('departments'))) + '<section class="section"><div class="container"><div class="dgrid">' + (C.departments || []).map(deptCard).join('') + '</div></div></section>';
@@ -584,17 +580,17 @@
       var d = deptOf(id); if (!d) return notFound();
       var docs = doctors().filter(function (x) { return x.dept === id; }), conds = vis(C.conditions).filter(function (c) { return c.dept === id; });
       return head(L(d.name), L(d.summary), '<a href="#/departments">' + esc(T('departments')) + '</a>') + '<section class="section"><div class="container">' +
-        (d.image ? '<div class="dept-hero">' + img(d.image, L(d.name)) + '<div class="txt"><span class="eyebrow" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)">' + esc(T('department')) + '</span><h2>' + esc(L(d.name)) + '</h2><p style="margin:0">' + esc(L(d.summary)) + '</p></div></div>' : '') +
-        (docs.length ? '<h2>' + esc(T('doctors')) + '</h2><div class="grid" style="margin-bottom:28px">' + docs.map(docCard).join('') + '</div>' : '') +
-        (conds.length ? '<h2>' + esc(T('relatedConditions')) + '</h2><div class="chips" style="margin-bottom:24px">' + conds.map(function (c) { return '<a class="chip" href="#/condition/' + esc(c.id) + '">' + esc(L(c.name)) + '</a>'; }).join('') + '</div>' : '') +
-        '<p style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#/book?dept=' + esc(id) + '">' + icon('cal') + esc(T('book')) + '</a><a class="btn ghost" href="#/consult">' + icon('video') + esc(T('videoConsult')) + '</a></p></div></section>';
+        '<p style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#/book?dept=' + esc(id) + '">' + icon('cal') + esc(T('book')) + '</a><a class="btn ghost" href="#/consult">' + icon('video') + esc(T('videoConsult')) + '</a></p>' +
+        (d.image ? '<div class="dept-hero">' + img(d.image, L(d.name)) + '</div>' : '') +
+        (docs.length ? '<h2>' + esc(T('deptDoctors')) + '</h2><div class="grid" style="margin-bottom:28px">' + docs.map(docCard).join('') + '</div>' : '') +
+        (conds.length ? '<h2>' + esc(T('relatedConditions')) + '</h2><div class="chips" style="margin-bottom:24px">' + conds.map(function (c) { return '<a class="chip" href="#/condition/' + esc(c.id) + '">' + esc(L(c.name)) + '</a>'; }).join('') + '</div>' : '') + '</div></section>';
     },
     doctors: function (_, q) {
       st.docFilter = { q: q.q || '', dept: q.dept || '', cond: q.cond || '', lang: '', gender: '', day: q.day || '' };
       var langs = {}, genders = {};
       doctors().forEach(function (d) { (d.languages || []).forEach(function (l) { langs[l] = 1; }); if (d.gender) genders[d.gender] = 1; });
       var f = st.docFilter;
-      return head(T('doctors'), doctors().length + ' ' + T('doctorsFound'), esc(T('doctors'))) + '<section class="section"><div class="container"><form class="filters" data-form="docfilter" role="search">' +
+      return head(T('doctors'), '', esc(T('doctors'))) + '<section class="section"><div class="container"><form class="filters" data-form="docfilter" role="search">' +
         '<label class="f full">' + esc(T('search')) + '<input name="q" type="search" value="' + esc(f.q) + '" placeholder="' + esc(lang === 'ne' ? 'नाम वा विशेषज्ञता' : 'Name or speciality') + '"></label>' +
         sel('dept', T('department'), [['', T('allDepartments')]].concat((C.departments || []).map(function (d) { return [d.id, L(d.name)]; })), f.dept) +
         sel('cond', T('condition'), [['', T('anyCondition')]].concat(vis(C.conditions).map(function (c) { return [c.id, L(c.name)]; }).sort(function (a, b) { return a[1].localeCompare(b[1]); })), f.cond) +
@@ -638,7 +634,7 @@
       var blocks = [['whatIsIt', c.what], ['symptoms', c.symptoms], ['prepare', L(c.prepare) ? c.prepare : C.pages.conditionPrepare], ['treatment', c.treatment], ['recovery', c.recovery]].filter(function (b) { return L(b[1]); });
       return head(L(c.name), dp ? L(dp.name) : '', '<a href="#/conditions">' + esc(T('conditions')) + '</a>') + '<section class="section"><div class="container" style="max-width:860px">' +
         (L(c.urgent) ? '<div class="alert" role="note" style="margin-bottom:16px"><b>' + esc(T('urgent')) + ':</b> ' + esc(L(c.urgent)) + ' <a href="' + tel(C.hospital.phone24) + '" style="color:inherit;font-weight:800">' + esc(C.hospital.phone24) + '</a></div>' : '') +
-        blocks.map(function (b, i) { return '<div class="qa-block"><h2><span class="n">' + (i + 1) + '</span>' + esc(T(b[0])) + '</h2><p style="margin:0;white-space:pre-line">' + esc(L(b[1])) + '</p></div>'; }).join('') +
+        blocks.map(function (b) { return '<div class="qa-block"><h2>' + esc(T(b[0])) + '</h2><p style="margin:0;white-space:pre-line">' + esc(L(b[1])) + '</p></div>'; }).join('') +
         '<p><a class="btn" href="#/book?dept=' + esc(c.dept) + '">' + icon('cal') + esc(T('book')) + '</a></p>' +
         (docs.length ? '<h2 style="margin-top:28px">' + esc(T('whoTreats')) + '</h2><div class="grid">' + docs.map(docCard).join('') + '</div>' : '') +
         '<p class="muted small" style="margin-top:24px"><b>' + esc(T('disclaimer')) + ':</b> ' + esc(L(C.pages.conditionDisclaimer)) + '</p></div></section>';
@@ -668,9 +664,9 @@
       return head(T('feedback'), '', esc(T('feedback'))) + '<section class="section"><div class="container split" style="align-items:start"><form class="card form-grid" data-form="feedback" novalidate>' +
         '<label class="f">' + esc(T('name')) + '<input name="name" autocomplete="name"></label><label class="f">' + esc(T('phone')) + '<input name="phone" type="tel" inputmode="tel" autocomplete="tel"></label>' +
         '<fieldset style="border:0;padding:0;margin:0"><legend class="f" style="font-weight:600">' + esc(T('rating')) + '</legend><div class="tabs">' + [5, 4, 3, 2, 1].map(function (n) { return '<label class="check" style="border:1.5px solid var(--line);border-radius:999px;padding:6px 12px"><input type="radio" name="rating" value="' + n + '"' + (n === 5 ? ' checked' : '') + '>' + n + ' ★</label>'; }).join('') + '</div></fieldset>' +
-        '<label class="f">' + esc(T('message')) + ' <span class="muted small">(' + esc(T('required')) + ')</span><textarea name="message" required></textarea></label>' +
+        '<label class="f"><span>' + esc(T('message')) + ' <span class="muted small">(' + esc(T('required')) + ')</span></span><textarea name="message" required></textarea></label>' +
         '<input name="website" class="sr-only" tabindex="-1" autocomplete="off" aria-hidden="true">' +
-        '<button class="btn" type="submit">' + esc(T('send')) + '</button><div class="msg" role="status"></div></form><div><h2>' + esc(T('reviewsOnGoogle')) + '</h2><div id="reviewsBox">' + reviewsHTML(vis(C.testimonials)) + '</div></div></div></section>';
+        '<button class="btn" type="submit">' + esc(T('sendFeedback')) + '</button><div class="msg" role="status"></div></form><div data-reviews' + (reviewsHTML() ? '' : ' hidden') + '><h2>' + esc(T('reviewsOnGoogle')) + '</h2><div id="reviewsBox">' + reviewsHTML() + '</div></div></div></section>';
     },
     qa: function () {
       var ans = C.answeredQuestions || [];
@@ -679,11 +675,11 @@
         (ans.length ? '<h2 style="margin-top:28px">' + esc(T('askedQuestions')) + '</h2>' + ans.map(function (f) { return '<details class="qa-block"><summary style="cursor:pointer;font-weight:700">' + esc(f.q) + '</summary><p style="margin:10px 0 0;white-space:pre-line">' + esc(f.a) + '</p></details>'; }).join('') : '') +
         '<h2 style="margin-top:28px">' + esc(T('askQuestion')) + '</h2><form class="card form-grid" data-form="question" novalidate><label class="f">' + esc(T('name')) + '<input name="name" autocomplete="name"></label>' +
         '<label class="f">' + esc(T('phone')) + ' / Email<input name="contact" autocomplete="tel"></label><label class="f">' + esc(T('yourQuestion')) + '<textarea name="question" required></textarea></label>' +
-        '<input name="website" class="sr-only" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="btn" type="submit">' + esc(T('send')) + '</button><div class="msg" role="status"></div></form></div></section>';
+        '<input name="website" class="sr-only" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="btn" type="submit">' + esc(T('sendQuestion')) + '</button><div class="msg" role="status"></div></form></div></section>';
     },
     contact: function () {
       var h = C.hospital;
-      return head(T('contact'), L(h.address), esc(T('contact'))) + '<section class="section"><div class="container split" style="align-items:start"><div>' + contactList() +
+      return head(T('contact'), '', esc(T('contact'))) + '<section class="section"><div class="container split" style="align-items:start"><div>' + contactList() +
         '<p style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn red" href="' + tel(h.phone24) + '">' + icon('phone') + esc(T('call')) + ' ' + esc(h.phone24) + '</a><a class="btn" href="' + esc(h.directionsUrl) + '" target="_blank" rel="noopener">' + icon('nav') + esc(T('directions')) + '</a>' +
         (h.whatsapp ? '<a class="btn ghost" href="https://wa.me/' + waNum(h.whatsapp) + '" target="_blank" rel="noopener">' + icon('whatsapp') + 'WhatsApp</a>' : '') + '</p>' +
         '<h2 style="margin-top:20px">' + esc(T('followUs')) + '</h2>' + socialLinks(C.social || {}) + '</div>' +
@@ -722,7 +718,7 @@
     },
     book: function (_, q) {
       if (!st.wiz || q.doctor || q.dept || st.wiz.done) st.wiz = { step: q.doctor ? 2 : 1, doctorId: q.doctor || '', dept: q.dept || (q.doctor && docById(q.doctor) ? docById(q.doctor).dept : ''), date: '', time: '', taken: {} };
-      return head(T('book'), T('bookOnline'), esc(T('book'))) + '<section class="section"><div class="container" style="max-width:820px"><div class="card" id="wizard">' + wizardHTML() + '</div>' +
+      return head(T('book'), '', esc(T('book'))) + '<section class="section"><div class="container" style="max-width:820px"><div class="card" id="wizard">' + wizardHTML() + '</div>' +
         '<p class="muted small" style="margin-top:12px">' + esc(L(C.booking.instructions)) + '</p></div></section>';
     },
     'my-booking': function () {
@@ -812,8 +808,8 @@
     // step 3
     var b = C.booking;
     return steps + summary + '<form class="form-grid" data-form="booking" novalidate style="margin-top:16px">' +
-      '<label class="f">' + esc(T('patientName')) + ' <span class="muted small">(' + esc(T('required')) + ')</span><input name="name" required autocomplete="name"></label>' +
-      '<label class="f">' + esc(T('phone')) + ' <span class="muted small">(' + esc(T('required')) + ')</span><input name="phone" type="tel" inputmode="tel" required autocomplete="tel" placeholder="98XXXXXXXX"></label>' +
+      '<label class="f"><span>' + esc(T('patientName')) + ' <span class="muted small">(' + esc(T('required')) + ')</span></span><input name="name" required autocomplete="name"></label>' +
+      '<label class="f"><span>' + esc(T('phone')) + ' <span class="muted small">(' + esc(T('required')) + ')</span></span><input name="phone" type="tel" inputmode="tel" required autocomplete="tel" placeholder="98XXXXXXXX"></label>' +
       (b.askEmail !== false ? '<label class="f">' + esc(T('email')) + '<input name="email" type="email" autocomplete="email"></label>' : '') +
       (b.askAge !== false ? '<div class="filters" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin:0"><label class="f">' + esc(T('age')) + '<input name="age" inputmode="numeric" maxlength="3"></label>' + sel('gender', T('gender'), [['', '—'], ['Male', lang === 'ne' ? 'पुरुष' : 'Male'], ['Female', lang === 'ne' ? 'महिला' : 'Female'], ['Other', lang === 'ne' ? 'अन्य' : 'Other']], '') + '</div>' : '') +
       '<label class="f">' + esc(T('reason')) + '<textarea name="reason" style="min-height:80px"></textarea></label>' +
@@ -925,6 +921,9 @@
     // an account the Director made must choose its own password before anything else (portal.js draws that page)
     if (window.NIKO_ACCT && window.NIKO_ACCT.mustChangePassword && PAGES.newpw && r.page !== 'newpw') { r = { page: 'newpw', id: '', q: {} }; fn = PAGES.newpw; }
     var main = $('#main');
+    // staff working in the dashboard get a slim header without the public menu, notices and footer (body.app in site.css)
+    var dash = window.NIKO_SITE && NIKO_SITE.dash;
+    document.body.classList.toggle('app', r.page === 'dashboard' && !!(dash && window.NIKO_ACCT && dash.use(window.NIKO_ACCT)));
     // Phase 7: a switched-off service says so (the server refuses it too); the other page scripts see page "off"
     var NF = window.NikoFeatures, offId = NF && C && NF.pageOff(r.page);
     if (offId) { main.innerHTML = NF.offHTML(offId); r = { page: 'off', id: offId, q: {} }; } else
@@ -962,20 +961,13 @@
     }
     ['fit1', 'fit2', 'fit3'].forEach(function (c) { if (over()) hdr.classList.add(c); });
   }
-  function fitHero() {
-    var hero = $('.hero'); if (!hero || hero.classList.contains('hero2')) return;
-    hero.style.height = '';
-    var base = hero.offsetHeight, tabs = $('.tabs-row', hero);
-    var space = tabs ? base - tabs.offsetTop + 14 : 20;
-    hero.style.setProperty('--tabs-space', space + 'px');
-    var need = 0;
-    $$('.slide .cap', hero).forEach(function (c) {
-      var inner = c.firstElementChild; if (!inner) return;
-      need = Math.max(need, inner.offsetHeight + (parseFloat(getComputedStyle(c).paddingTop) || 0) + space + (innerWidth >= 900 ? 48 : 16));
-    });
-    if (need > base) hero.style.height = Math.ceil(need) + 'px';
+  // the notices stand still when they fit and scroll only when they are longer than the bar
+  function fitTicker() {
+    var tr = $('.ticker .track'), mv = tr && $('.move', tr); if (!mv) return;
+    tr.classList.remove('run');
+    if (mv.offsetWidth > tr.clientWidth) tr.classList.add('run');
   }
-  function fitLayout() { try { fitHeader(); fitHero(); } catch (e) { console.error(e); } }
+  function fitLayout() { try { fitHeader(); fitTicker(); } catch (e) { console.error(e); } }
   var fitRaf = 0;
   window.addEventListener('resize', function () { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fitLayout); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitLayout);
@@ -1098,7 +1090,7 @@
   window.NIKO_SITE = {
     PAGES: PAGES, HOME: HOME, IC: IC, afterRender: window.NIKO_SITE ? window.NIKO_SITE.afterRender : [],
     get C() { return C; }, get lang() { return lang; }, st: st, S: S,
-    T: T, L: L, esc: esc, icon: icon, img: img, head: head, secHead: secHead, gradTitle: gradTitle, fmtDate: fmtDate, bsDay: bsDay, bsMon: bsMon, today: today, vis: vis, tel: tel, waNum: waNum,
+    T: T, L: L, esc: esc, icon: icon, img: img, head: head, secHead: secHead, fmtDate: fmtDate, bsDay: bsDay, bsMon: bsMon, today: today, vis: vis, tel: tel, waNum: waNum,
     doctors: doctors, docById: docById, deptOf: deptOf, photoOf: photoOf, scheduleOf: scheduleOf, truncate: truncate, sel: sel, notFound: notFound,
     renderAll: renderAll, renderPage: renderPage, shell: shell, fitLayout: fitLayout, parseHash: parseHash, acctButton: acctButton, $: $, $$: $$,
   };
