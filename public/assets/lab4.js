@@ -1,5 +1,5 @@
-/* NIKO Hospital — lab portal, part 4 (Phase 7): the lab home figures (today / month / fiscal year, BS or AD, chart,
-   last 10 bills, doctors by revenue), "To do" for the signed-in person, test-wise result entry, special reports,
+/* NIKO Hospital — lab portal, part 4 (Phase 7): the billing summary (today / month / fiscal year, BS or AD, chart,
+   doctors by revenue), "To do" (own tasks, the lab's work today, alerts), test-wise result entry, special reports,
    the print list with colours, the printable price list, the patient list with filters and dues, the end-of-day report
    (own or whole hospital), and the lab admin's message settings and report layout editor with a live PDF preview.
    Features: "labTools" (home figures, to-do, tests2, print2, eod) and "labSettings" (settings2). */
@@ -27,26 +27,20 @@
   function hosp() { var h = (S.priceList && S.priceList.hospital) || {}; return h; }
 
   // ------------------------------------------------------------------ home (figures above the day's work)
+  function k(n, l, go2, cls) { return '<a class="kpi' + (cls ? ' ' + cls : '') + '" href="#' + (go2 || 'orders') + '" style="text-decoration:none;color:inherit"><b>' + esc(n) + '</b><span>' + esc(l) + '</span></a>'; }
   var oldHome = V.home;
   V.home = function () {
     if (!on('labTools')) return oldHome();
     L.loading();
-    Promise.all([api('GET', '/api/l/dashboard'), api('GET', '/api/l/x/home?cal=' + X.cal + (X.fy ? '&fy=' + encodeURIComponent(X.fy) : '')), api('GET', '/api/l/x/todo')]).then(function (r) {
-      var d = r[0], h = r[1], td = r[2]; X.fy = h.fy;
-      var k = function (n, l, go2, cls) { return '<a class="kpi' + (cls ? ' ' + cls : '') + '" href="#' + (go2 || 'orders') + '" style="text-decoration:none;color:inherit"><b>' + esc(n) + '</b><span>' + esc(l) + '</span></a>'; };
+    api('GET', '/api/l/x/home?cal=' + X.cal + (X.fy ? '&fy=' + encodeURIComponent(X.fy) : '')).then(function (h) {
+      X.fy = h.fy;
       var max = Math.max.apply(null, h.chart.map(function (c) { return c.amount; }).concat([1]));
       var mLabel = h.cal === 'ad' ? h.monthFrom.slice(0, 7) + ' (AD)' : (function () { var b = BSJ.toBS(h.monthFrom); return BSJ.monthName(b.m, 'en') + ' ' + b.y; }());
-      L.app('<div class="row" style="justify-content:space-between"><h1 style="margin:0">Lab · ' + esc(h.cal === 'ad' ? h.today : bs(h.today)) + '</h1><span class="row"><span class="seg"><label class="' + (h.cal === 'bs' ? 'on' : '') + '"><input type="radio" name="cal" data-c="x-cal" value="bs"' + (h.cal === 'bs' ? ' checked' : '') + '>BS</label><label class="' + (h.cal === 'ad' ? 'on' : '') + '"><input type="radio" name="cal" data-c="x-cal" value="ad"' + (h.cal === 'ad' ? ' checked' : '') + '>AD</label></span>' +
+      L.app('<div class="row" style="justify-content:space-between"><h1 style="margin:0">Billing summary · ' + esc(h.cal === 'ad' ? h.today : bs(h.today)) + '</h1><span class="row"><span class="seg"><label class="' + (h.cal === 'bs' ? 'on' : '') + '"><input type="radio" name="cal" data-c="x-cal" value="bs"' + (h.cal === 'bs' ? ' checked' : '') + '>BS</label><label class="' + (h.cal === 'ad' ? 'on' : '') + '"><input type="radio" name="cal" data-c="x-cal" value="ad"' + (h.cal === 'ad' ? ' checked' : '') + '>AD</label></span>' +
         '<label class="small">Fiscal year <select class="inp" data-c="x-fy" style="width:auto">' + h.fys.map(function (f) { return opt(f, f, h.fy); }).join('') + '</select></label></span></div>' +
-        '<div class="kpis" style="margin-top:10px">' + k(money(h.day.amount), 'today · ' + h.day.bills + ' bills', 'print2') + k(money(h.month.amount), mLabel + ' · ' + h.month.bills + ' bills', 'print2') + k(money(h.total.amount), 'FY ' + h.fy + ' · ' + h.total.bills + ' bills', 'mis') +
-        k(h.patients, 'patients (FY)', 'patients2') + k(h.doctors, 'referring doctors (FY)', 'mis') + k(h.pending, 'investigations pending', 'work', h.pending ? 'over' : '') + '</div>' +
-        (td.list.length ? '<div class="card"><h2>To do · ' + esc(td.me) + '</h2><div class="kpis">' + td.list.map(function (x) { return k(x.n, x.label, x.go, x.n && x.k === 'critical' ? 'over' : ''); }).join('') + '</div></div>' : '') +
+        '<div class="kpis" style="margin-top:10px">' + k(money(h.day.amount), 'today · ' + h.day.bills + ' bills', 'print2') + k(money(h.month.amount), mLabel + ' · ' + h.month.bills + ' bills', 'print2') + k(money(h.total.amount), 'FY ' + h.fy + ' · ' + h.total.bills + ' bills', 'mis') + '</div>' +
         '<div class="card"><h2>Billing ' + esc(h.chartKind === 'days' ? '· ' + mLabel : '· FY ' + h.fy) + '</h2><div class="xchart" role="img" aria-label="Lab billing chart">' + h.chart.map(function (c) { return '<div title="' + esc(c.label + ': ' + money(c.amount) + ' · ' + c.bills + ' bills') + '"><i style="height:' + Math.round((c.amount / max) * 100) + '%"></i><span>' + esc(c.label) + '</span></div>'; }).join('') + '</div></div>' +
-        '<div class="split"><div class="card"><h2>Last 10 bills</h2>' + table(['Lab no.', 'Patient', 'Tests', 'Amount', 'How'], h.last.map(function (b) { return '<tr data-go="ord/' + esc(b.id) + '" style="cursor:pointer"><td class="mono">' + esc(b.labNo) + '</td><td>' + esc(b.patient) + '<br><span class="small muted">' + esc(when(b.at)) + '</span></td><td>' + b.tests + '</td><td>' + money(b.amount) + '</td><td>' + esc(b.mode) + '</td></tr>'; })) + '</div>' +
-        '<div class="card"><h2>Doctors by revenue · FY ' + esc(h.fy) + '</h2>' + table(['Doctor', 'Orders', 'Amount'], h.byDoctor.map(function (x) { return '<tr><td>' + esc(x.name) + ' <span class="small muted">' + esc(x.kind) + '</span></td><td>' + x.orders + '</td><td>' + money(x.amount) + '</td></tr>'; })) + '</div></div>' +
-        '<h2 style="margin-top:6px">Today’s work</h2><div class="kpis">' + k(d.orders, 'orders today') + k(d.toCollect, 'to collect', 'samples') + k(d.collected, 'collected, not received', 'samples') + k(d.pending, 'tests pending', 'work') +
-        k(d.overdue, 'over TAT', 'work', d.overdue ? 'over' : '') + k(d.unverified, 'waiting to verify', 'verify') + k(d.criticalOpen, 'critical not informed', 'work', d.criticalOpen ? 'over' : '') + k(d.unsent, 'verified, not sent', 'dispatch') + '</div>' +
-        (d.alerts && d.alerts.length ? '<div class="card"><h2>Alerts</h2>' + d.alerts.map(function (a) { return '<div class="alert ' + (a.kind || 'warn') + '">' + esc(a.text) + '</div>'; }).join('') + '</div>' : ''));
+        '<div class="card"><h2>Doctors by revenue · FY ' + esc(h.fy) + '</h2>' + table(['Doctor', 'Orders', 'Amount'], h.byDoctor.map(function (x) { return '<tr><td>' + esc(x.name) + ' <span class="small muted">' + esc(x.kind) + '</span></td><td>' + x.orders + '</td><td>' + money(x.amount) + '</td></tr>'; })) + '</div>');
     }).catch(fail($('#app')));
   };
   IN['ch:x-cal'] = function (t) { X.cal = t.value; V.home(); };
@@ -55,9 +49,17 @@
   // ------------------------------------------------------------------ to do
   V.todo = function () {
     L.loading();
-    Promise.all([api('GET', '/api/l/x/todo'), api('GET', '/api/l/x/special')]).then(function (r) {
-      var td = r[0], sp = r[1];
-      L.app('<h1>To do · ' + esc(td.me) + '</h1><div class="kpis">' + td.list.map(function (x) { return '<a class="kpi' + (x.n && x.k === 'critical' ? ' over' : '') + '" href="#' + x.go + '" style="text-decoration:none;color:inherit"><b>' + x.n + '</b><span>' + esc(x.label) + ' →</span></a>'; }).join('') + '</div>' +
+    Promise.all([api('GET', '/api/l/x/todo'), api('GET', '/api/l/x/special'), api('GET', '/api/l/dashboard')]).then(function (r) {
+      var td = r[0], sp = r[1], d = r[2], mine = {};
+      td.list.forEach(function (x) { mine[x.k] = 1; });
+      // the whole lab's day: a count already in the person's own list is not shown again
+      var work = [['', d.orders, 'orders today', 'orders'], ['collect', d.toCollect, 'to collect', 'samples'], ['', d.collected, 'collected, not received', 'samples'], ['enter', d.pending, 'tests pending', 'work'],
+        ['', d.overdue, 'over TAT', 'work', d.overdue], ['verify', d.unverified, 'waiting to verify', 'verify'], ['critical', d.criticalOpen, 'critical not informed', 'work', d.criticalOpen], ['dispatch', d.unsent, 'verified, not sent', 'dispatch']]
+        .filter(function (x) { return !mine[x[0]]; });
+      L.app('<h1>To do · ' + esc(td.me) + '</h1>' +
+        (d.alerts && d.alerts.length ? '<div class="card"><h2>Alerts</h2>' + d.alerts.map(function (a) { return '<div class="alert ' + (a.kind || 'warn') + '">' + esc(a.text) + '</div>'; }).join('') + '</div>' : '') +
+        '<div class="kpis">' + td.list.map(function (x) { return k(x.n, x.label, x.go, x.n && x.k === 'critical' ? 'over' : ''); }).join('') + '</div>' +
+        '<h2 style="margin-top:6px">Today’s work in the lab</h2><div class="kpis">' + work.map(function (x) { return k(x[1], x[2], x[3], x[4] ? 'over' : ''); }).join('') + '</div>' +
         '<div class="card"><h2>Special reports (culture / narrative) not verified</h2>' + table(['Lab no.', 'Date', 'Patient', 'Test', 'Status'], sp.rows.map(function (x) { return '<tr data-go="ord/' + esc(x.orderId) + '" style="cursor:pointer"><td class="mono">' + esc(x.labNo) + '</td><td>' + esc(bs(x.date)) + '</td><td>' + esc(x.patient) + '</td><td>' + esc(x.code) + ' <span class="small muted">' + esc(x.layout) + (x.growth ? ' · ' + esc(x.growth) : '') + '</span></td><td>' + chip(x.status) + '</td></tr>'; })) + '</div>');
     }).catch(fail($('#app')));
   };
