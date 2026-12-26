@@ -51,7 +51,7 @@
   // ------------------------------------------------------------ sign in
   function showLogin(msg) {
     $('#nav').hidden = true; $('#who').innerHTML = '';
-    $('#app').innerHTML = '<form class="card login" data-form="login"><h1>Counter desk</h1><p class="muted small">Sign in with your NIKO Hospital staff account (Counter / reception, Nursing or Management staff, the Director or owner).</p>' +
+    $('#app').innerHTML = '<form class="card login" data-form="login"><h1>Counter desk</h1>' +
       (msg ? '<div class="alert err">' + esc(msg) + '</div>' : '') +
       '<div class="grid"><label class="f">Email<input name="email" type="email" autocomplete="username" required></label><label class="f">Password<input name="password" type="password" autocomplete="current-password" required></label>' +
       '<button class="btn blue" type="submit">Sign in</button><div class="msg"></div><p class="small" style="margin:0"><a href="/#/login">Forgot password / first time? Create or reset it on the website</a></p></div></form>';
@@ -449,11 +449,11 @@
   // Bills of one patient or one day; rows with money still due are marked, and the cashier takes payment in place.
   function billTable(list, withName) {
     if (!list.length) return '<p class="muted">No bills.</p>';
-    return '<div class="tw"><table class="t"><thead><tr><th>Bill no.</th><th>Date</th>' + (withName ? '<th>Patient</th>' : '') + '<th>Items</th><th>Total</th><th>Paid</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>' + list.map(function (b) {
+    return '<div class="tw"><table class="t"><thead><tr><th>Bill no.</th><th>' + (withName ? 'Time' : 'Date') + '</th>' + (withName ? '<th>Patient</th>' : '') + '<th>Items</th><th>Total</th><th>Paid</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>' + list.map(function (b) {
       var open = b.status !== 'cancelled' && b.due > 0;
-      return '<tr' + (open ? ' class="due"' : '') + '><td><b>' + esc(b.no) + '</b>' + (b.kind === 'pharmacy' ? ' <span class="small muted">pharmacy</span>' : '') + '</td><td>' + esc(bsShort(b.date)) + ' <span class="muted small">' + esc(clock(b.at)) + '</span></td>' +
-        (withName ? '<td>' + esc(b.name) + (b.hn ? ' <span class="hn small">' + esc(b.hn) + '</span>' : '') + '</td>' : '') +
-        '<td class="small">' + esc(b.items.map(function (x) { return x.name; }).join(', ').slice(0, 90)) + '</td><td>' + esc(rs(b.total)) + '</td><td>' + esc(rs(b.paid - (b.refunded || 0))) + '</td><td>' + (open ? '<span class="duetxt">' + esc(rs(b.due)) + '</span>' : '—') + '</td><td>' + chip(b) + '</td>' +
+      return '<tr' + (open ? ' class="due"' : '') + '><td class="nw"><b>' + esc(b.no) + '</b>' + (b.kind === 'pharmacy' ? ' <span class="small muted">pharmacy</span>' : '') + '</td><td class="nw">' + (withName ? '' : esc(bsShort(b.date)) + ' ') + '<span class="muted small">' + esc(clock(b.at)) + '</span></td>' +
+        (withName ? '<td>' + esc(b.name) + (b.hn ? ' <span class="hn small nw">' + esc(b.hn) + '</span>' : '') + '</td>' : '') +
+        '<td class="small">' + esc(b.items.map(function (x) { return x.name; }).join(', ').slice(0, 90)) + '</td><td class="nw">' + esc(rs(b.total)) + '</td><td class="nw">' + esc(rs(b.paid - (b.refunded || 0))) + '</td><td class="nw">' + (open ? '<span class="duetxt">' + esc(rs(b.due)) + '</span>' : '—') + '</td><td>' + (b.status === 'paid' ? '' : chip(b)) + '</td>' +
         '<td><div class="row" style="flex-wrap:nowrap">' + (open && S.meta.me.cashier ? '<button class="btn sm" type="button" data-a="b-payopen" data-id="' + esc(b.id) + '">Take payment</button>' : '') +
         '<button class="btn sm ghost" type="button" data-a="b-receipt" data-id="' + esc(b.id) + '">Receipt</button><a class="btn sm ghost" href="/api/b/bills/' + encodeURIComponent(b.id) + '/pdf" target="_blank" rel="noopener">PDF</a></div><div id="pay-' + esc(b.id) + '"></div></td></tr>';
     }).join('') + '</tbody></table></div>';

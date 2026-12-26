@@ -94,17 +94,15 @@
     P.tab = mode === 'home' ? '' : mode === 'area' ? tab : (groupTab(e, group) || '#settings');
     var pend = a.type === 'staff' && a.status !== 'active' && !a.seesAll ? '<div class="alert warn" style="margin-bottom:14px">' + esc(a.status === 'rejected' ? t('Your staff account was not approved. Please contact the hospital management.', 'तपाईंको कर्मचारी खाता स्वीकृत भएन ।') : t('Your staff account is waiting for the Director’s approval. You will get an email when it is approved.', 'तपाईंको कर्मचारी खाता सञ्चालकको स्वीकृतिको पर्खाइमा छ ।')) + '</div>' : '';
     var loading = '<p class="muted">' + esc(N.T('loading')) + '</p>';
-    var hd, body;
+    // The side navigation names the open screen on a computer; phones get the area's name and its screens as tabs instead.
+    var body;
     if (mode === 'home') {
-      hd = N.head(greeting() + ', ' + firstName(a), bsToday() + ' · ' + roleLine(a));
-      body = '<div class="dbar dbar-home">' + menuBtn() + '</div><div class="dmain" id="dmain">' + pend + loading + '</div>';
+      body = '<div class="dbar dbar-home"><div class="dhi"><h1 tabindex="-1">' + esc(greeting() + ', ' + firstName(a)) + '</h1><span>' + esc(bsToday()) + '</span></div>' + menuBtn() + '</div><div class="dmain" id="dmain">' + pend + loading + '</div>';
     } else {
-      hd = N.head(T(e.area.title), T(e.area.desc), '<a href="#/dashboard">' + esc(t('Dashboard', 'ड्यासबोर्ड')) + '</a> › ' + esc(T(e.area.title)));
-      body = '<div class="dbar"><a class="dback" href="#/dashboard">‹ ' + esc(t('Dashboard', 'ड्यासबोर्ड')) + '</a><h2 class="dtitle">' + icon(e.area.icon) + esc(T(e.area.title)) + '</h2>' + menuBtn() + '</div>' + tabsRow(e, mode, tab) +
+      body = '<div class="dbar' + (mode === 'area' ? ' dbar-area' : '') + '"><a class="dback" href="#/dashboard" aria-label="' + esc(t('Dashboard home', 'ड्यासबोर्ड गृह')) + '">‹</a><h1 class="dtitle" tabindex="-1">' + esc(T(e.area.title)) + (mode === 'settings' ? '<span class="dset-t"> ' + esc(t('settings', 'सेटिङ')) + '</span>' : '') + '</h1>' + menuBtn() + '</div>' + tabsRow(e, mode, tab) +
         (mode === 'area' ? '<div class="dmain" id="dmain">' + pend + loading + '</div>' : settingsHtml(e, group, pend));
     }
-    hd = hd.replace('class="page-head"', 'class="page-head dhead"');
-    return hd + '<section class="section dsec"><div class="container dash dash2">' + navHtml(a, M) + '<div class="dwrap">' + body + '</div></div></section><div class="dscrim" data-dash="close" hidden></div>';
+    return '<section class="section dsec"><div class="container dash dash2">' + navHtml(a, M) + '<div class="dwrap">' + body + '</div></div></section><div class="dscrim" data-dash="close" hidden></div>';
   }
   function groupTab(e, g) { var x = e && e.groups.filter(function (z) { return z.id === g; })[0]; return x && x.tab ? x.tab : g ? '#set:' + g : ''; }
   function greeting() {
@@ -118,12 +116,7 @@
     var dow = new Date(d + 'T00:00:00Z').getUTCDay(), lang = N.lang === 'ne' ? 'ne' : 'en';
     return (BS.weekdayName ? BS.weekdayName(dow, lang) + ', ' : '') + BS.date(d, lang);
   }
-  function roleLine(a) {
-    var x = X(), role = a.type === 'staff' ? x.roleName(a.staffRole) : '';
-    var extra = (a.roles || []).map(function (r) { return { director: t('Director', 'सञ्चालक'), owner: t('Owner', 'सञ्चालक (मालिक)'), verifier: t('Payment checker', 'भुक्तानी जाँचकर्ता') }[r]; }).filter(Boolean).join(', ');
-    return [role, extra].filter(Boolean).join(' · ');
-  }
-  function menuBtn() { return '<button type="button" class="btn sm ghost dmenu" data-dash="open" aria-controls="dnav" aria-expanded="false">' + icon('menu') + '<span class="lbl">' + esc(t('All screens', 'सबै स्क्रिन')) + '</span></button>'; }
+  function menuBtn() { return '<button type="button" class="btn sm ghost dmenu" data-dash="open" aria-controls="dnav" aria-expanded="false">' + icon('grid') + '<span class="lbl">' + esc(t('All screens', 'सबै स्क्रिन')) + '</span></button>'; }
   function badgeOf(area) {
     var o = S.ov; if (!o) return 0;
     return (area.badge || []).reduce(function (s, k) { return s + (typeof o[k] === 'number' ? o[k] : 0); }, 0);
@@ -148,11 +141,11 @@
     var label = T(e.area.title) + ' — ' + t('screens', 'स्क्रिन');
     return '<nav class="dtabs" aria-label="' + esc(label) + '">' + e.screens.map(function (id) {
       var x = S.titles[id] || [id, 'grid', id];
-      return '<a href="#/dashboard/' + esc(id) + '"' + (mode === 'area' && id === tab ? ' aria-current="page"' : '') + '>' + icon(x[1]) + esc(x[2]) + '</a>';
-    }).join('') + (e.groups.length ? '<a class="dsett" href="' + setHref(e.area.id) + '"' + (mode === 'settings' ? ' aria-current="page"' : '') + '>' + COG + esc(t('Settings', 'सेटिङ')) + '</a>' : '') + '</nav>';
+      return '<a href="#/dashboard/' + esc(id) + '"' + (mode === 'area' && id === tab ? ' aria-current="page"' : '') + '>' + esc(x[2]) + '</a>';
+    }).join('') + (e.groups.length ? '<a class="dsett" href="' + setHref(e.area.id) + '"' + (mode === 'settings' ? ' aria-current="page"' : '') + '>' + esc(t('Settings', 'सेटिङ')) + '</a>' : '') + '</nav>';
   }
   function settingsHtml(e, open, pend) {
-    return '<div class="dset" id="dset">' + pend + '<p class="small muted dsetintro">' + esc(t('Settings of this area, one group at a time. Changes apply to everyone at once; only the people allowed to change a setting see it here.', 'यस भागका सेटिङ । परिवर्तन सबैलाई लागू हुन्छ; अनुमति भएकाले मात्र देख्छन् ।')) + '</p>' +
+    return '<div class="dset" id="dset">' + pend +
       e.groups.map(function (g) {
         var isOpen = g.id === open;
         return '<details class="sgroup" data-g="' + esc(g.id) + '"' + (isOpen ? ' open' : '') + '><summary><span class="st"><b>' + esc(T(g.title)) + '</b><small>' + esc(T(g.desc)) + '</small></span><span class="chev" aria-hidden="true">›</span></summary>' +
@@ -217,7 +210,7 @@
     x.api('GET', 'api/p/overview').then(function (o) {
       var m = o.mail; if (!$('#dmain') || $('#dmain') !== body) return;
       body.innerHTML = (m ? '<p>' + esc(t('Emails sent today', 'आज पठाइएका इमेल')) + ': <b>' + m.sentToday + ' / ' + m.limit + '</b> · ' + esc(t('sending by', 'पठाउने')) + ': <b>' + esc(m.via) + '</b>' + (m.waiting ? ' · ' + m.waiting + ' ' + esc(t('people have notices waiting for tomorrow’s summary email', 'जनाको सूचना भोलि जानेछ')) : '') + '</p>' +
-        (m.via === 'none' ? '<p class="alert warn">' + esc(t('Email sending is not set up yet (BREVO_API_KEY and MAIL_FROM on the server).', 'इमेल पठाउने सेटअप भएको छैन ।')) + '</p>' : '') : '') +
+        (m.via === 'none' ? '<p class="alert warn">' + esc(t('Email sending is not set up yet. Ask the person who looks after the website to connect an email service.', 'इमेल पठाउने सेटअप भएको छैन ।')) + '</p>' : '') : '') +
         linkRows([['admin.html#staffMail', { en: 'Staff email (website editor)', ne: 'कर्मचारी इमेल' }, { en: 'Who gets the website’s booking, feedback and question emails', ne: 'बुकिङ, प्रतिक्रिया र प्रश्नका इमेल कसलाई' }],
           ['#/dashboard/account', { en: 'My email notifications', ne: 'मेरो इमेल सूचना' }, { en: 'What also comes to you by email (in my settings)', ne: 'मलाई इमेलमा के आउने' }],
           ['#/dashboard/send', { en: 'Send a message or notice', ne: 'सन्देश वा सूचना पठाउने' }, { en: 'To one person or a staff group', ne: 'एक जना वा समूहलाई' }]].filter(function (l) { return l[0] !== '#/dashboard/send' || S.model.ids.indexOf('send') >= 0; }));

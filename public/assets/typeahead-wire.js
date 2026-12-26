@@ -51,15 +51,6 @@
     var N = site(); if (!N) return [];
     return N.doctors().map(function (d) { var dp = N.deptOf(d.dept); return { label: L(d.name), sub: [L(d.title), dp ? L(dp.name) : ''].filter(Boolean).join(' · '), value: L(d.name), keys: (d.name && d.name.en) + ' ' + (d.name && d.name.ne || '') }; });
   }) });
-  // home page search box: departments, doctors and conditions; picking searches for it
-  TA.auto('#hs', { source: TA.local(function () {
-    var N = site(); if (!N) return [];
-    var C = N.C || {}, out = [];
-    (C.departments || []).forEach(function (d) { out.push({ label: L(d.name), value: L(d.name), tag: N.T ? N.T('department') : 'Department', keys: (d.name && d.name.en) + ' ' + (d.name && d.name.ne || '') }); });
-    N.doctors().forEach(function (d) { out.push({ label: L(d.name), sub: L(d.title), value: L(d.name), tag: 'Doctor', keys: (d.name && d.name.en) + ' ' + (d.name && d.name.ne || '') }); });
-    N.vis(C.conditions || []).forEach(function (c) { out.push({ label: L(c.name), value: L(c.name), tag: 'Condition', keys: (c.name && c.name.en) + ' ' + (c.name && c.name.ne || '') + ' ' + (c.keywords || []).join(' ') }); });
-    return out;
-  }), onPick: function (it, inp) { TA.submit(inp); } });
   // Conditions page filter
   TA.auto('#cf', { noTag: true, source: TA.local(function () {
     return $$('.cond-list li').map(function (li) { var a = li.querySelector('a'); var t = a ? a.textContent : ''; return { label: t, value: t, keys: li.getAttribute('data-text') || '' }; });

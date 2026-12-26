@@ -60,6 +60,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--p);outline-offse
 .qacts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 @media(max-width:600px){.qrow{grid-template-columns:44px 1fr}.qacts{grid-column:1/-1;justify-content:flex-start}}
 .alert{padding:10px 12px;border-radius:10px;background:var(--tint);margin:8px 0}.alert.err{background:var(--badb);color:var(--bad);font-weight:600}.alert.ok{background:var(--okb);color:var(--ok);font-weight:600}.alert.warn{background:var(--warnb);color:var(--warn)}
+.nw{white-space:nowrap}
 table.t{width:100%;border-collapse:collapse;font-size:.9rem}
 table.t th,table.t td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 table.t th{background:var(--tint);color:var(--pd);font-size:.8rem}
@@ -126,6 +127,7 @@ table.bi input[readonly]{background:#f3f6fa;color:var(--muted)}
 table.bi td.n{text-align:right;white-space:nowrap}
 .tots{display:grid;grid-template-columns:auto auto;gap:4px 18px;justify-content:end;font-size:1rem;margin-top:8px}
 .tots b{text-align:right}.tots .big{font-size:1.3rem;color:var(--pd)}
+.payrow input,.payrow select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;font-size:1rem;width:100%;min-width:0}
 .payrow{display:grid;grid-template-columns:150px 140px 1fr auto;gap:8px;align-items:center;margin-bottom:6px}
 @media(max-width:600px){.payrow{grid-template-columns:1fr 1fr}}
 tr.due td{background:#fff6f6}.duetxt{color:var(--bad);font-weight:700}

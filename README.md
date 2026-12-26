@@ -25,7 +25,7 @@ This folder holds the hospital's public website, online appointment booking and 
 | Security | HTTPS redirect and HSTS, strict security headers, hashed passwords, login rate-limit, HttpOnly session cookies, request-forgery protection, spam traps on forms, upload type and size checks |
 | Google Form for doctors | `google-form/create-doctor-form.gs`. New answers appear on the website within about a minute (section 4). |
 | Admin panel with live preview | Edit **every** text, photo, colour, size, section and list item. The website preview on the right third of the screen updates as you type. Press **Save** to publish. |
-| Slideshow | Admin → Slideshow (add event and visiting-specialist photos) |
+| Slideshow | Admin → Slideshow (add event and visiting-specialist photos). Off since the home page opens with booking; turn it on in Admin → Home page sections |
 | Feedback, Google reviews, Q&A | `#/feedback`, `#/qa`. Questions are answered in Admin and published. |
 | Notices and vacancies | Notice board, scrolling notice bar, and a popup for notices marked “Important”. Notices can have an expiry date and a PDF attachment. |
 | Facebook and TikTok | Admin → Social media. The Facebook page feed and TikTok profile are embedded. |
@@ -40,7 +40,7 @@ This folder holds the hospital's public website, online appointment booking and 
 
 | Feature | Where it is |
 |---|---|
-| New look (blue with orange buttons, inspired by modern hospital sites) | Whole site. Fonts are stored in `public/fonts` (Poppins and Mukta, SIL Open Font License). |
+| New look (blue with orange buttons, inspired by modern hospital sites) | Whole site. Fonts are stored in `public/fonts` (Mulish and Mukta, SIL Open Font License). |
 | Accounts for patients and staff | **Sign in** (top right, or the side tab). Email → 6-digit code → password → “Patient” or “Staff” (Lab, Pharmacy, Management, Nursing, Doctor; from Phase 3 also Counter / reception and USG / Echo). Doctors pick their name from the doctor list. Staff accounts wait for the Director’s approval. |
 | Director | Create your account in **Admin → Website accounts & Director** (or sign up on the website and press *Make Director* there). The Director’s dashboard has Approvals, People & access (roles: Owner, Payment checker, Director; OPD access to other doctors), Send message / notice, and sees everything. |
 | Grouped staff dashboard | Dashboard (all staff; patients keep the simple one). **Home**: greeting with the Nepali date, the day’s main figures, *Needs you now* (or *All clear*), search (press `/`) and one tile per area with waiting counts. **Areas**: Today, Front desk, Doctors & OPD, Ward / Emergency & OT, Reports & imaging, Lab, Pharmacy, Money, Staff, Website, System — each with its screens as tabs and a **Settings** tab of collapsible groups (one open at a time, remembered per person) plus, for the Director / owner, that area’s feature switches. The list of areas is `public/assets/dash-areas.js`. Links: `#/dashboard`, `#/dashboard/<tab>` (old links still work), `#/dashboard/area/<id>`, `#/dashboard/area/<id>/settings/<group>`. **Website** opens the website editor (`admin.html`) for the Director / owner without a second sign-in; admin passwords, admin users and website accounts still need the admin username sign-in. |
