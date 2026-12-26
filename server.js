@@ -66,6 +66,7 @@ if (!content) { content = JSON.parse(JSON.stringify(DEFAULT_CONTENT)); content.m
     if (!s.eyebrow) { s.eyebrow = JSON.parse(JSON.stringify(d.eyebrow)); changed = true; }
   });
   if (require('./lib/home-layout').bookingFirst(content)) changed = true;
+  if (require('./lib/photo-fixes').fixPhotos(content, UPLOAD_DIR, PRIVATE_DIR)) changed = true;
   const slideKeys = { eyebrow: { en: '', ne: '' }, tab: { en: '', ne: '' }, seconds: Number(content.theme.slideIntervalSeconds) || 6, startDate: '', endDate: '' };
   (content.slides || []).forEach((s) => Object.keys(slideKeys).forEach((k) => { if (!(k in s)) { s[k] = JSON.parse(JSON.stringify(slideKeys[k])); changed = true; } }));
   (content.doctors || []).forEach((d) => {
@@ -183,6 +184,8 @@ function publicContent() {
   const c = { ...content };
   c.doctors = sheet.merge(content.doctors || [], sheet.current().doctors || []).map((d) => { const x = { ...d }; delete x.no; delete x.private; return x; });
   c.consult = { ...(content.consult || {}) }; delete c.consult.alertWords;
+  c.meta = { ...(content.meta || {}) }; delete c.meta.updatedBy; // the editor's name and email stay in the admin
+  c.testimonials = (content.testimonials || []).filter((r) => !r.sample); // the examples are only for the editor
   c.answeredQuestions = questions.filter((q) => q.published && q.answer)
     .map((q) => ({ q: q.question, a: q.answer, date: q.answeredAt }));
   c.notifyChannels = notify.configured();

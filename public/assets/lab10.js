@@ -44,6 +44,7 @@
     ['Today', [
       ['dash', 'Lab Dashboard', '', 'Today’s figures and charts'],
       ['home', function () { return on('labTools') ? 'Billing summary' : 'Lab Dashboard'; }, '', ''],
+      ['todo', 'My to-do', '', 'My tasks, today’s work and alerts'],
       ['register', 'Day Register', '', 'The log book of the day'],
       ['eod', 'Day end (EOD)', '', 'Close the day']]],
     ['Orders & bills', [
@@ -95,8 +96,7 @@
       ['mmsetup', 'Test setup from MediMaster', '', '']]],
     // the same work as above in a shorter or personal view
     ['Other views', [
-      ['orders', 'Orders (short list)', '', 'Same bills as Investigation, short'],
-      ['todo', 'My to-do', '', 'Only my own tasks']]],
+      ['orders', 'Orders (short list)', '', 'Same bills as Investigation, short']]],
   ];
   function lbl(x) { return typeof x === 'function' ? x() : x; }
   H.menu = function (n, NAV) {

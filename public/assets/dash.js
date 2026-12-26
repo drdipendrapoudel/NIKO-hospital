@@ -314,7 +314,7 @@
       '<section class="card dneeds" aria-labelledby="dneedsH"><h2 id="dneedsH">' + esc(t('Needs you now', 'अहिले तपाईंको ध्यान चाहिने')) + '</h2>' +
       (!needs ? '<p class="muted small" style="margin:0">' + esc(N.T('loading')) + '</p>' : needs.length ? '<ul class="dneedl">' + needs.map(function (n) { return '<li><a href="' + esc(n[2]) + '"' + (n[3] ? ' class="hot"' : '') + '><b>' + esc(n[0]) + '</b><span>' + esc(n[1]) + '</span><span class="chev" aria-hidden="true">›</span></a></li>'; }).join('') + '</ul>' :
         '<p class="dclear">' + icon('check') + '<span><b>' + esc(t('All clear', 'सबै ठिक छ')) + '</b> ' + esc(t('Nothing is waiting for you right now.', 'अहिले केही पर्खिरहेको छैन ।')) + '</span></p>') + '</section>' +
-      '<h2 class="dsub">' + esc(t('Areas', 'भागहरू')) + '</h2><div class="dtiles">' + M.list.map(function (e) {
+      '<h2 class="dsub dareas">' + esc(t('Areas', 'भागहरू')) + '</h2><div class="dtiles">' + M.list.map(function (e) {
         var n = badgeOf(e.area);
         return '<a class="dtile" href="' + areaHref(e.area.id) + '"><span class="ic">' + icon(e.area.icon) + '</span><strong>' + esc(T(e.area.title)) + badge(n, ' data-abadge="' + esc(e.area.id) + '"') + '</strong><span class="dtxt">' + esc(T(e.area.desc)) + '</span></a>';
       }).join('') + '</div></div>';

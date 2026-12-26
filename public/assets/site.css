@@ -888,6 +888,7 @@ tr.struck td:last-child{text-decoration:none}
 .drow small{color:var(--muted);font-size:.82rem;line-height:1.4}
 .drow:hover{background:var(--tint2)}
 @media (min-width:900px){
+  .dareas,.dtiles{display:none} /* the side menu lists the same areas */
   .dmenu,.dback,.dtabs,.dscrim,.dnav .who{display:none!important}
   .dbar-area{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .dnav{max-height:calc(100vh - 92px);overflow-y:auto}
