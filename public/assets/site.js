@@ -369,6 +369,10 @@
       (visit ? '<div class="avail">' + esc(T('nextVisit')) + ': ' + esc(fmtDate(nextVisit(d))) + '</div>' : availToday(d) ? '<div class="avail">' + esc(T('today')) + '</div>' : '') +
       '<div class="acts"><a class="btn sm" href="#/book?doctor=' + esc(d.id) + '">' + esc(T('bookShort')) + '</a><a class="btn sm ghost" href="#/doctor/' + esc(d.id) + '">' + esc(T('seeProfile')) + '</a></div></div></article>';
   }
+  // the home page booking panel: doctors of one department ('' = every department)
+  function homeDoctors(dept) {
+    return [['', T('anyDoctor')]].concat(doctors().filter(function (d) { return !dept || d.dept === dept; }).map(function (d) { return [d.id, L(d.name)]; }));
+  }
   function deptCard(d) {
     return '<a class="dcard" href="#/department/' + esc(d.id) + '"><span class="ph' + (d.image ? '' : ' noimg') + '">' + (d.image ? img(d.image, '') : '') + '</span><span class="bub">' + icon(d.icon) + '</span>' +
       '<span class="bd"><h3>' + esc(L(d.name)) + '</h3><p>' + esc(truncate(L(d.summary), 110)) + '</p><span class="link-arrow">' + esc(T('learnMore')) + '</span></span></a>';
@@ -396,9 +400,10 @@
       var PLAY = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>', PAUSE = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
       return '<section class="hero hero2" aria-roledescription="carousel" aria-label="Highlights"><div class="container hero-in"><div class="slides">' + slides.map(function (s, i) {
         var on = i === cur, link = s.buttonLink || '#/book';
+        var hd = i || (C.home.sections || []).some(function (x) { return x.id === 'booking' && x.visible !== false; }) ? 'h2' : 'h1'; // one main heading a page
         var second = link === '#/book' ? ['#/consult', T('videoConsult')] : ['#/book', T('book')];
         return '<div class="slide' + (on ? ' on' : '') + '" role="group" aria-roledescription="slide" aria-label="' + (i + 1) + ' / ' + slides.length + '"' + (on ? '' : ' aria-hidden="true"') + '>' +
-          '<div class="cap"><h' + (i ? 2 : 1) + '>' + esc(L(s.title)) + '</h' + (i ? 2 : 1) + '>' + (L(s.text) ? '<p>' + esc(L(s.text)) + '</p>' : '') +
+          '<div class="cap"><' + hd + '>' + esc(L(s.title)) + '</' + hd + '>' + (L(s.text) ? '<p>' + esc(L(s.text)) + '</p>' : '') +
           '<div class="acts">' + (L(s.buttonText) ? '<a class="btn" href="' + esc(link) + '"' + (on ? '' : ' tabindex="-1"') + '>' + esc(L(s.buttonText)) + '</a>' : '') +
           '<a class="btn ghost" href="' + second[0] + '"' + (on ? '' : ' tabindex="-1"') + '>' + esc(second[1]) + '</a></div></div>' +
           '<div class="media">' + img(s.image, L(s.title), '', i === 0) + '</div></div>';
@@ -406,9 +411,16 @@
         return '<button class="htab" data-act="slide-go" data-i="' + i + '" aria-current="' + (i === cur) + '" style="--dur:' + slideSecs(s) + 's"><b>' + esc(L(s.tab) || L(s.title)) + '</b><span class="bar"><i></i></span></button>';
       }).join('') + '</div><button class="pause" data-act="slide-pause" aria-label="' + (st.slidePaused ? 'Play slideshow' : 'Pause slideshow') + '">' + (st.slidePaused ? PLAY : PAUSE) + '</button>' : '') + '</div></section>';
     },
-    emBand: function () {
-      var h = C.hospital; if (!h || !h.phone24) return '';
-      return '<section class="section embandsec"><div class="container"><div class="emband"><div><h2>' + esc(T('emBandTitle')) + '</h2><p>' + esc(T('emBandSub')) + '</p></div><a class="emcall" href="' + tel(h.phone24) + '">' + esc(h.phone24) + '</a></div></div></section>';
+    booking: function (sec) {
+      var off = function (page) { return window.NikoFeatures && NikoFeatures.pageOff(page); };
+      var links = [['consult', '#/consult', 'videoConsult'], ['lab', '#/lab', 'labTests'], ['packages', '#/packages', 'packages'], ['', '#/dashboard/reports', 'labReport']].filter(function (x) { return !x[0] || !off(x[0]); });
+      var depts = (C.departments || []).filter(function (d) { return doctors().some(function (x) { return x.dept === d.id; }); });
+      return '<section class="section hbook"><div class="container"><div><h1>' + esc(L(sec.title) || L(C.hospital.name)) + '</h1>' + (L(sec.subtitle) ? '<p>' + esc(L(sec.subtitle)) + '</p>' : '') +
+        '</div>' +
+        (off('book') ? '' : '<form class="card" data-form="home-book"><h2>' + esc(T('book')) + '</h2>' +
+          sel('dept', T('department'), [['', T('allDepartments')]].concat(depts.map(function (d) { return [d.id, L(d.name)]; })), '') +
+          sel('doctor', T('doctor'), homeDoctors(''), '') + '<button class="btn" type="submit">' + esc(T('seeDoctors')) + '</button></form>') +
+        '<div class="linklist">' + links.map(function (x) { return '<a href="' + x[1] + '">' + esc(T(x[2])) + '</a>'; }).join('') + '</div></div></section>';
     },
     quickActions: function () {
       var h = C.hospital;
@@ -427,11 +439,7 @@
       return '<section class="section"><div class="container">' + secHead(sec, '#/doctors?day=visiting') + '<div class="grid">' + v.map(docCard).join('') + '</div></div></section>';
     },
     departments: function (sec) {
-      return '<section class="section"><div class="container eco"><div class="intro">' + secHead(sec) +
-        '<p class="muted">' + esc(L(sec.subtitle) ? '' : T('deptIntro')) + '</p>' +
-        '<form class="home-search" role="search" data-form="home-search"><label class="sr-only" for="hs">' + esc(T('search')) + '</label>' + icon('search', ' width="18" height="18" style="color:var(--muted);flex:none"') + '<input id="hs" name="q" type="search" placeholder="' + esc(T('searchDept')) + '" autocomplete="off"><button class="btn sm" type="submit" aria-label="' + esc(T('search')) + '">→</button></form>' +
-        '<a class="link-arrow" href="#/departments">' + esc(T('allDepartments')) + '</a></div>' +
-        '<div class="dgrid">' + (C.departments || []).slice(0, 6).map(deptCard).join('') + '</div></div></section>';
+      return '<section class="section"><div class="container">' + secHead(sec) + '<div class="linklist">' + (C.departments || []).map(function (d) { return '<a href="#/department/' + esc(d.id) + '">' + esc(L(d.name)) + '</a>'; }).join('') + '</div></div></section>';
     },
     director: function (sec) {
       var d = C.director; if (!directorReady(d)) return '';
@@ -558,8 +566,7 @@
   // ------------------------------------------------------------------ pages
   var PAGES = {
     '': function () {
-      var html = (C.home.sections || []).filter(function (s) { return s.visible !== false && !(window.NikoFeatures && window.NikoFeatures.homeOff(s.id)); }).map(function (s) { return HOME[s.id] ? HOME[s.id](s) : ''; }).join('');
-      return html + HOME.emBand();
+      return (C.home.sections || []).filter(function (s) { return s.visible !== false && !(window.NikoFeatures && window.NikoFeatures.homeOff(s.id)); }).map(function (s) { return HOME[s.id] ? HOME[s.id](s) : ''; }).join('');
     },
     about: function () {
       var a = C.about, d = C.director, r = C.registration || {};
@@ -1026,6 +1033,11 @@
   document.addEventListener('change', function (e) {
     var el = e.target;
     if (el.getAttribute('data-act-change') === 'wdept') { st.wiz.dept = el.value; redrawWizard('select'); }
+    var hb = el.closest('[data-form=home-book]');
+    if (hb) {
+      if (el.name === 'dept') hb.doctor.innerHTML = homeDoctors(el.value).map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join('');
+      $('button', hb).textContent = T(hb.doctor.value ? 'chooseDate' : 'seeDoctors');
+    }
     var f = el.closest('[data-form=docfilter]');
     if (f) { st.docFilter[el.name] = el.value; filterDoctors(); }
   });
@@ -1054,7 +1066,7 @@
     var data = {}; new FormData(f).forEach(function (v, k) { if (k === 'notify') (data.notify = data.notify || []).push(v); else data[k] = v; });
     var msg = $('.msg', f), btn = $('button[type=submit]', f);
     function fail(m) { if (msg) msg.innerHTML = '<span class="err">' + esc(m) + '</span>'; if (btn) btn.disabled = false; }
-    if (kind === 'home-search') { if (data.q && data.q.trim()) location.hash = '#/search?q=' + encodeURIComponent(data.q.trim()); return; }
+    if (kind === 'home-book') { location.hash = data.doctor ? '#/book?doctor=' + encodeURIComponent(data.doctor) : '#/book?dept=' + encodeURIComponent(data.dept); return; }
     if (kind === 'cond-filter' || kind === 'docfilter') return;
     if (btn) btn.disabled = true;
     if (kind === 'booking') {

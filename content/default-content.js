@@ -11,6 +11,7 @@
  * shows a coloured avatar (by gender) in their place until a real portrait is uploaded.
  */
 const TP = require('./template-photos');
+const { SHOWN: HOME_SHOWN } = require('../lib/home-layout');
 const t = (en, ne = '') => ({ en, ne });
 const ph = (n) => {
   const no = `P${String(n).padStart(2, '0')}`;
@@ -644,18 +645,20 @@ module.exports = {
 
   home: {
     sections: [
+      ['booking', 'NIKO Hospital, Hetauda', 'निको अस्पताल, हेटौंडा'],
+      ['visiting', 'Visiting super-specialists', 'भ्रमणमा आउने सुपरस्पेसलिष्ट', 'Every month'],
+      ['departments', 'Our departments', 'हाम्रा विभागहरू', 'Specialities'],
+      ['facilities', 'Facilities & diagnostics', 'सुविधा तथा जाँचहरू', 'Facilities'],
+      ['location', 'Find us', 'हामीलाई भेट्नुहोस्', ''],
       ['slideshow', '', ''],
       ['quickActions', '', ''],
       ['stats', '', ''],
-      ['departments', 'Our departments', 'हाम्रा विभागहरू', 'Specialities'],
       ['director', 'Message from our Director', 'सञ्चालकको सन्देश', ''],
       ['pillars', 'Why NIKO Hospital', 'किन निको अस्पताल', 'Why choose us'],
-      ['visiting', 'Visiting super-specialists', 'भ्रमणमा आउने सुपरस्पेसलिष्ट', 'Every month'],
       ['doctors', 'Meet our specialists', 'हाम्रा विशेषज्ञ डाक्टरहरू', 'Our doctors'],
       ['services', 'Services', 'सेवाहरू', 'Online services'],
       ['articles', 'Stories, news & health updates', 'कथा, समाचार तथा स्वास्थ्य जानकारी', 'From NIKO'],
       ['conditions', 'Conditions we treat', 'हामीले उपचार गर्ने रोगहरू', ''],
-      ['facilities', 'Facilities & diagnostics', 'सुविधा तथा जाँचहरू', 'Facilities'],
       ['about', 'About NIKO Hospital', 'निको अस्पतालको बारेमा', ''],
       ['news', 'News & events', 'समाचार तथा कार्यक्रम', ''],
       ['stories', 'Patient stories', 'बिरामीका कथाहरू', ''],
@@ -663,8 +666,7 @@ module.exports = {
       ['gallery', 'Gallery', 'फोटो ग्यालरी', 'Inside NIKO'],
       ['accreditations', 'Awards, registration & recognition', 'पुरस्कार, दर्ता तथा मान्यता', 'Recognition'],
       ['social', 'Follow us', 'हामीलाई फलो गर्नुहोस्', ''],
-      ['location', 'Find us', 'हामीलाई भेट्नुहोस्', ''],
-    ].map(([id, en, ne, eyebrow]) => ({ id, visible: !['news', 'stories'].includes(id), title: t(en, ne), subtitle: t(''), eyebrow: t(eyebrow || '') })),
+    ].map(([id, en, ne, eyebrow]) => ({ id, visible: HOME_SHOWN.includes(id), title: t(en, ne), subtitle: id === 'booking' ? t('24-hour emergency and pharmacy. Specialist doctors every day.', '२४ घण्टा आकस्मिक तथा फार्मेसी सेवा । प्रत्येक दिन विशेषज्ञ डाक्टर ।') : t(''), eyebrow: t(eyebrow || '') })),
     articleCount: 3,
     noticeTicker: true,
     importantNoticePopup: true,

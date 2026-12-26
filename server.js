@@ -65,6 +65,7 @@ if (!content) { content = JSON.parse(JSON.stringify(DEFAULT_CONTENT)); content.m
     if (!s) { s = JSON.parse(JSON.stringify(d)); const before = defSecs.slice(0, i).map((x) => x.id).reverse().find((id) => secs.some((x) => x.id === id)); secs.splice(before ? secs.findIndex((x) => x.id === before) + 1 : secs.length, 0, s); changed = true; }
     if (!s.eyebrow) { s.eyebrow = JSON.parse(JSON.stringify(d.eyebrow)); changed = true; }
   });
+  if (require('./lib/home-layout').bookingFirst(content)) changed = true;
   const slideKeys = { eyebrow: { en: '', ne: '' }, tab: { en: '', ne: '' }, seconds: Number(content.theme.slideIntervalSeconds) || 6, startDate: '', endDate: '' };
   (content.slides || []).forEach((s) => Object.keys(slideKeys).forEach((k) => { if (!(k in s)) { s[k] = JSON.parse(JSON.stringify(slideKeys[k])); changed = true; } }));
   (content.doctors || []).forEach((d) => {

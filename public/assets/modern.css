@@ -132,13 +132,6 @@ html.hc .hero2 .media img{filter:none}
 .fac img{aspect-ratio:3/2}
 
 /* ---- emergency band (end of home) */
-.embandsec{padding-top:0}
-.emband{background:var(--primary-dark);color:#fff;border-radius:28px;padding:36px 28px;display:flex;flex-wrap:wrap;gap:22px;align-items:center;justify-content:space-between}
-.emband h2{color:#fff;margin:0 0 6px;font-size:calc(1.9rem*var(--h-scale))}
-.emband p{margin:0;color:#c7d8ef}
-.emband .emcall{background:#fff;color:var(--primary-dark);font-weight:800;font-size:1.5rem;letter-spacing:-.01em;text-decoration:none;padding:16px 32px;border-radius:999px}
-.emband .emcall:hover{background:var(--tint)}
-@media (min-width:900px){.emband{padding:52px 56px}}
 
 /* ---- footer + page headers + floating bits */
 footer{background:#fff;color:var(--muted);border-top:1px solid var(--line);margin-top:0}

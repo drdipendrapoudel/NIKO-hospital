@@ -25,7 +25,7 @@ This folder holds the hospital's public website, online appointment booking and 
 | Security | HTTPS redirect and HSTS, strict security headers, hashed passwords, login rate-limit, HttpOnly session cookies, request-forgery protection, spam traps on forms, upload type and size checks |
 | Google Form for doctors | `google-form/create-doctor-form.gs`. New answers appear on the website within about a minute (section 4). |
 | Admin panel with live preview | Edit **every** text, photo, colour, size, section and list item. The website preview on the right third of the screen updates as you type. Press **Save** to publish. |
-| Slideshow | Admin → Slideshow (add event and visiting-specialist photos) |
+| Slideshow | Admin → Slideshow (add event and visiting-specialist photos). Off since the home page opens with booking; turn it on in Admin → Home page sections |
 | Feedback, Google reviews, Q&A | `#/feedback`, `#/qa`. Questions are answered in Admin and published. |
 | Notices and vacancies | Notice board, scrolling notice bar, and a popup for notices marked “Important”. Notices can have an expiry date and a PDF attachment. |
 | Facebook and TikTok | Admin → Social media. The Facebook page feed and TikTok profile are embedded. |

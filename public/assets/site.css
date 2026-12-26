@@ -203,8 +203,6 @@ a.card:hover{transform:translateY(-3px);border-color:#bcd3f0;box-shadow:var(--sh
 .stat span{color:var(--muted);font-size:.84rem}
 
 /* departments with photo fade */
-.eco{display:grid;gap:26px}
-.eco .intro .home-search{margin:18px 0 14px}
 .dgrid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
 .dcard{position:relative;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;text-decoration:none;color:var(--text);box-shadow:var(--shadow);transition:transform .2s,box-shadow .2s}
 .dcard:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);color:var(--text)}
@@ -591,8 +589,6 @@ html.hc a{text-decoration:underline}
   h1{font-size:calc(2.4rem*var(--h-scale))}
   h2{font-size:calc(2.1rem*var(--h-scale))}
   .split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .eco{grid-template-columns:minmax(260px,.85fr) 2fr;align-items:start}
-  .eco .intro{position:sticky;top:150px}
   .dband .inner{grid-template-columns:330px 1fr;gap:56px}
 
   .profile{grid-template-columns:320px 1fr}
@@ -946,3 +942,18 @@ tr.struck td:last-child{text-decoration:none}
 .dhd h2{margin:0;font-size:1.3rem}
 @media (max-width:599px){.app .container{padding:0 14px}.app .hdr .container{padding-right:0}.app .ubar .container{padding:0 14px 0 6px}.app .section.dsec{padding-top:12px}.app .table-wrap table:has(thead){min-width:640px}}
 @media (max-width:899px){.ubar span.hide-s.pub{display:none}} /* keeps the top bar on one line on tablets */
+
+/* home page: booking first */
+.hbook{background:var(--tint2);padding:20px 0 28px}
+.hbook .container{display:grid;gap:16px 56px}
+.hbook h1{font-size:calc(2.2rem*var(--h-scale));line-height:1.1;margin:0 0 .35em}
+.hbook p{font-size:1.1rem;margin:0}
+.hbook form{display:grid;gap:14px;padding:24px}
+.hbook form h2{font-size:1.4rem;margin:0}
+.linklist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:0 32px}
+.linklist a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:6px 0;border-bottom:1px solid var(--line);font-weight:600;color:var(--primary-dark);text-decoration:none}
+.linklist a::after{content:"›";color:var(--muted)}
+.linklist a:hover{color:var(--primary)}
+.hbook .linklist{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+@media (max-width:419px){.ubar a.pub[target]{display:none}} /* Directions is also in the footer and under Find us */
+@media (min-width:900px){.hbook{padding:36px 0}.hbook .container{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr 1fr}.hbook form{grid-area:1/2/3/3}.hbook .container>div:first-child{align-self:end}.hbook .linklist{align-self:start}.hbook h1{font-size:calc(3rem*var(--h-scale))}}
