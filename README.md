@@ -186,6 +186,11 @@ Rules: our prices win — MediMaster's rate is only shown (and kept in `t.mm.rat
 
 Five switches in **Features on / off** (group Lab portal). Server: `lib/lis-pad.js` (routes), `lib/pdfmerge.js` (joins PDFs, no extra packages), report drawing in `lib/lis-report.js`. Screens: `public/assets/lab8.js`.
 
+### Particulars and letterhead on lab reports
+- Every lab report, ours and the copied MediMaster ones, prints name, age / sex, address, lab no., registration, collection and reported dates (BS), report status, referred by with the doctor's degrees, specimen, and the staff with their NHPC numbers. Details that were never recorded are left out or shown as "—".
+- **Report status**: *Final* when every test of the order is approved, *Partial* while some are not, *Final (amended)*, or *Preliminary* for the lab's draft.
+- Views and sent copies use the laboratory's own letterhead (`labLetterhead` in `lib/labpdf.js`). Prints on the pre-printed pad still have no letterhead. Bills, certificates and other documents keep the hospital letterhead.
+
 ### Print designs and pad printing (`labPad`)
 - **Lab portal → Print designs** (lab admin): "With letterhead" (the usual PDF) and "Without letterhead (pre-printed pad)", plus your own designs. A pad design keeps blank space at the top, bottom, left and right (mm) and can change the font size. The report is moved into that box and shrunk evenly only if the box is narrower than usual.
 - **Print calibration page**: millimetre rulers along the top and left edges, the printable box with its offsets, and a 100 mm check line. Print it at 100 % on a pad sheet, read off where the pad's header and footer are, adjust, and print it again.
