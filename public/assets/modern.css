@@ -164,3 +164,8 @@ footer .soc-links .icon-btn{background:#fff;border-color:#c9d6e6;color:var(--pri
 .doc .ph.nophoto+.bd{margin-top:0;padding-top:14px}
 .profile .portrait{position:relative}
 .profile .portrait img{display:block;width:100%;height:auto;object-fit:contain}
+
+.doc .ph.initials{display:grid;place-items:center;background:#dfeaf8;text-decoration:none}
+.doc .ph.initials span{color:var(--navy);font-weight:800;font-size:4.25rem;line-height:1;letter-spacing:.02em;margin-bottom:22%}
+@media (max-width:640px){.doc .ph.initials{aspect-ratio:auto;height:120px!important}.doc .ph.initials::after{display:none}.doc .ph.initials span{font-size:2.75rem;margin:0}.doc .ph.initials+.bd{margin-top:0;padding-top:14px}}
+.testlist .pr{flex:none}

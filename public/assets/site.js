@@ -361,11 +361,22 @@
   function secHead(sec, link, linkText, center) {
     return '<div class="sec-head' + (center ? ' center' : '') + '"><div>' + '<h2>' + esc(L(sec.title)) + '</h2>' + (L(sec.subtitle) ? '<p' + (center ? ' style="margin:.6em auto 0"' : '') + '>' + esc(L(sec.subtitle)) + '</p>' : '') + '</div>' + (link && !center ? '<a class="btn ghost sm" href="' + link + '">' + esc(linkText || T('viewAll')) + ' →</a>' : '') + '</div>';
   }
+  // initials shown until a real photo is added: first and last name without the title
+  function initialsOf(d) { var p = String((d.name && d.name.en) || L(d.name)).replace(/^\s*Dr\.?\s*/i, '').split(/\s+/).filter(Boolean); return ((p[0] || '')[0] || '') + (p.length > 1 ? p[p.length - 1][0] : ''); }
+  // "07:00-09:00, 16:00-19:00" reads as "7 to 9 AM, 4 to 7 PM"
+  function clock12(s) {
+    if (lang === 'ne') return s;
+    return String(s).replace(/(\d{1,2}):(\d{2})\s*[-\u2013]\s*(\d{1,2}):(\d{2})/g, function (_, a, b, c, d) {
+      if (+c > 23) return _;
+      var t = function (h, m) { return ((+h % 12) || 12) + (m === '00' ? '' : ':' + m); }, x = +a < 12 ? 'AM' : 'PM', y = +c < 12 ? 'AM' : 'PM';
+      return t(a, b) + (x === y ? '' : ' ' + x) + ' to ' + t(c, d) + ' ' + y;
+    });
+  }
   function docCard(d) {
     var visit = isVisiting(d), hours = S.hasFixedSchedule(d) && hoursOf(d);
-    return '<article class="card doc"><a class="ph' + (isPlaceholder(d.photo) ? ' nophoto' : '') + '" href="#/doctor/' + esc(d.id) + '" tabindex="-1" aria-hidden="true">' + img(photoOf(d), '') + '</a><div class="bd">' +
+    return '<article class="card doc"><a class="ph' + (isPlaceholder(d.photo) ? ' initials' : '') + '" href="#/doctor/' + esc(d.id) + '" tabindex="-1" aria-hidden="true">' + (isPlaceholder(d.photo) ? '<span>' + esc(initialsOf(d)) + '</span>' : img(photoOf(d), '')) + '</a><div class="bd">' +
       '<h3><a href="#/doctor/' + esc(d.id) + '" style="text-decoration:none">' + esc(L(d.name)) + '</a></h3><div class="ttl">' + esc(L(d.title)) + '</div>' +
-      (hours && hours.indexOf(': ') > 0 ? hours.split(' · ') : [scheduleOf(d), hours]).filter(Boolean).map(function (x) { return '<div class="meta">' + esc(x) + '</div>'; }).join('') +
+      (hours && hours.indexOf(': ') > 0 ? hours.split(' · ') : [scheduleOf(d), hours]).filter(Boolean).map(function (x) { return '<div class="meta">' + esc(clock12(x)) + '</div>'; }).join('') +
       (visit ? '<div class="avail">' + esc(T('nextVisit')) + ': ' + esc(fmtDate(nextVisit(d))) + '</div>' : availToday(d) ? '<div class="avail">' + esc(T('today')) + '</div>' : '') +
       '<div class="acts"><a class="btn sm" href="#/book?doctor=' + esc(d.id) + '">' + esc(T('bookShort')) + '</a><a class="btn sm ghost" href="#/doctor/' + esc(d.id) + '">' + esc(T('seeProfile')) + '</a></div></div></article>';
   }

@@ -67,6 +67,7 @@ if (!content) { content = JSON.parse(JSON.stringify(DEFAULT_CONTENT)); content.m
   });
   if (require('./lib/home-layout').bookingFirst(content)) changed = true;
   if (require('./lib/photo-fixes').fixPhotos(content, UPLOAD_DIR, PRIVATE_DIR)) changed = true;
+  if (require('./lib/wording-fixes').tidyWording(content, (old) => store.snapshot('content', old))) changed = true;
   const slideKeys = { eyebrow: { en: '', ne: '' }, tab: { en: '', ne: '' }, seconds: Number(content.theme.slideIntervalSeconds) || 6, startDate: '', endDate: '' };
   (content.slides || []).forEach((s) => Object.keys(slideKeys).forEach((k) => { if (!(k in s)) { s[k] = JSON.parse(JSON.stringify(slideKeys[k])); changed = true; } }));
   (content.doctors || []).forEach((d) => {
