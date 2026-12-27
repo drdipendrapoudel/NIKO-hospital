@@ -1060,19 +1060,24 @@
       if (e.key !== 'Enter') { e.preventDefault(); if (links[i]) links[i].classList.remove('active'); i = (i + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length; if (links[i]) { links[i].classList.add('active'); links[i].scrollIntoView({ block: 'nearest' }); } }
     }
   });
+  // a phone number as people type it (spaces, dashes, dots, brackets, Nepali digits) made plain; server.js does the same
+  function plainPhone(v) { return String(v || '').replace(/[०-९]/g, function (c) { return c.charCodeAt(0) - 0x966; }).replace(/[\s().\-\/\u2010-\u2015\u200b-\u200f\u202a-\u202e]/g, ''); }
   document.addEventListener('submit', function (e) {
     var f = e.target, kind = f.getAttribute('data-form'); if (!kind) return;
     e.preventDefault();
     var data = {}; new FormData(f).forEach(function (v, k) { if (k === 'notify') (data.notify = data.notify || []).push(v); else data[k] = v; });
-    var msg = $('.msg', f), btn = $('button[type=submit]', f);
-    function fail(m) { if (msg) msg.innerHTML = '<span class="err">' + esc(m) + '</span>'; if (btn) btn.disabled = false; }
+    var msg = $('.msg', f), btn = $('button[type=submit]', f), label = btn && btn.innerHTML;
+    function fail(m) { if (msg) msg.innerHTML = '<span class="err">' + esc(m) + '</span>'; if (btn) { btn.disabled = false; btn.innerHTML = label; btn.removeAttribute('aria-busy'); } }
     if (kind === 'home-book') { location.hash = data.doctor ? '#/book?doctor=' + encodeURIComponent(data.doctor) : '#/book?dept=' + encodeURIComponent(data.dept); return; }
     if (kind === 'cond-filter' || kind === 'docfilter') return;
     if (btn) btn.disabled = true;
     if (kind === 'booking') {
       if (!data.name || data.name.trim().length < 2) return fail(T('patientName') + ' — ' + T('required'));
-      if (!/^(\+?977[- ]?)?(9[678]\d{8}|0?\d{2}[- ]?\d{6,7})$/.test(String(data.phone || '').replace(/\s/g, ''))) return fail(T('phone') + ' — 98XXXXXXXX');
+      data.phone = plainPhone(data.phone);
+      if (!/^((\+|00)?977)?(9[678]\d{8}|0?\d{8,9})$/.test(data.phone)) return fail(T('phone') + ' — 98XXXXXXXX');
       if (!data.consent) return fail(T('consent'));
+      if (msg) msg.innerHTML = '';
+      if (btn) { btn.textContent = T('sending'); btn.setAttribute('aria-busy', 'true'); }
       var w = st.wiz;
       api('api/bookings', Object.assign(data, { doctorId: w.doctorId, date: w.date, time: w.time, consent: true, lang: lang }))
         .then(function (j) { w.done = Object.assign({}, j.booking, { rawPhone: data.phone }); redrawWizard('#doneHead'); })

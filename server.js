@@ -369,7 +369,9 @@ app.post('/api/admin/upload', auth, upload.single('file'), (req, res) => {
 
 // -------------------------------------------------------------------- bookings
 const clean = (s, max = 200) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, max);
-const validPhone = (p) => /^(\+?977[- ]?)?(9[678]\d{8}|0?\d{2}[- ]?\d{6,7})$/.test(String(p).replace(/\s/g, ''));
+// a phone number as people type it (spaces, dashes, dots, brackets, Nepali digits) made plain; public/assets/site.js does the same
+const plainPhone = (p) => String(p ?? '').replace(/[०-९]/g, (c) => c.charCodeAt(0) - 0x966).replace(/[\s().\-\/\u2010-\u2015\u200b-\u200f\u202a-\u202e]/g, '');
+const validPhone = (p) => /^((\+|00)?977)?(9[678]\d{8}|0?\d{8,9})$/.test(plainPhone(p));
 const allDoctors = () => sheet.merge(content.doctors || [], sheet.current().doctors || []);
 const findDoctor = (id) => allDoctors().find((d) => d.id === id && d.visible !== false);
 const nextToken = (doctorId, date) => bookings.filter((b) => b.doctorId === doctorId && b.date === date).reduce((n, b) => Math.max(n, Number(b.token) || 0), 0) + 1;
@@ -416,7 +418,7 @@ app.post('/api/bookings', publicLimiter, async (req, res) => {
     code, status: 'new', createdAt: new Date().toISOString(),
     doctorId: doc.id, doctorName: doc.name.en, dept: doc.dept,
     date: b.date, time: schedule.isToken(doc) ? '' : schedule.hasFixedSchedule(doc) ? b.time : 'To be confirmed',
-    name, phone: clean(b.phone, 20), email: clean(b.email, 120), age: clean(b.age, 3), gender: clean(b.gender, 10),
+    name, phone: clean(plainPhone(b.phone), 20), email: clean(b.email, 120), age: clean(b.age, 3), gender: clean(b.gender, 10),
     reason: clean(b.reason, 500), notify: (Array.isArray(b.notify) ? b.notify : []).filter((x) => ['sms', 'whatsapp', 'email'].includes(x)),
     lang: b.lang === 'ne' ? 'ne' : 'en', history: [],
   };
@@ -438,7 +440,7 @@ function publicBooking(b) {
   return { token: b.token || undefined, code: b.code, status: b.status, doctorId: b.doctorId, doctorName: b.doctorName, date: b.date, time: b.time, name: b.name, phone: b.phone.replace(/\d(?=\d{3})/g, '•') };
 }
 function findOwn(code, phone) {
-  const digits = String(phone || '').replace(/\D/g, '').slice(-8);
+  const digits = plainPhone(phone).replace(/\D/g, '').slice(-8);
   return bookings.find((b) => b.code === String(code || '').trim().toUpperCase() && b.phone.replace(/\D/g, '').endsWith(digits) && digits.length >= 6);
 }
 app.post('/api/bookings/lookup', publicLimiter, (req, res) => {

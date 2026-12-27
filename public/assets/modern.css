@@ -16,6 +16,8 @@ h1,h2,h3,h4{font-weight:800;letter-spacing:-.025em;color:var(--primary-dark)}
 h2{font-size:calc(1.9rem*var(--h-scale))}
 .btn{font-weight:600;border-width:1.5px;min-height:50px;padding:0 28px}
 .btn:hover{box-shadow:none;transform:none;filter:brightness(1.08)}
+.btn:active{transform:scale(.97)}
+.btn[disabled]:active{transform:none}
 .btn.ghost{border-color:#c9d6e6;color:var(--primary-dark);background:#fff}
 .btn.ghost:hover{background:var(--tint);color:var(--primary-dark);filter:none}
 .link-arrow{color:var(--primary-dark)}
